@@ -1,0 +1,309 @@
+import React from 'react';
+import { SubjectKey } from '../types';
+import { EnglishBadgeIcon } from './EnglishBadgeIcon';
+
+interface SubjectsHubProps {
+  dailyStreak: number;
+  dailySolvedToday: boolean;
+  achievementsUnlockedCount: number;
+  achievementsTotalCount: number;
+  onOpenAssistant: () => void;
+  onOpenDailyModal: () => void;
+  onOpenChallengeHub: () => void;
+  onOpenAchievements: () => void;
+  onOpenSubject: (subject: SubjectKey) => void;
+}
+
+export const SubjectsHub: React.FC<SubjectsHubProps> = ({
+  dailyStreak,
+  dailySolvedToday,
+  achievementsUnlockedCount,
+  achievementsTotalCount,
+  onOpenAssistant,
+  onOpenDailyModal,
+  onOpenChallengeHub,
+  onOpenAchievements,
+  onOpenSubject,
+}) => {
+  return (
+    <section className="space-y-6">
+      {/* الترويسة التعريفية */}
+      <div className="bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold mb-3">
+          <span>🏫</span>
+          <span>ثانوية الشيخ محمد بن إبراهيم - إدارة تعليم الرياض</span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-black mb-2 flex flex-wrap items-center gap-2.5">
+          <span>مراجعاتي</span>
+          <span className="text-emerald-200/60">|</span>
+          <span className="text-emerald-200 tracking-wide" dir="ltr">
+            Mraj3aty
+          </span>
+          <span className="px-3 py-1 rounded-xl bg-white text-emerald-900 text-xs sm:text-sm font-black shadow-xs">
+            أولى ثانوي 1-1
+          </span>
+        </h1>
+        <p className="text-emerald-100 text-sm sm:text-base max-w-3xl leading-relaxed font-semibold">
+          منصتك الذكية للمراجعة والاختبارات للصف الأول الثانوي (الفصل الدراسي الأول)، طوّر مستواك، اختبر معرفتك، واجمع الإنجازات والأوسمة في رحلتك نحو التفوق.
+        </p>
+        <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-emerald-50">
+          <span>إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن</span>
+          <span className="text-emerald-200">الصف الأول الثانوي · الفصل الدراسي الأول</span>
+        </div>
+      </div>
+
+      {/* بطاقات الأدوات السريعة */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          onClick={onOpenAssistant}
+          className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-800 text-white p-4 shadow-md flex flex-col justify-between relative"
+        >
+          <div className="flex items-center justify-between">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl relative">
+              <span>🤖</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-300 border-2 border-emerald-700 absolute -top-0.5 -right-0.5"></span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">ذكاء اصطناعي</span>
+          </div>
+
+          <div className="space-y-0.5">
+            <div className="font-black text-sm leading-snug">المساعد الذكي</div>
+            <div className="text-[11px] text-emerald-100 font-semibold leading-tight">
+              يشرح الدروس، يختبرك، ويجيبك فوراً
+            </div>
+          </div>
+        </div>
+
+        <div
+          onClick={onOpenDailyModal}
+          className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white p-4 shadow-md flex flex-col justify-between relative"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+              <span>☀️</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-white text-orange-700 text-[11px] font-black shadow-xs">
+                🔥 <span>{dailyStreak}</span> يوم
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-black text-sm leading-snug">سؤال اليوم</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">
+                {dailySolvedToday ? 'مكتمل ✓' : 'متاح'}
+              </span>
+            </div>
+            <div className="text-[11px] text-amber-50 font-semibold leading-tight">
+              {dailySolvedToday ? 'أحسنت! تم حل سؤال اليوم بنجاح' : 'يتجدد كل 24 ساعة • احفظ سلسلتك'}
+            </div>
+          </div>
+        </div>
+
+        <div
+          onClick={onOpenChallengeHub}
+          className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-800 text-white p-4 shadow-md flex flex-col justify-between relative"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+              <span>🏆</span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-black">تحدٍ ومنافسة ⚡</span>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-black text-sm leading-snug">اختبار التحدي</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">من 100</span>
+            </div>
+            <div className="text-[11px] text-indigo-100 font-semibold leading-tight">
+              أسئلة تحليلية متنوعة • فترات ومستويات
+            </div>
+          </div>
+        </div>
+
+        <div
+          onClick={onOpenAchievements}
+          className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-amber-600 via-yellow-600 to-amber-800 text-white p-4 shadow-md flex flex-col justify-between relative"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+              <span>🏅</span>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-white text-amber-900 text-[11px] font-black shadow-xs">
+              {achievementsUnlockedCount} / {achievementsTotalCount} مفتوح
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-black text-sm leading-snug">إنجازاتي</span>
+              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">حسب المادة</span>
+            </div>
+            <div className="text-[11px] text-amber-50 font-semibold leading-tight">
+              أوسمة برونزية وفضية وذهبية وأسطورية
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ترويسة قائمة المواد */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2.5">
+            <span>📚 مواد أولى ثانوي 1-1</span>
+            <span className="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
+              الفصل الدراسي الأول
+            </span>
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
+            الصف الأول الثانوي · اختر المادة الدراسية لبدء المراجعة والاختبار
+          </p>
+        </div>
+        <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
+          5 مواد دراسية متاحة
+        </span>
+      </div>
+
+      {/* شبكة المواد */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div
+          onClick={() => onOpenSubject('biology')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-emerald-500/40 dark:border-emerald-500/30 hover:border-emerald-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-2xl">
+                🧬
+              </span>
+              <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+                23 درساً · 3 فترات مستقلة
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الأحياء 1</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              استكشف أسرار الحياة وتنوع الكائنات من الخلية المجهرية إلى الممالك الحيوية؛ يشمل دراسة خصائص المخلوقات الحية، التصنيف الحديث، البكتيريا والفيروسات، الطلائعيات والفطريات، وعالم اللافقاريات وتنوع المفصليات.
+            </p>
+            <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 pt-0.5">
+              الفترة الأولى (د 1–11) · الفترة الثانية (د 12–21) · النهائي (د 1–23)
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+            <span>دخول قسم الأحياء</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('kifayat')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-sky-500/40 dark:border-sky-500/30 hover:border-sky-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center text-2xl">
+                📖
+              </span>
+              <span className="px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-xs font-extrabold">
+                3 فترات · نحو وإملاء وقراءة
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الكفايات اللغوية 1</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              أتقن مهارات اللغة العربية الأساسية نحواً وإملاءً وقراءةً وتواصلاً كتابياً؛ يغطي الجملة العربية والنواسخ، قواعد الهمزات والألف المتطرفة والترقيم، واستراتيجيات القراءة المتعمقة وبناء النصوص.
+            </p>
+            <div className="text-xs font-bold text-sky-700 dark:text-sky-400 pt-0.5">
+              الفترة الأولى (1–5) · الفترة الثانية (6–14) · النهائي الشامل
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-sky-700 dark:text-sky-400">
+            <span>دخول قسم الكفايات اللغوية</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('chemistry')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-violet-500/40 dark:border-violet-500/30 hover:border-violet-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 flex items-center justify-center text-2xl">
+                🧪
+              </span>
+              <span className="px-3 py-1 rounded-full bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 text-xs font-extrabold">
+                مفاهيم وحسابات كيميائية
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الكيمياء 1</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              افهم بنية المادة وتفاعلاتها بأسلوب مبسط ومتدرج؛ يتناول خصائص المادة وتغيراتها، تركيب الذرة والنظائر والتوزيع الإلكتروني، أساسيات التفاعلات والمعادلات الكيميائية، وحسابات المول والكتلة المولية.
+            </p>
+            <div className="text-xs font-bold text-violet-700 dark:text-violet-400 pt-0.5">
+              المادة والذرة · التوزيع الإلكتروني · التفاعلات وحسابات المول
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-violet-700 dark:text-violet-400">
+            <span>دخول قسم الكيمياء 1</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('english')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-rose-500/40 dark:border-rose-500/30 hover:border-rose-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+                <EnglishBadgeIcon className="w-7 h-7" />
+              </span>
+              <span className="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 text-xs font-extrabold">
+                6 وحدات · قواعد ومفردات
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">اللغة الإنجليزية (Mega Goal 1)</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              طوّر طلاقتك في القواعد والمفردات الإنجليزية عبر وحدات المنهج المتكاملة؛ يركز على الأزمنة الأساسية، الأسئلة الذيلية والتوافق اللغوي، صيغ المستقبل والعادات، وبناء جمل صحيحة في مواقف الحياة اليومية.
+            </p>
+            <div className="text-xs font-bold text-rose-700 dark:text-rose-400 pt-0.5" dir="ltr">
+              Grammar &amp; Tenses · Tag Questions · Vocabulary &amp; Usage
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-rose-700 dark:text-rose-400">
+            <span>دخول قسم اللغة الإنجليزية</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('critical_thinking')}
+          className="card-hover cursor-pointer md:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border-2 border-teal-500/40 dark:border-teal-500/30 hover:border-teal-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 flex items-center justify-center text-2xl">
+                🧠
+              </span>
+              <span className="px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 text-xs font-extrabold">
+                16 درساً · الفترة الشاملة والتحديد الحر
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">التفكير الناقد</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              نمِّ مهاراتك في حل المشكلات واتخاذ القرار، والعمل الجماعي والحوار والحجاج والمناظرة، والتفكير الإبداعي والعلمي ومواجهة الفكر الضال، إلى جانب وجاهة الشواهد وكشف المغالطات المنطقية الصورية وغير الصورية والمنهج الرياضي والتجريبي والذكاء الاصطناعي والحقيقة العلمية.
+            </p>
+            <div className="text-xs font-bold text-teal-700 dark:text-teal-400 pt-0.5">
+              الفترة الشاملة (كامل المنهج تلقائياً: الوحدتان الأولى والثانية) · التحديد الحر للدروس
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-teal-700 dark:text-teal-400">
+            <span>دخول قسم التفكير الناقد</span>
+            <span>←</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

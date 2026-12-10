@@ -1,0 +1,6 @@
+{
+  "name": "مراجعاتي | Mraj3aty",
+  "description": "منصتك الذكية للمراجعة والاختبارات، طوّر مستواك، اختبر معرفتك، واجمع الإنجازات والأوسمة في رحلتك نحو التفوق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

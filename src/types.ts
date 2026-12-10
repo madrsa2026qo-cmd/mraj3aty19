@@ -1,0 +1,184 @@
+export type SubjectKey = 'biology' | 'kifayat' | 'chemistry' | 'english' | 'critical_thinking';
+export type PeriodKey = 'period1' | 'period2' | 'custom' | 'final' | 'comprehensive';
+export type DifficultyLevel = 'easy' | 'medium' | 'hard';
+export type ExamDifficultyChoice = DifficultyLevel | 'random';
+export type ChallengeDifficultyChoice = DifficultyLevel | 'mixed';
+export type ChallengePeriodKey = 'period1' | 'period2' | 'final' | 'full';
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'legendary';
+
+export type ScreenId =
+  | 'portal-welcome-screen'
+  | 'portal-grades-screen'
+  | 'portal-terms-screen'
+  | 'subjects-screen'
+  | 'setup-screen'
+  | 'exam-screen'
+  | 'results-screen'
+  | 'saved-screen'
+  | 'saved-exams-screen'
+  | 'glossary-screen'
+  | 'challenge-setup-screen'
+  | 'challenge-exam-screen'
+  | 'challenge-results-screen'
+  | 'achievements-screen'
+  | 'settings-screen';
+
+export interface QuestionSourceMeta {
+  pdfPage?: number;
+  lesson?: string;
+  period?: string;
+  difficulty?: DifficultyLevel;
+  blueCircleFocus?: string;
+}
+
+export interface RawQuestion {
+  id?: string;
+  q: string;
+  options: string[];
+  answer: number;
+  difficulty?: DifficultyLevel;
+  hint: string;
+  explanation: string;
+  trap?: string;
+  sourceMeta?: QuestionSourceMeta;
+}
+
+export interface NormalizedQuestion extends RawQuestion {
+  id: string;
+  subject: SubjectKey;
+  period: 'period1' | 'period2' | 'final' | 'comprehensive';
+  lessonId: string;
+  lessonTitle: string;
+  difficulty: DifficultyLevel;
+}
+
+export interface ShuffledQuestion extends NormalizedQuestion {
+  shuffledOptions: string[];
+  shuffledAnswerIndex: number;
+}
+
+export interface RawLessonData {
+  id: string;
+  subject: SubjectKey;
+  period: 'period1' | 'period2' | 'final' | 'comprehensive';
+  title: string;
+  questions: RawQuestion[];
+}
+
+export interface LessonData {
+  id: string;
+  subject: SubjectKey;
+  period: 'period1' | 'period2' | 'final' | 'comprehensive';
+  title: string;
+  questions: NormalizedQuestion[];
+}
+
+export interface SavedQuestionItem {
+  id: string;
+  subject: SubjectKey;
+  subjectName: string;
+  lessonTitle: string;
+  q: string;
+  correctOption: string;
+  explanation: string;
+}
+
+export interface SavedExamSummary {
+  id: string;
+  date: string;
+  subject: SubjectKey;
+  subjectName: string;
+  correct: number;
+  total: number;
+  percentage: number;
+}
+
+export interface DailyState {
+  streak: number;
+  lastAnsweredDate: string | null;
+  todayAnswer: number | null;
+  todayQuestionId: string | null;
+  todayPeriod: 'period1' | 'period2' | 'custom';
+}
+
+export interface AchievementMetrics {
+  examsCompleted: Record<SubjectKey, number>;
+  challengesCompleted: Record<SubjectKey, number>;
+  totalCorrectAnswers: number;
+  totalQuestionsAnswered: number;
+  hardExamsPassedCount: number;
+  glossaryMasteredCount: number;
+}
+
+export interface AchievementItem {
+  id: string;
+  subject: SubjectKey | 'general';
+  tier: AchievementTier;
+  icon: string;
+  title: string;
+  desc: string;
+  points: number;
+}
+
+export interface GlossaryTerm {
+  subject: SubjectKey;
+  unit: string;
+  lesson: string;
+  ar: string;
+  en: string;
+  def: string;
+}
+
+export interface SubjectMeta {
+  name: string;
+  badge: string;
+  hasFinalPeriod: boolean;
+  twoModeOnly?: boolean;
+  p1Range: string;
+  p1Sub: string;
+  p2Range: string;
+  p2Sub: string;
+  finalAvailable: boolean;
+  finalBadge: string;
+  finalSub: string;
+  comprehensiveRange?: string;
+  comprehensiveSub?: string;
+  accent: string;
+}
+
+export type AssistantMode = 'tutor' | 'quiz' | 'explain' | 'site';
+
+export interface AssistantContextQuestion {
+  q: string;
+  options?: string[];
+  correctOption?: string;
+  lessonTitle?: string;
+  subjectName?: string;
+  explanation?: string;
+  subject?: SubjectKey;
+}
+
+export interface AssistantMessage {
+  id: string;
+  sender: 'bot' | 'user';
+  text: string;
+  isError?: boolean;
+}
+
+export type ThemeMode = 'light' | 'dark';
+export type FontSizeScale = 'normal' | 'large' | 'xlarge';
+export type EnglishAudioSpeed = 'normal' | 'slow';
+
+export interface SiteSettings {
+  themeMode: ThemeMode;
+  fontSize: FontSizeScale;
+  reducedMotion: boolean;
+  defaultInstantFeedback: boolean;
+  defaultQuestionCount: number;
+  defaultDurationMinutes: number;
+  defaultNoTimer: boolean;
+  showDifficultyBadge: boolean;
+  englishAudioSpeed: EnglishAudioSpeed;
+  autoPlayEnglishAudio: boolean;
+}
+
