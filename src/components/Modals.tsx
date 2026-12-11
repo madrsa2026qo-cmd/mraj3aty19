@@ -1,20 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Clock, Home } from 'lucide-react';
+import { AlertTriangle, Clock, Home } from 'lucide-react';
+import { ASSISTANT_WELCOME_TEXT } from '../data/assistantContent';
 import { SUBJECT_META } from '../data/curriculum';
 import {
   AchievementItem,
+  AssistantActionOption,
   AssistantContextQuestion,
   AssistantMessage,
-  AssistantMode,
   DailyState,
   ExamDifficultyChoice,
   NormalizedQuestion,
-  SubjectKey,
 } from '../types';
+import {
+  AssistantEngineState,
+  createInitialAssistantEngineState,
+  enterAssistantWithContextQuestion,
+  getAssistantBreadcrumb,
+  getOptionsForState,
+  processAssistantAction,
+} from '../utils/assistantEngine';
 import { playAchievementSound } from '../utils/sound';
 import { getSavedAssistantMessages, saveAssistantMessages } from '../utils/storage';
-import { EnglishBadgeIcon } from './EnglishBadgeIcon';
 import { EnglishQuestionAudio } from './EnglishQuestionAudio';
 
 interface SiteAssistantModalProps {
@@ -27,63 +34,8 @@ interface SiteAssistantModalProps {
 const WELCOME_MESSAGE: AssistantMessage = {
   id: 'welcome',
   sender: 'bot',
-  text: 'أهلاً بك في منصة «مراجعاتي | Mraj3aty» للمرحلة الثانوية! أنا المساعد الذكي التفاعلي؛ أستطيع شرح دروس الأحياء 1 والكفايات 1 والكيمياء 1 والإنجليزية والتفكير الناقد، وتبسيط المفاهيم، واختبارك بأسئلة سريعة، والإجابة عن كل ما يخص المنصة.',
+  text: ASSISTANT_WELCOME_TEXT,
 };
-
-const ASSISTANT_MODES: { key: AssistantMode; label: string; icon: string }[] = [
-  { key: 'tutor', label: 'معلم ذكي', icon: '💡' },
-  { key: 'quiz', label: 'اختبرني', icon: '📝' },
-  { key: 'explain', label: 'لخّص لي', icon: '⚡' },
-  { key: 'site', label: 'دليل الموقع', icon: '🧭' },
-];
-
-const ASSISTANT_SUBJECTS: { key: 'all' | SubjectKey; label: string; emoji?: string }[] = [
-  { key: 'all', label: 'الكل والمنصة', emoji: '✨' },
-  { key: 'biology', label: 'الأحياء 1', emoji: '🧬' },
-  { key: 'kifayat', label: 'الكفايات', emoji: '📖' },
-  { key: 'chemistry', label: 'الكيمياء 1', emoji: '🧪' },
-  { key: 'english', label: 'الإنجليزية' },
-  { key: 'critical_thinking', label: 'التفكير الناقد', emoji: '🧠' },
-];
-
-const SUBJECT_PROMPTS: Record<'all' | SubjectKey, { label: string; q: string }[]> = {
-  all: [
-    { label: 'خطة مراجعة ذكية', q: 'اقترح لي خطة مراجعة منظمة لاختبارات المواد الخمس في منصة مراجعاتي.' },
-    { label: 'مزايا المنصة', q: 'كيف أستفيد من اختبار التحدي وسؤال اليوم وبطاقات قاموس المصطلحات؟' },
-    { label: 'فريق الإعداد والمدرسة', q: 'من أعد الموقع وما اسم المدرسة؟' },
-  ],
-  biology: [
-    { label: 'بدائيات وحقيقيات النوى', q: 'اشرح لي الفرق بين بدائيات النوى وحقيقيات النوى مع أمثلة من المنهج.' },
-    { label: 'اختبرني في الأحياء', q: 'اطرح عليّ سؤالاً تدريبياً في الأحياء 1 مع 4 خيارات دون كشف الحل.' },
-    { label: 'ملخص الفيروسات والبكتيريا', q: 'لخّص لي أبرز الفروق بين الفيروسات والبكتيريا وطرق تكاثرها في نقاط.' },
-  ],
-  kifayat: [
-    { label: 'المبتدأ والخبر والنواسخ', q: 'ما الفرق في العمل بين كان وأخواتها وإن وأخواتها مع أمثلة معربة؟' },
-    { label: 'همزة الوصل والقطع', q: 'لخّص لي مواضع همزة الوصل وهمزة القطع بطريقة سهلة الحفظ.' },
-    { label: 'اختبرني في الكفايات', q: 'اختبرني بسؤال في النحو أو الإملاء من منهج الكفايات اللغوية 1.' },
-  ],
-  chemistry: [
-    { label: 'التغير الفيزيائي والكيميائي', q: 'ما الفرق بين التغير الفيزيائي والكيميائي مع ذكر دلائل حدوث التفاعل الكيميائي؟' },
-    { label: 'المول والكتلة المولية', q: 'اشرح لي ببساطة كيف أحول بين عدد الجسيمات والمولات والكتلة بالغرام.' },
-    { label: 'اختبرني في الكيمياء 1', q: 'اطرح عليّ سؤالاً تدريبياً في الكيمياء 1 مع 4 خيارات.' },
-  ],
-  english: [
-    { label: 'Present Simple vs Progressive', q: 'اشرح لي الفرق بين Present Simple و Present Progressive في Mega Goal 1 مع أمثلة.' },
-    { label: 'قواعد Tag Questions و Used to', q: 'لخّص لي قاعدة Tag Questions و قاعدة Used to مع أمثلة واضحة.' },
-    { label: 'Quick English Quiz', q: 'Give me one Mega Goal 1 grammar multiple-choice question without showing the answer yet.' },
-  ],
-  critical_thinking: [
-    { label: 'المغالطات الصورية وغير الصورية', q: 'لخّص لي الفرق بين المغالطات الصورية وغير الصورية مع مثال لكل نوع من المنهج.' },
-    { label: 'نموذج تولمان والقبعات الست', q: 'اشرح لي عناصر نموذج تولمان للحجاج أو دلالات القبعات الست للتفكير باختصار.' },
-    { label: 'اختبرني في التفكير الناقد', q: 'اطرح عليّ سؤالاً تطبيقياً من منهج التفكير الناقد بأربعة خيارات دون كشف الإجابة.' },
-  ],
-};
-
-const FOLLOWUP_CHIPS: { label: string; prompt: string }[] = [
-  { label: 'أعطني مثالاً', prompt: 'أعطني مثالاً تطبيقياً واضحاً على ما شرحته الآن.' },
-  { label: 'اختبرني فيها', prompt: 'اختبرني بسؤال اختيار من متعدد واحد بأربعة خيارات على هذه النقطة دون كشف الإجابة.' },
-  { label: 'لخّصها في نقاط', prompt: 'لخّص لي هذه الفكرة في 3 نقاط قصيرة سهلة الحفظ.' },
-];
 
 function renderFormattedInline(line: string): React.ReactNode {
   const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -177,16 +129,12 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
     const saved = getSavedAssistantMessages();
     return saved.length > 0 ? saved : [WELCOME_MESSAGE];
   });
-  const [inputVal, setInputVal] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState<'all' | SubjectKey>('all');
-  const [selectedMode, setSelectedMode] = useState<AssistantMode>('tutor');
-  const [isStreaming, setIsStreaming] = useState(false);
+  const [engineState, setEngineState] = useState<AssistantEngineState>(() =>
+    createInitialAssistantEngineState(),
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [lastPrompt, setLastPrompt] = useState<string | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const autoAskedContextRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -195,11 +143,8 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
 
   useEffect(() => {
     const onCleared = () => {
-      if (abortRef.current) {
-        abortRef.current.abort();
-      }
       setMessages([WELCOME_MESSAGE]);
-      setLastPrompt(null);
+      setEngineState(createInitialAssistantEngineState());
       autoAskedContextRef.current = null;
     };
     window.addEventListener('mraj3aty:assistant-cleared', onCleared);
@@ -210,167 +155,21 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
-  }, [messages, open, isStreaming]);
-
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
-  }, [inputVal, open]);
-
-  useEffect(() => {
-    if (contextQuestion?.subject) {
-      setSelectedSubject(contextQuestion.subject);
-      setSelectedMode('tutor');
-    }
-  }, [contextQuestion]);
-
-  const sendQuestion = async (
-    text: string,
-    overrideSubject?: 'all' | SubjectKey,
-    overrideMode?: AssistantMode,
-    overrideContext?: AssistantContextQuestion | null,
-  ) => {
-    const trimmed = text.trim();
-    if (!trimmed || isStreaming) return;
-
-    const subjectToSend = overrideSubject ?? selectedSubject;
-    const modeToSend = overrideMode ?? selectedMode;
-    const contextToSend = overrideContext !== undefined ? overrideContext : contextQuestion;
-
-    setLastPrompt(trimmed);
-    setInputVal('');
-
-    const userMsg: AssistantMessage = { id: `u_${Date.now()}`, sender: 'user', text: trimmed };
-    const botMsgId = `b_${Date.now() + 1}`;
-    const placeholderBotMsg: AssistantMessage = { id: botMsgId, sender: 'bot', text: '' };
-
-    const historySnapshot = [...messages.filter((m) => m.id !== 'welcome' && !m.isError), userMsg];
-    setMessages((prev) => [...prev.filter((m) => !m.isError), userMsg, placeholderBotMsg]);
-    setIsStreaming(true);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const response = await fetch('/api/assistant/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          messages: historySnapshot.map((m) => ({
-            role: m.sender === 'user' ? 'user' : 'model',
-            text: m.text,
-          })),
-          subject: subjectToSend,
-          mode: modeToSend,
-          contextQuestion: contextToSend || null,
-        }),
-      });
-
-      if (!response.ok) {
-        let errorMessage = 'تعذّر الاتصال بالمساعد الذكي حالياً.';
-        try {
-          const errJson = await response.json();
-          if (errJson?.error) errorMessage = errJson.error;
-        } catch {
-          // ignore parse error
-        }
-        throw new Error(errorMessage);
-      }
-
-      if (!response.body) {
-        throw new Error('لم يتم استلام استجابة من الخادم.');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      let accumulated = '';
-
-      const processEventBlock = (block: string) => {
-        const lines = block.split(/\r?\n/);
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const jsonStr = line.slice(5).trim();
-          if (!jsonStr) continue;
-          try {
-            const payload = JSON.parse(jsonStr) as { text?: string; error?: string; done?: boolean };
-            if (payload.error) {
-              throw new Error(payload.error);
-            }
-            if (payload.text) {
-              accumulated += payload.text;
-              setMessages((prev) =>
-                prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m)),
-              );
-            }
-          } catch (parseErr) {
-            if (parseErr instanceof Error && !parseErr.message.includes('JSON')) {
-              throw parseErr;
-            }
-          }
-        }
-      };
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        const events = buffer.split(/\r?\n\r?\n/);
-        buffer = events.pop() || '';
-        for (const evt of events) {
-          processEventBlock(evt);
-        }
-      }
-
-      buffer += decoder.decode();
-      if (buffer.trim()) {
-        processEventBlock(buffer);
-      }
-
-      if (!accumulated.trim()) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botMsgId
-              ? { ...m, text: 'لم يرد المساعد بنص واضح. جرّب إعادة صياغة السؤال.', isError: true }
-              : m,
-          ),
-        );
-      }
-    } catch (err) {
-      if (controller.signal.aborted) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === botMsgId && !m.text.trim()
-              ? { ...m, text: 'تم إيقاف الرد بناءً على طلبك.' }
-              : m,
-          ),
-        );
-      } else {
-        const msg = err instanceof Error ? err.message : 'تعذّر الاتصال بالمساعد الذكي. حاول مجدداً.';
-        setMessages((prev) =>
-          prev.map((m) => (m.id === botMsgId ? { ...m, text: msg, isError: true } : m)),
-        );
-      }
-    } finally {
-      abortRef.current = null;
-      setIsStreaming(false);
-    }
-  };
+  }, [messages, open, engineState.current.step]);
 
   useEffect(() => {
     if (open && contextQuestion?.q && autoAskedContextRef.current !== contextQuestion.q) {
       autoAskedContextRef.current = contextQuestion.q;
-      void sendQuestion(
-        `اشرح لي فكرة هذا السؤال ولماذا كانت الإجابة الصحيحة هي الصحيحة بأسلوب مبسط:\n«${contextQuestion.q}»`,
-        contextQuestion.subject || 'all',
-        'tutor',
-        contextQuestion,
-      );
+      const result = enterAssistantWithContextQuestion(engineState, contextQuestion);
+      setEngineState(result.nextState);
+      const uid = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setMessages((prev) => [
+        ...prev,
+        ...(result.userBubbleText
+          ? [{ id: `u_${uid}`, sender: 'user' as const, text: result.userBubbleText }]
+          : []),
+        { id: `b_${uid}`, sender: 'bot' as const, text: result.botReplyText },
+      ]);
     }
     if (!contextQuestion) {
       autoAskedContextRef.current = null;
@@ -380,16 +179,23 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
 
   if (!open) return null;
 
-  const stopStreaming = () => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
+  const handleSelectOption = (option: AssistantActionOption) => {
+    const result = processAssistantAction(engineState, option);
+    setEngineState(result.nextState);
+    const uid = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setMessages((prev) => [
+      ...prev,
+      ...(result.userBubbleText
+        ? [{ id: `u_${uid}`, sender: 'user' as const, text: result.userBubbleText }]
+        : []),
+      { id: `b_${uid}`, sender: 'bot' as const, text: result.botReplyText },
+    ]);
   };
 
   const resetConversation = () => {
-    if (isStreaming) stopStreaming();
     setMessages([WELCOME_MESSAGE]);
-    setLastPrompt(null);
+    setEngineState(createInitialAssistantEngineState());
+    autoAskedContextRef.current = null;
     onClearContextQuestion?.();
   };
 
@@ -403,8 +209,22 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
     }, 1500);
   };
 
-  const activePrompts = SUBJECT_PROMPTS[selectedSubject] || SUBJECT_PROMPTS.all;
-  const lastMessageId = messages[messages.length - 1]?.id;
+  const allOptions = getOptionsForState(engineState);
+  const contentOptions = allOptions.filter((opt) => opt.variant !== 'secondary');
+  const navOptions = allOptions.filter((opt) => opt.variant === 'secondary');
+  const step = engineState.current.step;
+  const breadcrumb = getAssistantBreadcrumb(engineState.current);
+
+  const isRootStep = step === 'root';
+  const isStackedListStep =
+    step === 'hard_q_subject' ||
+    step === 'hard_q_lesson' ||
+    step === 'hard_q_list' ||
+    step === 'review_lesson' ||
+    step === 'review_quiz' ||
+    step === 'hard_q_quiz' ||
+    step === 'improve_quiz' ||
+    step === 'glossary_list';
 
   return (
     <div
@@ -421,7 +241,7 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
             <div className="min-w-0">
               <div className="font-black text-sm sm:text-base truncate">المساعد الذكي · مراجعاتي</div>
               <div className="text-[11px] text-emerald-100 font-semibold truncate">
-                معلمك الشخصي الفوري لمناهج المرحلة الثانوية
+                مساعدك التعليمي التفاعلي لمناهج المرحلة الثانوية
               </div>
             </div>
           </div>
@@ -446,53 +266,48 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
           </div>
         </div>
 
-        {/* شريط اختيار المادة والوضع */}
+        {/* شريط المسار الحالي وسياق السؤال */}
         <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            {ASSISTANT_SUBJECTS.map((subj) => {
-              const active = selectedSubject === subj.key;
-              return (
-                <button
-                  key={subj.key}
-                  type="button"
-                  onClick={() => setSelectedSubject(subj.key)}
-                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                  }`}
-                >
-                  {subj.key === 'english' ? (
-                    <EnglishBadgeIcon className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    subj.emoji && <span>{subj.emoji}</span>
-                  )}
-                  <span>{subj.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
+              <span className="shrink-0">🧭</span>
+              <span className="truncate">{breadcrumb}</span>
+            </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto">
-            <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 ml-1 shrink-0">الوضع:</span>
-            {ASSISTANT_MODES.map((m) => {
-              const active = selectedMode === m.key;
-              return (
+            {step !== 'root' && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {engineState.history.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectOption({
+                        id: 'top_nav_back',
+                        label: '↩️ رجوع',
+                        actionType: 'go_back',
+                        variant: 'secondary',
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
+                  >
+                    ↩️ رجوع
+                  </button>
+                )}
                 <button
-                  key={m.key}
                   type="button"
-                  onClick={() => setSelectedMode(m.key)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition flex items-center gap-1 whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-slate-900 dark:bg-emerald-600 text-white'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
-                  }`}
+                  onClick={() =>
+                    handleSelectOption({
+                      id: 'top_nav_root',
+                      label: '🏠 الرئيسية',
+                      actionType: 'go_root',
+                      variant: 'secondary',
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
                 >
-                  <span>{m.icon}</span>
-                  <span>{m.label}</span>
+                  🏠 الرئيسية
                 </button>
-              );
-            })}
+              </div>
+            )}
           </div>
 
           {contextQuestion?.q && (
@@ -517,9 +332,6 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
         <div ref={listRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 bg-slate-50/70 dark:bg-slate-950/60">
           {messages.map((msg) => {
             const isUser = msg.sender === 'user';
-            const isLoadingBubble = !isUser && !msg.text && isStreaming;
-            const isLatestCompletedBotReply =
-              !isUser && !msg.isError && msg.id !== 'welcome' && msg.id === lastMessageId && !isStreaming;
 
             return (
               <div key={msg.id} className={isUser ? 'flex justify-start' : 'flex justify-end'}>
@@ -527,19 +339,10 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                   className={
                     isUser
                       ? 'max-w-[88%] rounded-2xl rounded-tr-sm bg-emerald-700 text-white px-4 py-2.5 text-xs sm:text-sm font-bold leading-relaxed shadow-xs'
-                      : msg.isError
-                        ? 'max-w-[88%] rounded-2xl rounded-tl-sm bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 px-4 py-3 text-xs sm:text-sm font-bold leading-relaxed shadow-xs space-y-2'
-                        : 'max-w-[90%] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 px-4 py-3 text-xs sm:text-sm font-semibold leading-relaxed shadow-xs space-y-2'
+                      : 'max-w-[90%] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 px-4 py-3 text-xs sm:text-sm font-semibold leading-relaxed shadow-xs space-y-2'
                   }
                 >
-                  {isLoadingBubble ? (
-                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold py-1">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce" />
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:120ms]" />
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce [animation-delay:240ms]" />
-                      <span className="text-xs">يكتب المساعد الإجابة...</span>
-                    </div>
-                  ) : isUser ? (
+                  {isUser ? (
                     <div dir="auto" className="whitespace-pre-wrap">
                       {msg.text}
                     </div>
@@ -547,25 +350,8 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                     renderFormattedMessage(msg.text)
                   )}
 
-                  {!isUser && msg.text && !msg.isError && msg.id !== 'welcome' && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      {isLatestCompletedBotReply ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {FOLLOWUP_CHIPS.map((chip) => (
-                            <button
-                              key={chip.label}
-                              type="button"
-                              onClick={() => void sendQuestion(chip.prompt)}
-                              className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold transition"
-                            >
-                              {chip.label}
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <span />
-                      )}
-
+                  {!isUser && msg.text && msg.id !== 'welcome' && (
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() => copyMessage(msg.id, msg.text)}
@@ -575,86 +361,63 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                       </button>
                     </div>
                   )}
-
-                  {msg.isError && lastPrompt && !isStreaming && (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => void sendQuestion(lastPrompt)}
-                        className="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition"
-                      >
-                        🔄 إعادة المحاولة
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* اقتراحات سريعة حسب المادة */}
-        <div className="px-4 py-2 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5">
-          {activePrompts.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              disabled={isStreaming}
-              onClick={() => void sendQuestion(preset.q)}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 hover:text-emerald-800 dark:hover:text-emerald-300 text-[11px] font-bold transition disabled:opacity-50"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
+        {/* لوحة الخيارات التفاعلية المتفرعة */}
+        <div className="p-3.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
+            {isRootStep ? 'اختر القسم الرئيسي المطلوب:' : 'اختر من الخيارات المتاحة:'}
+          </div>
 
-        {/* حقل الإدخال */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void sendQuestion(inputVal);
-          }}
-          className="p-3.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-end gap-2"
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                if (!isStreaming && inputVal.trim()) {
-                  void sendQuestion(inputVal);
-                }
-              }
-            }}
-            placeholder={
-              selectedSubject === 'all'
-                ? 'اسألني في الدروس، القواعد، الاختبارات، أو أي ميزة في الموقع...'
-                : `اسألني في ${SUBJECT_META[selectedSubject].name} أو اطلب سؤالاً تدريبياً...`
-            }
-            className="flex-1 resize-none rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-teal-600 focus:outline-none px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 max-h-28"
-            autoComplete="off"
-          />
-          {isStreaming ? (
-            <button
-              type="button"
-              onClick={stopStreaming}
-              className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm transition shrink-0 whitespace-nowrap"
+          {contentOptions.length > 0 && (
+            <div
+              className={`max-h-52 overflow-y-auto pr-0.5 ${
+                isRootStep
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2'
+                  : isStackedListStep
+                    ? 'grid grid-cols-1 gap-1.5'
+                    : 'flex flex-wrap gap-1.5'
+              }`}
             >
-              إيقاف ■
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!inputVal.trim()}
-              className="px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-black text-sm transition shrink-0 whitespace-nowrap"
-            >
-              إرسال
-            </button>
+              {contentOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleSelectOption(option)}
+                  dir="auto"
+                  className={`px-3 py-2 rounded-2xl border text-xs font-extrabold transition text-right leading-snug ${
+                    isRootStep || isStackedListStep ? 'w-full' : ''
+                  } ${
+                    option.variant === 'accent'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           )}
-        </form>
+
+          {navOptions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {navOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleSelectOption(option)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-extrabold transition"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -807,7 +570,9 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
 
             <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-relaxed">{question.q}</h3>
 
-            {question.subject === 'english' && <EnglishQuestionAudio text={question.q} accent="amber" />}
+            {question.subject === 'english' && (
+              <EnglishQuestionAudio text={question.q} options={question.options} accent="amber" />
+            )}
 
             <div className="space-y-2.5">
               {question.options.map((optText, idx) => {
@@ -920,6 +685,93 @@ export const BackConfirmModal: React.FC<BackConfirmModalProps> = ({ open, onCanc
               className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm transition"
             >
               نعم، مغادرة
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface FinishExamConfirmModalProps {
+  open: boolean;
+  answeredCount: number;
+  totalCount: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export const FinishExamConfirmModal: React.FC<FinishExamConfirmModalProps> = ({
+  open,
+  answeredCount,
+  totalCount,
+  onCancel,
+  onConfirm,
+}) => {
+  if (!open) return null;
+
+  const unansweredCount = Math.max(0, totalCount - answeredCount);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 no-print"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden">
+        <div className="bg-gradient-to-l from-rose-700 via-rose-600 to-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 font-black text-sm sm:text-base">
+            <AlertTriangle className="w-5 h-5 text-amber-200 shrink-0" />
+            <span>تحذير: تأكيد إنهاء الاختبار</span>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="إغلاق"
+            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-6 space-y-4">
+          <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-relaxed">
+            هل أنت متأكد من رغبتك في إنهاء الاختبار الآن والانتقال إلى صفحة النتيجة؟
+          </p>
+
+          <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center justify-between text-xs font-extrabold">
+            <span className="text-slate-600 dark:text-slate-300">الأسئلة المُجاب عنها حتى الآن</span>
+            <span className="text-slate-900 dark:text-white font-black tabular-nums">
+              {answeredCount} من {totalCount}
+            </span>
+          </div>
+
+          {unansweredCount > 0 ? (
+            <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200 leading-relaxed">
+              ⚠️ تنبيه: لا يزال لديك <span className="font-black tabular-nums">{unansweredCount}</span>{' '}
+              {unansweredCount === 1 ? 'سؤال لم تُجب عنه' : 'أسئلة لم تُجب عنها'} بعد، وسيتم احتسابها كإجابات خاطئة عند إنهاء الاختبار.
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 leading-relaxed">
+              ✅ تمت الإجابة عن جميع الأسئلة. عند التأكيد سيتم اعتماد نتيجتك النهائية ولن تتمكن من تعديل الإجابات.
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
+            >
+              متابعة الاختبار
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm shadow-sm transition cursor-pointer whitespace-nowrap"
+            >
+              نعم، إنهاء الاختبار
             </button>
           </div>
         </div>

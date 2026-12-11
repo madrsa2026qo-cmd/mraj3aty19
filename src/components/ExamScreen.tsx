@@ -244,7 +244,9 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           </div>
         </div>
 
-        {q.subject === 'english' && <EnglishQuestionAudio text={q.q} accent="emerald" />}
+        {q.subject === 'english' && (
+          <EnglishQuestionAudio text={q.q} options={q.shuffledOptions} accent="emerald" />
+        )}
 
         {hintOpen && (
           <div className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-4 text-sm text-amber-950 dark:text-amber-100 font-semibold leading-relaxed">

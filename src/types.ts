@@ -146,7 +146,84 @@ export interface SubjectMeta {
   accent: string;
 }
 
-export type AssistantMode = 'tutor' | 'quiz' | 'explain' | 'site';
+export type AssistantMainSectionId =
+  | 'review_lesson'
+  | 'exam_tips'
+  | 'hard_question'
+  | 'improve_level'
+  | 'glossary_term'
+  | 'study_tips';
+
+export type AssistantStepId =
+  | 'root'
+  | 'review_subject'
+  | 'review_period'
+  | 'review_lesson'
+  | 'review_detail'
+  | 'review_quiz'
+  | 'exam_tips_menu'
+  | 'exam_tips_detail'
+  | 'hard_q_menu'
+  | 'hard_q_subject'
+  | 'hard_q_lesson'
+  | 'hard_q_list'
+  | 'hard_q_detail'
+  | 'hard_q_quiz'
+  | 'improve_menu'
+  | 'improve_subject_pick'
+  | 'improve_result'
+  | 'improve_quiz'
+  | 'glossary_subject'
+  | 'glossary_list'
+  | 'glossary_detail'
+  | 'study_tips_menu'
+  | 'study_tips_detail';
+
+export interface AssistantActionOption {
+  id: string;
+  label: string;
+  userText?: string;
+  actionType:
+    | 'select_section'
+    | 'select_subject'
+    | 'select_period'
+    | 'select_lesson'
+    | 'more_lesson_points'
+    | 'start_lesson_quiz'
+    | 'select_tip_topic'
+    | 'another_tip'
+    | 'pick_saved_questions'
+    | 'select_saved_question'
+    | 'select_question'
+    | 'show_hint'
+    | 'show_explanation'
+    | 'show_trap'
+    | 'answer_quiz_option'
+    | 'next_quiz_question'
+    | 'select_improve_option'
+    | 'select_glossary_term'
+    | 'random_glossary_term'
+    | 'go_back'
+    | 'go_root';
+  payload?: string;
+  variant?: 'primary' | 'secondary' | 'accent';
+}
+
+export interface AssistantFlowSnapshot {
+  step: AssistantStepId;
+  subject?: SubjectKey;
+  periodKey?: string;
+  lessonId?: string;
+  questionId?: string;
+  savedQuestionId?: string;
+  tipTopicId?: string;
+  glossaryTermKey?: string;
+  improveActionId?: string;
+  lessonPointsOffset?: number;
+  quizQuestionId?: string;
+  quizSourceStep?: AssistantStepId;
+  activeContextQuestion?: AssistantContextQuestion | null;
+}
 
 export interface AssistantContextQuestion {
   q: string;
@@ -155,6 +232,10 @@ export interface AssistantContextQuestion {
   lessonTitle?: string;
   subjectName?: string;
   explanation?: string;
+  hint?: string;
+  trap?: string;
+  lessonId?: string;
+  questionId?: string;
   subject?: SubjectKey;
 }
 
@@ -162,7 +243,6 @@ export interface AssistantMessage {
   id: string;
   sender: 'bot' | 'user';
   text: string;
-  isError?: boolean;
 }
 
 export type ThemeMode = 'light' | 'dark';

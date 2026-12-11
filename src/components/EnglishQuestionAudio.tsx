@@ -1,21 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  buildEnglishQuestionSpeechSegments,
+  pickEnglishSpeechVoice,
+} from '../utils/englishSpeech';
 import { getSiteSettings } from '../utils/storage';
 
 interface EnglishQuestionAudioProps {
   text: string;
+  options?: string[];
   accent?: 'emerald' | 'indigo' | 'amber';
 }
 
-const audioBlobUrlCache = new Map<string, string>();
+function isSpeechSynthesisAvailable(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof window.speechSynthesis !== 'undefined' &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
 
-export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({ text, accent = 'emerald' }) => {
-  const [status, setStatus] = useState<'idle' | 'loading' | 'playing'>('idle');
+export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({
+  text,
+  options,
+  accent = 'emerald',
+}) => {
+  const [status, setStatus] = useState<'idle' | 'playing'>('idle');
   const [slowMode, setSlowMode] = useState(() => getSiteSettings().englishAudioSpeed === 'slow');
   const [autoPlayEnabled, setAutoPlayEnabled] = useState(() => getSiteSettings().autoPlayEnglishAudio);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const sessionIdRef = useRef(0);
+  const utterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
+  const watchdogRef = useRef<number | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
     const onSettingsUpdated = () => {
@@ -27,129 +45,217 @@ export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({ text
     return () => window.removeEventListener('mraj3aty:settings-updated', onSettingsUpdated);
   }, []);
 
-  const stopAudio = () => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
+  useEffect(() => {
+    if (!isSpeechSynthesisAvailable()) return;
+    const synth = window.speechSynthesis;
+    const syncVoices = () => {
+      try {
+        voicesRef.current = synth.getVoices();
+      } catch {
+        voicesRef.current = [];
+      }
+    };
+    syncVoices();
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', syncVoices);
+      return () => synth.removeEventListener('voiceschanged', syncVoices);
     }
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+    const prevHandler = synth.onvoiceschanged;
+    synth.onvoiceschanged = syncVoices;
+    return () => {
+      synth.onvoiceschanged = prevHandler || null;
+    };
+  }, []);
+
+  const clearWatchdog = () => {
+    if (watchdogRef.current !== null) {
+      window.clearTimeout(watchdogRef.current);
+      watchdogRef.current = null;
+    }
+  };
+
+  const stopAudio = () => {
+    sessionIdRef.current += 1;
+    clearWatchdog();
+    utterancesRef.current = [];
+    if (isSpeechSynthesisAvailable()) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore cancel errors on unsupported browsers
+      }
     }
     setStatus('idle');
   };
 
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = slowMode ? 0.85 : 1.0;
-    }
-  }, [slowMode]);
-
-  const playUrl = (url: string) => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-    }
-    const audio = audioRef.current;
-    audio.pause();
-    audio.src = url;
-    audio.playbackRate = slowMode ? 0.85 : 1.0;
-    audio.onended = () => setStatus('idle');
-    audio.onerror = () => {
+  const startSpeech = (silentOnAutoplayBlock = false, rateOverride?: number, forceLocalOnly = false) => {
+    if (!isSpeechSynthesisAvailable()) {
       setStatus('idle');
-      setErrorMsg('تعذّر تشغيل الملف الصوتي في المتصفح.');
-    };
-    const playPromise = audio.play();
-    if (playPromise !== undefined) {
-      playPromise
-        .then(() => {
-          setStatus('playing');
-          setErrorMsg(null);
-        })
-        .catch(() => {
-          setStatus('idle');
-          setErrorMsg('يرجى الضغط مجدداً لتشغيل الصوت.');
-        });
-    } else {
-      setStatus('playing');
-    }
-  };
-
-  const startFetchAndPlay = async (rawText: string, silentOnAutoplayBlock = false) => {
-    const trimmed = rawText.trim();
-    if (!trimmed) return;
-    setErrorMsg(null);
-
-    const cachedUrl = audioBlobUrlCache.get(trimmed);
-    if (cachedUrl) {
-      playUrl(cachedUrl);
+      if (!silentOnAutoplayBlock) {
+        setErrorMsg('متصفحك الحالي لا يدعم ميزة القراءة الصوتية المدمجة (Web Speech API).');
+      }
       return;
     }
 
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setStatus('loading');
+    const segments = buildEnglishQuestionSpeechSegments(text, options);
+    if (segments.length === 0) return;
+
+    const synth = window.speechSynthesis;
+    stopAudio();
+    setErrorMsg(null);
+
+    const mySession = sessionIdRef.current;
+
+    let liveVoices: SpeechSynthesisVoice[] = [];
+    try {
+      liveVoices = synth.getVoices();
+    } catch {
+      liveVoices = [];
+    }
+    const availableVoices = liveVoices.length > 0 ? liveVoices : voicesRef.current;
+    const poolForSelection = forceLocalOnly
+      ? availableVoices.filter((v) => v.localService)
+      : availableVoices;
+
+    const selection = pickEnglishSpeechVoice(poolForSelection, true);
+
+    if (selection.hasAnyVoices && !selection.hasEnglishVoice) {
+      setStatus('idle');
+      setErrorMsg(
+        'لا تتوفر أصوات للغة الإنجليزية (en-US أو en-GB) على هذا الجهاز حالياً. يرجى تفعيل أو تثبيت صوت إنجليزي من إعدادات الجهاز.',
+      );
+      return;
+    }
+
+    const speechRate = rateOverride ?? (slowMode ? 0.85 : 1.0);
+    let anyStarted = false;
+
+    const builtUtterances = segments.map((seg, idx) => {
+      const utter = new SpeechSynthesisUtterance(seg);
+      utter.lang = selection.lang;
+      if (selection.voice) {
+        utter.voice = selection.voice;
+      }
+      utter.rate = speechRate;
+      utter.pitch = 1.0;
+
+      utter.onstart = () => {
+        if (sessionIdRef.current !== mySession) return;
+        anyStarted = true;
+        clearWatchdog();
+        setStatus('playing');
+        setErrorMsg(null);
+      };
+
+      if (idx === segments.length - 1) {
+        utter.onend = () => {
+          if (sessionIdRef.current !== mySession) return;
+          clearWatchdog();
+          utterancesRef.current = [];
+          setStatus('idle');
+        };
+      }
+
+      utter.onerror = (evt) => {
+        if (sessionIdRef.current !== mySession) return;
+        clearWatchdog();
+        const errCode = evt?.error || '';
+        if (errCode === 'canceled' || errCode === 'interrupted') {
+          return;
+        }
+        utterancesRef.current = [];
+
+        if (
+          errCode === 'network' &&
+          !forceLocalOnly &&
+          availableVoices.some((v) => v.localService)
+        ) {
+          startSpeech(silentOnAutoplayBlock, speechRate, true);
+          return;
+        }
+
+        setStatus('idle');
+        if (silentOnAutoplayBlock && (errCode === 'not-allowed' || errCode === 'synthesis-unavailable')) {
+          return;
+        }
+
+        if (errCode === 'language-unavailable' || errCode === 'voice-unavailable') {
+          setErrorMsg(
+            'لا تتوفر أصوات للغة الإنجليزية (en-US أو en-GB) على هذا الجهاز حالياً. يرجى تفعيل صوت إنجليزي من إعدادات الجهاز.',
+          );
+        } else if (errCode === 'network') {
+          setErrorMsg(
+            'الصوت المحدد يتطلب اتصالاً ولا يتوفر صوت إنجليزي محلي (Offline) على هذا الجهاز حالياً.',
+          );
+        } else {
+          setErrorMsg(
+            'تعذّر تشغيل القراءة الصوتية للغة الإنجليزية. تأكد من توفر صوت إنجليزي مفعّل على جهازك.',
+          );
+        }
+      };
+
+      return utter;
+    });
+
+    utterancesRef.current = builtUtterances;
+    setStatus('playing');
+
+    clearWatchdog();
+    watchdogRef.current = window.setTimeout(() => {
+      if (sessionIdRef.current !== mySession) return;
+      if (!anyStarted && !synth.speaking && !synth.pending) {
+        stopAudio();
+        if (!silentOnAutoplayBlock) {
+          setErrorMsg(
+            'لا تتوفر أصوات للغة الإنجليزية مفعّلة على هذا الجهاز أو المتصفح حالياً.',
+          );
+        }
+      }
+    }, 1800);
 
     try {
-      const response = await fetch('/api/tts/english', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({ text: trimmed, voice: 'Kore' }),
-      });
-
-      if (!response.ok) {
-        let errMessage = 'تعذّر توليد الصوت الواضح حالياً.';
-        try {
-          const errData = await response.json();
-          if (errData?.error) errMessage = errData.error;
-        } catch {
-          // ignore
-        }
-        throw new Error(errMessage);
+      if (synth.paused) {
+        synth.resume();
       }
-
-      const blob = await response.blob();
-      if (controller.signal.aborted) return;
-
-      const objectUrl = URL.createObjectURL(blob);
-      if (audioBlobUrlCache.size >= 80) {
-        const oldestKey = audioBlobUrlCache.keys().next().value;
-        if (oldestKey) {
-          const oldUrl = audioBlobUrlCache.get(oldestKey);
-          if (oldUrl) URL.revokeObjectURL(oldUrl);
-          audioBlobUrlCache.delete(oldestKey);
-        }
+      for (const utter of builtUtterances) {
+        synth.speak(utter);
       }
-      audioBlobUrlCache.set(trimmed, objectUrl);
-      abortRef.current = null;
-      playUrl(objectUrl);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setStatus('idle');
+    } catch {
+      stopAudio();
       if (!silentOnAutoplayBlock) {
-        setErrorMsg(err instanceof Error ? err.message : 'تعذّر قراءة السؤال صوتياً.');
+        setErrorMsg('تعذّر بدء القراءة الصوتية في هذا المتصفح.');
       }
     }
   };
+
+  const optionsSignature = Array.isArray(options) ? options.join('||') : '';
 
   useEffect(() => {
     stopAudio();
     setErrorMsg(null);
     if (autoPlayEnabled && text.trim()) {
-      void startFetchAndPlay(text, true);
+      startSpeech(true);
     }
     return () => {
       stopAudio();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, autoPlayEnabled]);
+  }, [text, optionsSignature, autoPlayEnabled]);
 
-  const handleTogglePlay = async () => {
-    if (status === 'playing' || status === 'loading') {
+  const handleTogglePlay = () => {
+    if (status === 'playing') {
       stopAudio();
       return;
     }
-    await startFetchAndPlay(text, false);
+    startSpeech(false);
+  };
+
+  const handleToggleSlowMode = () => {
+    const nextSlow = !slowMode;
+    setSlowMode(nextSlow);
+    if (status === 'playing') {
+      startSpeech(false, nextSlow ? 0.85 : 1.0);
+    }
   };
 
   const primaryCls =
@@ -170,23 +276,17 @@ export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({ text
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => void handleTogglePlay()}
+          onClick={handleTogglePlay}
           className={`px-3.5 py-2 rounded-2xl border font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition ${primaryCls}`}
-          title="قراءة السؤال بصوت إنجليزي واضح"
+          title="قراءة السؤال والخيارات بصوت إنجليزي محلي"
         >
-          <span>{status === 'loading' ? '⏳' : status === 'playing' ? '⏹' : '🔊'}</span>
-          <span>
-            {status === 'loading'
-              ? 'جارٍ تجهيز الصوت...'
-              : status === 'playing'
-                ? 'إيقاف القراءة'
-                : 'قراءة السؤال'}
-          </span>
+          <span>{status === 'playing' ? '⏹' : '🔊'}</span>
+          <span>{status === 'playing' ? 'إيقاف القراءة' : 'قراءة السؤال'}</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setSlowMode((v) => !v)}
+          onClick={handleToggleSlowMode}
           title="التبديل بين السرعة العادية والبطيئة للوضوح"
           className={`px-2.5 py-2 rounded-2xl border text-xs font-extrabold transition ${
             slowMode

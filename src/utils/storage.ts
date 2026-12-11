@@ -433,33 +433,13 @@ export function getSavedAssistantMessages(): { id: string; sender: 'bot' | 'user
   }
 }
 
-export function saveAssistantMessages(messages: { id: string; sender: 'bot' | 'user'; text: string; isError?: boolean }[]): void {
+export function saveAssistantMessages(messages: { id: string; sender: 'bot' | 'user'; text: string }[]): void {
   try {
-    const clean = messages.filter((m) => !m.isError && m.text.trim()).slice(-24);
+    const clean = messages.filter((m) => m.text.trim()).slice(-24);
     localStorage.setItem(STORAGE_KEYS.ASSISTANT_HISTORY, JSON.stringify(clean));
   } catch {
     // ignore storage errors
   }
-}
-
-export function generateScopedSiteAssistantReply(q: string): string {
-  const lower = q.toLowerCase();
-  if (lower.includes('أقسام') || lower.includes('كيف يعمل') || lower.includes('المواد')) {
-    return 'يضم موقع «مراجعاتي | Mraj3aty» خمس مواد رئيسية: الأحياء 1، الكفايات اللغوية 1، الكيمياء 1، واللغة الإنجليزية Mega Goal 1 (بثلاث فترات لكل منها: الأولى والثانية والنهائية الشاملة)، ومادة التفكير الناقد (بنظامي الفترة الشاملة والتحديد الحر)، بالإضافة إلى سؤال اليوم المتجدد، واختبار التحدي من 100، وقاموس المصطلحات، ونظام الإنجازات والأوسمة.';
-  }
-  if (lower.includes('حفظ') || lower.includes('محفوظ')) {
-    return 'أثناء حل أي اختبار اضغط على زر «حفظ» بجانب السؤال لحفظه في «الأسئلة المحفوظة»، وبعد إنهاء الاختبار اضغط على «حفظ الاختبار» لحفظ النتيجة في «الاختبارات المحفوظة» من القائمة العلوية ☰.';
-  }
-  if (lower.includes('أعد') || lower.includes('المدرسة') || lower.includes('طلاب') || lower.includes('من')) {
-    return 'تم إعداد وتطوير منصة «مراجعاتي | Mraj3aty» بواسطة الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن، في ثانوية الشيخ محمد بن إبراهيم - إدارة تعليم الرياض.';
-  }
-  if (lower.includes('تحدي')) {
-    return '«اختبار التحدي» هو اختبار مستقل درجته من 100 يتيح لك اختيار المادة والفترة ومستوى الصعوبة، مع أسئلة متجددة وتصحيح تفصيلي في النهاية.';
-  }
-  if (lower.includes('قرآن') || lower.includes('اللحيدان') || lower.includes('الدوسري') || lower.includes('قارئ')) {
-    return 'يتوفر في أسفل يمين الشاشة مشغل القرآن الكريم كاملاً (114 سورة) بصوت القارئ الشيخ محمد اللحيدان والقارئ الشيخ ياسر الدوسري، ويمكنك التبديل بينهما بسهولة أثناء المراجعة والاختبارات.';
-  }
-  return 'أنا مخصص للإجابة عن استفسارات استخدام موقع «مراجعاتي | Mraj3aty» وأقسامه ومواده وطريقة حفظ الأسئلة والاختبارات. يمكنك سؤالي عن المواد، سؤال اليوم، اختبار التحدي، القاموس، أو الإنجازات.';
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {

@@ -454,7 +454,9 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
 
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 leading-relaxed">{q.q}</h2>
 
-          {q.subject === 'english' && <EnglishQuestionAudio text={q.q} accent="indigo" />}
+          {q.subject === 'english' && (
+            <EnglishQuestionAudio text={q.q} options={q.shuffledOptions} accent="indigo" />
+          )}
 
           <div className="space-y-3">
             {q.shuffledOptions.map((optText, optIdx) => {

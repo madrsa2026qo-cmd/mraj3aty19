@@ -18,6 +18,7 @@ import {
   AchievementUnlockModal,
   BackConfirmModal,
   DailyQuestionModal,
+  FinishExamConfirmModal,
   ReturnHomeConfirmModal,
   SiteAssistantModal,
 } from './components/Modals';
@@ -113,6 +114,7 @@ export default function App() {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const [backConfirmOpen, setBackConfirmOpen] = useState(false);
+  const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
   const [homeConfirmOpen, setHomeConfirmOpen] = useState(false);
   const [pendingLeaveTarget, setPendingLeaveTarget] = useState<ScreenId>('setup-screen');
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -221,6 +223,7 @@ export default function App() {
   const navigateTo = useCallback((screen: ScreenId) => {
     setCurrentScreen(screen);
     setMenuOpen(false);
+    setFinishConfirmOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -1106,7 +1109,7 @@ export default function App() {
               setCurrentQuestionIndex(idx);
               setPendingSelection(null);
             }}
-            onFinishExam={finishExam}
+            onFinishExam={() => setFinishConfirmOpen(true)}
             onAskAssistant={(q) => {
               const subjName = (SUBJECT_META[q.subject] || SUBJECT_META.biology).name;
               setAssistantContextQuestion({
@@ -1116,6 +1119,10 @@ export default function App() {
                 lessonTitle: q.lessonTitle,
                 subjectName: subjName,
                 explanation: q.explanation,
+                hint: q.hint,
+                trap: q.trap,
+                lessonId: q.lessonId,
+                questionId: q.id,
                 subject: q.subject,
               });
               setAssistantOpen(true);
@@ -1321,6 +1328,17 @@ export default function App() {
         onConfirm={() => {
           setBackConfirmOpen(false);
           navigateTo(pendingLeaveTarget);
+        }}
+      />
+
+      <FinishExamConfirmModal
+        open={finishConfirmOpen && currentScreen === 'exam-screen'}
+        answeredCount={userAnswers.filter((a) => a !== null).length}
+        totalCount={examQuestions.length}
+        onCancel={() => setFinishConfirmOpen(false)}
+        onConfirm={() => {
+          setFinishConfirmOpen(false);
+          finishExam();
         }}
       />
 
