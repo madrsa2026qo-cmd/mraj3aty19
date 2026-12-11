@@ -1,10 +1,11 @@
 import React from 'react';
-import { ShuffledQuestion } from '../types';
+import { SchoolRecord, ShuffledQuestion } from '../types';
 
 interface ResultsScreenProps {
   examQuestions: ShuffledQuestion[];
   userAnswers: (number | null)[];
   isExamSaved: boolean;
+  selectedSchool?: SchoolRecord | null;
   onSaveExam: () => void;
   onNewExam: () => void;
   onGoToSubjectsHub: () => void;
@@ -14,6 +15,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   examQuestions,
   userAnswers,
   isExamSaved,
+  selectedSchool,
   onSaveExam,
   onNewExam,
   onGoToSubjectsHub,
@@ -42,7 +44,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
           <div>
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 mb-1">
-              تقرير الأداء • مراجعاتي | Mraj3aty — ثانوية الشيخ محمد بن إبراهيم
+              تقرير الأداء • مراجعاتي | Mraj3aty{selectedSchool ? ` — ${selectedSchool.name}` : ''}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">نتيجة الاختبار</h1>
           </div>

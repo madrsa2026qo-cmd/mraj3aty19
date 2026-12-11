@@ -9,7 +9,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 1 (ص 6–19): Big Changes — القراءة والمفردات ورؤية 2030',
     questions: [
       {
-        q: 'In Unit 1 (Big Changes), when did King Abdulaziz regain Riyadh and unify the Kingdom of Saudi Arabia?',
+        q: 'In modern Saudi history, when did King Abdulaziz regain Riyadh and unify the Kingdom of Saudi Arabia?',
         options: [
           'Regained Riyadh in 1932 and officially unified the Kingdom in 1958',
           'Regained Riyadh in 1902 and unified the Kingdom on Sept 23, 1932',
@@ -20,11 +20,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 12, lesson: 'Unit 1: Listen and Discuss (p. 6)', period: 'period1', difficulty: 'easy' },
         hint: 'تذكّر تاريخ استرداد الرياض وقصر المصمك ثم تاريخ اليوم الوطني لتوحيد المملكة.',
-        explanation: 'في نص توحيد المملكة صفحة 6، استرد الملك عبدالعزيز الرياض (قصر المصمك) عام 1902، وتم توحيد المملكة العربية السعودية في 23 سبتمبر 1932.',
+        explanation: 'استرد الملك عبدالعزيز الرياض (قصر المصمك) عام 1902، وتم توحيد المملكة العربية السعودية في 23 سبتمبر 1932.',
         trap: 'لا تخلط بين عام 1902 (استرداد الرياض) وعام 1932 (التوحيد الرسمي للمملكة).'
       },
       {
-        q: 'Which statement about the United Arab Emirates (UAE) in Unit 1 (p. 6) is TRUE?',
+        q: 'Which statement about the history and landmarks of the United Arab Emirates (UAE) is TRUE?',
         options: [
           'It consists of 10 emirates and first discovered oil reserves in 1973',
           'It was founded in 1958 and first introduced the UAE dirham in 1963',
@@ -54,7 +54,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'نيل أرمسترونغ قاد رحلة أبولو 11 عام 1969، وليس رحلة عربسات عام 1985.'
       },
       {
-        q: 'In Unit 1 Quick Check (p. 7), what does the verb "to take for granted" mean?',
+        q: 'What does the English expression "to take for granted" mean?',
         options: [
           'To send a satellite into space',
           'To provide a place for events',
@@ -65,8 +65,8 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 13, lesson: 'Unit 1: Quick Check Vocabulary (p. 7)', period: 'period1', difficulty: 'medium' },
         hint: 'تُستخدم العبارة للأشياء التي نعتاد وجودها دون استغراب كالهواتف والأقمار الصناعية.',
-        explanation: 'في جدول المفردات صفحة 7: take for granted = accept as part of life، بينما affect = produce a change، وlaunch = send into space، وhost = provide a place for.',
-        trap: 'احفظ المطابقات الخمس في Quick Check: establish = set up/start، host = provide a place for.'
+        explanation: 'تعبير take for granted يعني تقبّل الشيء كجزء اعتيادي من الحياة (accept as part of life)، بينما affect = produce a change، وlaunch = send into space، وhost = provide a place for.',
+        trap: 'فرّق بين معاني المفردات: establish = set up/start، بينما host = provide a place for.'
       },
       {
         q: 'Which milestone marked the start of the Communications Revolution on July 10, 1962?',
@@ -84,7 +84,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'فرّق بين Sputnik (سباق الفضاء 1957) وTelstar (ثورة الاتصالات 1962).'
       },
       {
-        q: 'In the Conversation Real Talk (p. 11), what do "In fact / You see" and "fit in" mean?',
+        q: 'In everyday English conversation, what do "In fact / You see" and "to fit in" mean?',
         options: [
           '"In fact" introduces an unrelated topic; "fit in" means leave a group',
           '"In fact" expresses strong disagreement; "fit in" means travel abroad',
@@ -94,12 +94,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 2,
         difficulty: 'medium',
         sourceMeta: { pdfPage: 17, lesson: 'Unit 1: Conversation & Real Talk (p. 11)', period: 'period1', difficulty: 'medium' },
-        hint: 'راجع صندوق Real Talk في الحوار بين سعود وهانز صفحة 11.',
+        hint: 'تُستخدم العبارة الأولى لتقديم معلومة توضيحية أو مفاجئة، والثانية للتعبير عن الاندماج الاجتماعي.',
         explanation: 'تُستخدم In fact / You see لإضافة معلومة قد تكون مفاجئة أو توضيحية، بينما By the way لفتح موضوع جديد، وfit in تعني الاندماج والانتماء للمجموعة.',
         trap: 'العبارة الخاصة بفتح موضوع جديد هي By the way وليس In fact.'
       },
       {
-        q: 'According to the Vision 2030 reading "Progress towards the future" (pp. 12–13), what are its THREE main themes?',
+        q: 'According to Saudi Vision 2030 ("Progress towards the future"), what are its THREE main strategic themes?',
         options: [
           'Oil production, cultural heritage, and deep space exploration',
           'Ancient history, agricultural exports, and coastal fishing ports',
@@ -110,11 +110,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 18, lesson: 'Unit 1: Reading — Vision 2030 (p. 12)', period: 'period1', difficulty: 'easy' },
         hint: 'تبدأ الركائز الثلاث بمجتمع حيوي واقتصاد مزدهر ووطن طموح.',
-        explanation: 'تقوم رؤية المملكة 2030 في النص صفحة 12 على ثلاثة محاور: مجتمع حيوي (vibrant society)، واقتصاد مزدهر (thriving economy)، ووطن طموح (ambitious nation).',
+        explanation: 'تقوم رؤية المملكة 2030 على ثلاثة محاور رئيسية: مجتمع حيوي (vibrant society)، واقتصاد مزدهر (thriving economy)، ووطن طموح (ambitious nation).',
         trap: 'تأكّد من مطابقة المصطلحات الإنجليزية الثلاثة: vibrant / thriving / ambitious.'
       },
       {
-        q: 'In Unit 1 Reading Vocabulary (p. 13), what is the meaning of "diversify" and "transparent"?',
+        q: 'In formal English vocabulary (economic and governance contexts), what do "diversify" and "transparent" mean?',
         options: [
           'diversify = make more varied; transparent = open and honest',
           'diversify = reduce spending; transparent = private and restricted',
@@ -125,7 +125,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 19, lesson: 'Unit 1: Reading Vocabulary (p. 13)', period: 'period1', difficulty: 'hard' },
         hint: 'تُذكر الكلمتان في سياق تنويع مصادر الاقتصاد والشفافية الحكومية.',
-        explanation: 'في مفردات رؤية 2030 صفحة 13: diversify تعني تنويع (make more varied)، وtransparent تعني شفاف وصريح (open and honest)، وenterprises = businesses، وhub = center.',
+        explanation: 'تعني كلمة diversify تنويع أو توسيع المجالات (make more varied)، وتعني transparent شفاف وصريح (open and honest)، بينما enterprises = businesses، وhub = center.',
         trap: 'انتبه: ambitious هي التي تعني determined to succeed وليس transparent.'
       }
     ]
@@ -152,7 +152,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'المضارع المستمر (is going) يُستخدم للأحداث المؤقتة أو الجارية الآن فقط.'
       },
       {
-        q: 'Choose the correct option for a temporary situation (p. 8): "Nasser _______ with his uncle until he can find his own place."',
+        q: 'Choose the correct option for a temporary situation: "Nasser _______ with his uncle until he can find his own place."',
         options: [
           'is living',
           'had lived',
@@ -167,7 +167,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لو كان السكن دائماً بدون قيد مؤقت لاستخدمنا lives.'
       },
       {
-        q: 'Which sentence is GRAMMATICALLY CORRECT regarding stative (non-action) verbs (pp. 8, 16)?',
+        q: 'Which sentence is GRAMMATICALLY CORRECT regarding stative (non-action) verbs?',
         options: [
           'I am not understanding what he says right now.',
           'She is wanting a brand-new car this week.',
@@ -182,7 +182,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'الخطأ الشائع إضافة -ing لفعل التقرير مثل am understanding أو is wanting.'
       },
       {
-        q: 'Complete using Simple Past or Present Perfect (p. 8): "NASA _______ many astronauts into space since 1969."',
+        q: 'Complete using Simple Past or Present Perfect: "NASA _______ many astronauts into space since 1969."',
         options: [
           'launched',
           'has launched',
@@ -197,7 +197,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'إذا ذُكر in 1969 فقط نستخدم launched، أما مع since 1969 فنستخدم has launched.'
       },
       {
-        q: 'Choose the correct combination of Past Progressive and Simple Past with "when" (p. 16): "Hans _______ to college when he _______ Saud."',
+        q: 'Choose the correct combination of Past Progressive and Simple Past with "when": "Hans _______ to college when he _______ Saud."',
         options: [
           'walked / was seeing',
           'is walking / has seen',
@@ -212,7 +212,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'فعل see لا يأتي غالباً في المستمر، كما أن الحدث القاطع بعد when يكون ماضياً بسيطاً.'
       },
       {
-        q: 'Complete the Simple Past question and negative (p. 16): "_______ they _______ the space exhibit yesterday? No, they _______."',
+        q: 'Complete the Simple Past question and negative: "_______ they _______ the space exhibit yesterday? No, they _______."',
         options: [
           'Did / visit / didn\'t',
           'Did / visited / didn\'t',
@@ -227,7 +227,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تضع visited أبداً بعد Did.'
       },
       {
-        q: 'Which rule about Capitalization and the Internet history in Writing (p. 14) is TRUE?',
+        q: 'Which statement about English Capitalization rules and the history of the World Wide Web (WWW) is TRUE?',
         options: [
           'Capitalize the opening word of each paragraph; the WWW launched in 1969',
           'Capitalize days, months, and proper nouns; Berners-Lee created WWW in 1990',
@@ -238,7 +238,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 20, lesson: 'Unit 1: Writing & Capitalization Rules (p. 14)', period: 'period1', difficulty: 'medium' },
         hint: 'تذكّر قاعدة الأحرف الكبيرة للشهور والأيام والأعلام وتاريخ إنشاء الويب عام 1990.',
-        explanation: 'من قواعد الحرف الكبير صفحة 14: بداية الجملة، أسماء الأشخاص والأماكن والأنهار والجامعات، والأيام والشهور. وفي النص: أُنشئت شبكة الويب WWW عام 1990 على يد تيم بيرنرز-لي وروبرت كايو.',
+        explanation: 'من قواعد الحرف الكبير في الإنجليزية: بداية الجملة، أسماء الأشخاص والأماكن والأنهار والجامعات، والأيام والشهور. كما أُنشئت شبكة الويب العالمية (WWW) عام 1990 على يد تيم بيرنرز-لي وروبرت كايو.',
         trap: 'عام 1969 هو سنة إرسال أول رسالة عبر الحاسوب في جامعة ستانفورد، أما شبكة الويب فكانت 1990.'
       }
     ]
@@ -250,7 +250,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 2 (ص 20–33): Careers — المهن والمهارات والسيرة الذاتية',
     questions: [
       {
-        q: 'In Unit 2 "Dream Jobs" (p. 20), what is Salim Saif\'s actual job?',
+        q: 'Salim Saif is featured in a career profile about turning a childhood passion for cars into a real profession at General Motors. What is his actual job?',
         options: [
           'A professional Formula 1 race car test driver',
           'A food scientist creating frozen dairy flavors',
@@ -262,10 +262,10 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         sourceMeta: { pdfPage: 26, lesson: 'Unit 2: Listen and Discuss — Dream Jobs (p. 20)', period: 'period1', difficulty: 'easy' },
         hint: 'سالم سيف يصمم نماذج السيارات من الطين الصلصال.',
         explanation: 'سالم سيف يعمل نحات سيارات (car sculptor) لدى جنرال موتورز منذ تخرجه ويستخدم الطين الصلصال لتشكيل النماذج، وليس سائق سيارات.',
-        trap: 'في أسئلة الفهم صفحة 21: العبارة القائلة إنه سائق سيارات خاطئة (False).'
+        trap: 'انتبه: سالم سيف لا يعمل سائق سيارات سباق ولا مراسلاً، بل يصمم النماذج الصلصالية للسيارات.'
       },
       {
-        q: 'According to "Dream Jobs" (pp. 20–21), what do Matthew Duval and Animation Designers do?',
+        q: 'In career profiles of food scientist Matthew Duval and modern Animation Designers, which description accurately matches what each does?',
         options: [
           'Matthew tests yogurt mixes; animators work independently without project teams',
           'Matthew creates ice cream flavors at Tasty\'s; animators use CGI in teams',
@@ -280,7 +280,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'مصممو الرسوم لا يعملون بمفردهم بل يحتاجون للعمل الجماعي والتواصل.'
       },
       {
-        q: 'Which of the following are listed in the "Top Qualities Employers Look For" (p. 21)?',
+        q: 'Which set of traits belongs to the top professional qualities employers look for in job candidates?',
         options: [
           'Communication skills, Honesty, Teamwork, and Time management',
           'Avoiding team meetings, delaying tasks, and skipping computer use',
@@ -295,7 +295,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'المهارات المطلوبة في العمل تشمل التحليل والمهارات الحاسوبية والمبادرة.'
       },
       {
-        q: 'In Unit 2 Real Talk (p. 25), what do "bored to death" and "talk someone out of it" mean?',
+        q: 'In everyday English idioms, what do "bored to death" and "to talk someone out of it" mean?',
         options: [
           '"bored to death" = eager to start; "talk out of it" = urge someone to sign',
           '"bored to death" = physically tired; "talk out of it" = praise a choice',
@@ -305,12 +305,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 2,
         difficulty: 'medium',
         sourceMeta: { pdfPage: 31, lesson: 'Unit 2: Conversation & Real Talk (p. 25)', period: 'period1', difficulty: 'medium' },
-        hint: 'وردت في حوار يوسف وخالد حول ترك فكرة إصلاح الساعات أو طب الأسنان.',
-        explanation: 'في صفحة 25: bored to death تعني في قمة الملل، وtalk someone out of it تعني إقناع شخص بالعدول عن فكرة، وday in and day out تعني التكرار يومياً بنفس النمط.',
+        hint: 'تدل العبارة الأولى على الملل الشديد، والثانية على إقناع شخص بالتراجع عن فكرة أو قرار.',
+        explanation: 'تعبير bored to death يعني في قمة الملل، وتعبير talk someone out of it يعني إقناع شخص بالعدول عن فكرة، بينما day in and day out تعني التكرار يومياً بنفس النمط.',
         trap: 'talk someone out of it تعني صرف نظره عن الفكرة لا إقناعه بالتمسك بها.'
       },
       {
-        q: 'In the JobPool reading (p. 26), which internship is UNPAID and provides lodging and meals?',
+        q: 'In a career-portal listing of summer student internships (covering London journalism, Riyadh engineering, animation design, and a Pompeii & Vesuvius excavation), which internship is UNPAID and provides lodging and meals instead of wages?',
         options: [
           'Media Intern at an international daily newspaper in central London',
           'Environmental Engineering Intern working on projects in Riyadh',
@@ -321,11 +321,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 32, lesson: 'Unit 2: Reading — JobPool (p. 26)', period: 'period1', difficulty: 'medium' },
         hint: 'التدريب في موقع أثري بإيطاليا مدته ثلاثة أشهر بدون أجر لكن مع سكن وطعام.',
-        explanation: 'في إعلانات JobPool صفحة 26: تدريب الآثار (Archaeological Interns) غير مدفوع الأجر لمدة 3 أشهر مع توفير السكن والوجبات، بينما تدريب الإعلام مدفوع الأجر وتدريب الهندسة البيئية بالرياض يتطلب قراءة المخططات وتحمّل حرارة 40°م.',
+        explanation: 'في إعلانات التدريب التعاوني (JobPool): تدريب الآثار (Archaeological Interns) في بومبي وفيزوف غير مدفوع الأجر لمدة 3 أشهر مع توفير السكن والوجبات، بينما تدريب الإعلام في لندن مدفوع الأجر، وتدريب الهندسة البيئية بالرياض يتطلب قراءة المخططات وتحمّل حرارة 40°م.',
         trap: 'انتبه: التدريب الإعلامي Paid أما التدريب الأثري Unpaid.'
       },
       {
-        q: 'According to Carl Barthes\' Résumé (p. 27), which detail is TRUE?',
+        q: 'Read this summary of Carl Barthes\' résumé: "Media Studies major at Center University; radio host and School Days webmaster; proficient in graphic design software and fluent in Spanish; won a writing award for a feature article published in his town\'s community newspaper." Which statement is TRUE?',
         options: [
           'He graduated from Riyadh University and speaks fluent French daily',
           'He studies Media Studies, speaks Spanish, and wrote for local press',
@@ -336,8 +336,8 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 33, lesson: 'Unit 2: Carl Barthes Résumé (p. 27)', period: 'period1', difficulty: 'hard' },
         hint: 'دقّق في نوع الصحيفة التي نُشر فيها مقاله (محلية أم وطنية) ولغته الثانية.',
-        explanation: 'بحسب سيرة كارل بارثز صفحة 27: يدرس دراسات الإعلام في Center University، وأذاع بالراديو وأدار موقع School Days، ونُشر مقاله في الصحافة المحلية (local press) لا الوطنية، ويتقن الإسبانية ومهارات التصميم الجرافيكي.',
-        trap: 'في أسئلة الفهم صفحة 27: القول بأنه نشر في الصحافة الوطنية (national press) غير صحيح.'
+        explanation: 'بحسب السيرة الذاتية لكارل بارثز: يدرس دراسات الإعلام في Center University، وأذاع بالراديو وأدار موقع School Days، ونُشر مقاله في الصحافة المحلية (local press) لا الوطنية، ويتقن الإسبانية ومهارات التصميم الجرافيكي.',
+        trap: 'القول بأنه نشر في الصحافة الوطنية (national press) غير صحيح، بل نُشر مقاله في الصحافة المحلية (local press).'
       }
     ]
   },
@@ -348,7 +348,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 2 (ص 22–31): القواعد (Perfect Progressive & Prepositions & Relatives)',
     questions: [
       {
-        q: 'Choose the correct tense (p. 22): "Hanan _______ for two hours, and she _______ 30 pages so far."',
+        q: 'Choose the correct tense: "Hanan _______ for two hours, and she _______ 30 pages so far."',
         options: [
           'has been reading / has read',
           'has read / has been reading',
@@ -363,7 +363,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تضع العدد المنجز مع المستمر (لا نقول has been reading 30 pages).'
       },
       {
-        q: 'Which question correctly asks about DURATION of an ongoing activity (p. 22)?',
+        q: 'Which question correctly asks about DURATION of an ongoing activity?',
         options: [
           'How many have you been working at the bank?',
           'How long are you working at the bank since?',
@@ -378,7 +378,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تُستخدم How many مع زمن العمل المستمر.'
       },
       {
-        q: 'Complete with the correct gerund phrase (p. 23): "Fahad is good at _______ computers, and he is interested in _______ outdoors."',
+        q: 'Complete with the correct gerund phrase: "Fahad is good at _______ computers, and he is interested in _______ outdoors."',
         options: [
           'use / working',
           'to use / to work',
@@ -389,11 +389,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 29, lesson: 'Unit 2: Good at / Interested in + Gerund (p. 23)', period: 'period1', difficulty: 'easy' },
         hint: 'حروف الجر مثل at وin يتبعها اسم الفعل (Verb + -ing).',
-        explanation: 'في صندوق FYI صفحة 23: بعد good at وinterested in يأتي دائماً مصدر مضاف إليه -ing (gerund): good at using / interested in working.',
+        explanation: 'بعد تعبيري good at وinterested in يأتي دائماً مصدر مضاف إليه -ing (gerund): good at using / interested in working.',
         trap: 'لا تستخدم المصدر بعد to أو الفعل المجرد بعد حرف الجر.'
       },
       {
-        q: 'Which sentence uses ALL three time prepositions (at, in, on) CORRECTLY (p. 30)?',
+        q: 'Which sentence uses ALL three time prepositions (at, in, on) CORRECTLY?',
         options: [
           'He starts work on eight o\'clock at the morning in weekdays.',
           'He starts work at eight o\'clock in the morning on weekdays.',
@@ -404,11 +404,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 36, lesson: 'Unit 2: Prepositions of Time (p. 30)', period: 'period1', difficulty: 'medium' },
         hint: 'تذكّر: at للساعات وnoon/night، وin لأجزاء اليوم مثل morning، وon للأيام مثل weekdays.',
-        explanation: 'بحسب جدول صفحة 30: at تأتي مع الساعات وnoon/midnight/night، وin مع the morning/the afternoon/the evening، وon مع الأيام (Thursday, weekdays, weekends).',
+        explanation: 'قاعدة حروف الجر الزمنية: at تأتي مع الساعات وnoon/midnight/night، وin مع the morning/the afternoon/the evening، وon مع الأيام (Thursday, weekdays, weekends).',
         trap: 'رغم أن in تأتي مع the morning، نستخدم on مع Saturday morning لوجود اسم اليوم.'
       },
       {
-        q: 'Choose the right Relative Pronoun (p. 30): "A graphic designer is someone _______ creates visual layouts, while CGI is technology _______ brings animations to life."',
+        q: 'Choose the right Relative Pronoun: "A graphic designer is someone _______ creates visual layouts, while CGI is technology _______ brings animations to life."',
         options: [
           'which / who',
           'where / who',
@@ -419,11 +419,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 36, lesson: 'Unit 2: Relative Pronouns (p. 30)', period: 'period1', difficulty: 'easy' },
         hint: 'للعاقل نستخدم who/that، ولغير العاقل والأشياء نستخدم which/that.',
-        explanation: 'في صفحة 30: تُستخدم who أو that للإشارة إلى الأشخاص (someone who...)، وتُستخدم which أو that للأشياء والأفكار والتقنيات (technology which...).',
+        explanation: 'تُستخدم who أو that للإشارة إلى الأشخاص (someone who...)، وتُستخدم which أو that للأشياء والأفكار والتقنيات (technology which...).',
         trap: 'لا تستخدم which أبداً للإشارة إلى الأشخاص.'
       },
       {
-        q: 'Complete the simultaneous past actions sentence with "while" (p. 31): "It _______ heavily while Yahya _______ his car."',
+        q: 'Complete the simultaneous past actions sentence with "while": "It _______ heavily while Yahya _______ his car."',
         options: [
           'was raining / was washing',
           'rained / were washing',
@@ -434,11 +434,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 37, lesson: 'Unit 2: Past Progressive with while (p. 31)', period: 'period1', difficulty: 'medium' },
         hint: 'عند حدوث فعلين مستمرين في الوقت نفسه بالماضي يُستخدم الماضي المستمر لكليهما.',
-        explanation: 'في صفحة 31: نستخدم Past Progressive + while + Past Progressive للتعبير عن حدثين استمرا معاً في الماضي: It was raining while Yahya was washing...',
+        explanation: 'نستخدم Past Progressive + while + Past Progressive للتعبير عن حدثين استمرا معاً في الماضي: It was raining while Yahya was washing...',
         trap: 'انتبه لعدم مزج المضارع مع الماضي المستمر في الجملة نفسها.'
       },
       {
-        q: 'In Pronunciation (p. 24), which word contains the final nasal sound /ŋ/ (like "reading")?',
+        q: 'In English pronunciation, which word ends with the nasal sound /ŋ/ (as in "reading")?',
         options: [
           'motivation',
           'inspiration',
@@ -449,7 +449,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 30, lesson: 'Unit 2: Pronunciation /m/, /n/, /ŋ/ (p. 24)', period: 'period1', difficulty: 'easy' },
         hint: 'الصوت /ŋ/ يظهر في نهاية صيغة -ing.',
-        explanation: 'في درس النطق صفحة 24: الصوت /m/ مثل motivation وmodel، والصوت /n/ مثل inspiration وplan، أما الصوت /ŋ/ ففي نهاية الكلمات المنتهية بـ -ng مثل reading وworking.',
+        explanation: 'في نطق الأصوات الأنفية: الصوت /m/ مثل motivation وmodel، والصوت /n/ مثل inspiration وplan، أما الصوت /ŋ/ ففي نهاية الكلمات المنتهية بـ -ng مثل reading وworking.',
         trap: 'كلمة inspiration تنتهي بصوت /n/ وليس /ŋ/.'
       }
     ]
@@ -461,7 +461,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 3 (ص 34–47): What Will Be, Will Be — التوقعات وكبسولة الزمن',
     questions: [
       {
-        q: 'Why is French writer Jules Verne (late 1800s) called a "visionary" in Unit 3 (p. 34)?',
+        q: 'Why is 19th-century French science-fiction writer Jules Verne often described as a "visionary"?',
         options: [
           'He constructed the first hybrid flying vehicle in Oklahoma',
           'He imagined moon rockets, submarines, and global communications',
@@ -476,7 +476,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'مقولة أن مطاعم الوجبات السريعة لن تنجح وردت في تنبؤات عام 1955 وليس عند جول فيرن.'
       },
       {
-        q: 'Which 1955 prediction in Unit 3 (p. 35) turned out to be COMPLETELY WRONG?',
+        q: 'Which prediction published in 1955 about life fifty years later turned out to be COMPLETELY WRONG?',
         options: [
           'The purchasing power of the dollar would drop sharply over decades',
           'Professional baseball player salaries would rise considerably',
@@ -487,11 +487,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 41, lesson: 'Unit 3: Predictions of 1955 (p. 35)', period: 'period1', difficulty: 'easy' },
         hint: 'تذكّر ما حدث لانتشار مطاعم الوجبات السريعة حول العالم.',
-        explanation: 'من أشهر التنبؤات الخاطئة في صفحة 35 عبارة "Fast food restaurants won\'t catch on"، بينما انتشرت المطاعم السريعة عالمياً، كما ارتفع سعر قصة الشعر من 50 سنتاً إلى قرابة 28 دولاراً.',
+        explanation: 'من أشهر التنبؤات الخاطئة عام 1955 عبارة "Fast food restaurants won\'t catch on"، بينما انتشرت المطاعم السريعة عالمياً، كما ارتفع سعر قصة الشعر من 50 سنتاً إلى قرابة 28 دولاراً.',
         trap: 'العبارة الإنجليزية catch on تعني ينتشر ويحظى بشعبية.'
       },
       {
-        q: 'In Unit 3 Conversation & Real Talk (p. 39), what features does an "intelligent home" have?',
+        q: 'In modern smart-home technology, which set of features characterizes an "intelligent home"?',
         options: [
           'Manual coal furnaces and candle-lit wooden hallways throughout',
           'Underground concrete vaults storing vintage automobiles safely',
@@ -502,11 +502,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 45, lesson: 'Unit 3: Conversation — Intelligent Homes (p. 39)', period: 'period1', difficulty: 'easy' },
         hint: 'تذكّر ميزة فتح الباب بالبصمة والاتصال بالثلاجة من المتجر.',
-        explanation: 'في حوار صفحة 39 يشمل البيت الذكي فتح الباب ببصمة الإصبع، ضبط الإضاءة والمناخ والصوت تلقائياً، التحقق من الثلاجة عن بُعد، وروبوتات التنظيف والطبخ.',
-        trap: 'كلمة No kidding? في Real Talk تعني التعبير عن الدهشة السارة، وCertainly للرد بنعم.'
+        explanation: 'يشمل البيت الذكي (intelligent home) فتح الباب ببصمة الإصبع، ضبط الإضاءة والمناخ والصوت تلقائياً، التحقق من الثلاجة عن بُعد، وروبوتات التنظيف والطبخ.',
+        trap: 'عبارة No kidding? في المحادثة تعني التعبير عن الدهشة السارة، وCertainly للرد بنعم.'
       },
       {
-        q: 'What was buried in the Tulsa Time Capsule in June 1957 (pp. 40–41)?',
+        q: 'What was famously sealed inside the Tulsa, Oklahoma Time Capsule in June 1957 to be opened 50 years later?',
         options: [
           'A gold-and-white Plymouth Belvedere and 5 gallons of gas in a vault',
           'An ancient Egyptian funerary boat crafted from cedar wood planks',
@@ -518,10 +518,10 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         sourceMeta: { pdfPage: 46, lesson: 'Unit 3: Reading — The Tulsa Time Capsule (p. 40)', period: 'period1', difficulty: 'medium' },
         hint: 'كانت المسابقة لتخمين عدد سكان تولسا عام 2007، ودفنوا وقوداً مع السيارة.',
         explanation: 'في يونيو 1957 دفنت مدينة تولسا سيارة بليموث بيلفيدير جديدة مع 5 جالونات بنزين (تحسباً لانقراض محرك الاحتراق) داخل قبو خرساني لمدة 50 عاماً حتى يونيو 2007.',
-        trap: 'الأواني الفخارية الكورية من القرن 12 وردت في نص الكتابة صفحة 42، وليس في كبسولة تولسا.'
+        trap: 'الأواني الفخارية الكورية من القرن 12 تعود إلى إرث ثقافي آسيوي، وليست في كبسولة تولسا.'
       },
       {
-        q: 'What happened when the Tulsa Time Capsule was opened on June 13, 2007 (p. 41)?',
+        q: 'What happened when the 1957 Tulsa, Oklahoma concrete time capsule was finally unsealed on June 13, 2007?',
         options: [
           'The engine started right away and the chrome body showed zero rust',
           'Moisture rusted the car and handbag, while the flag and maps survived',
@@ -536,7 +536,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'انتبه: تيدي باكستر (كان عمره 6 سنوات عام 1957) وجين مكدانيل كانا على قيد الحياة عام 2007.'
       },
       {
-        q: 'Match the Unit 3 Reading Vocabulary (p. 41): "obsolete", "vault", and "to withstand".',
+        q: 'Match the meanings of these three English words: "obsolete", "vault", and "to withstand".',
         options: [
           'obsolete = modern; vault = garage door; withstand = break down easily',
           'obsolete = pricey; vault = small hairpin; withstand = gather together',
@@ -547,7 +547,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 47, lesson: 'Unit 3: Reading Vocabulary (p. 41)', period: 'period1', difficulty: 'medium' },
         hint: 'أُرفق البنزين بالسيارة خشية أن تصبح محركات البنزين obsolete بعد 50 عاماً.',
-        explanation: 'في مفردات صفحة 41: obsolete = outdated (قديم عفا عليه الزمن)، vault = a safe (خزنة/قبو محصن)، to withstand = to resist or survive، وbobby pin = hairpin، وto gather = come together.',
+        explanation: 'معاني المفردات: obsolete = outdated (قديم عفا عليه الزمن)، vault = a safe (خزنة/قبو محصن)، to withstand = to resist or survive، وbobby pin = hairpin، وto gather = come together.',
         trap: 'to witness تعني يشاهد الحدث (to see an event) وليس المقاومة.'
       }
     ]
@@ -559,7 +559,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 3 & Exp p. 48: المستقبل (Will / Going to / Tag Questions)',
     questions: [
       {
-        q: 'Choose the right future form for a SPONTANEOUS offer/decision at the moment of speaking (p. 36): "There\'s no milk left." — "Really? I _______ some on my way home."',
+        q: 'Choose the right future form for a SPONTANEOUS offer/decision at the moment of speaking: "There\'s no milk left." — "Really? I _______ some on my way home."',
         options: [
           '\'ll get',
           '\'m going to get',
@@ -574,7 +574,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تستخدم be going to للقرار الذي اتخذته للتو أثناء الكلام.'
       },
       {
-        q: 'Complete the planned future sentence (p. 36): "We already bought our tickets; we _______ a month in Abha this summer."',
+        q: 'Complete the planned future sentence: "We already bought our tickets; we _______ a month in Abha this summer."',
         options: [
           'will be spent',
           'are going to spend',
@@ -589,7 +589,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'احذر نسيان الفعل المساعد are قبل going to.'
       },
       {
-        q: 'Complete with the Future Progressive (p. 36): "By the year 3000, people _______ in smart underwater cities."',
+        q: 'Complete with the Future Progressive: "By the year 3000, people _______ in smart underwater cities."',
         options: [
           'will living',
           'are been living',
@@ -604,7 +604,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تحذف be أبداً في will be living ولا تنسَ -ing.'
       },
       {
-        q: 'Which Tag Question is GRAMMATICALLY CORRECT (p. 45)?',
+        q: 'Which Tag Question is GRAMMATICALLY CORRECT?',
         options: [
           'Global warming will melt the Arctic glaciers, will it?',
           'People won\'t colonize Mars next year, won\'t they?',
@@ -619,7 +619,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'أشهر فخ: استخدام isn\'t it مع فعل عادي مثل snows؛ الصواب doesn\'t it.'
       },
       {
-        q: 'Choose the correct Suggestion structures (p. 44): "_______ go to the science museum! Or how about _______ the planetarium?"',
+        q: 'Choose the correct Suggestion structures: "_______ go to the science museum! Or how about _______ the planetarium?"',
         options: [
           'Let\'s / visiting',
           'Let\'s / visit',
@@ -630,11 +630,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 50, lesson: 'Unit 3: Making Suggestions (p. 44)', period: 'period1', difficulty: 'medium' },
         hint: 'بعد Let\'s وWhy don\'t we يأتي المصدر المجرد، وبعد How about يأتي V-ing.',
-        explanation: 'في صفحة 44: Let\'s + base verb (Let\'s go)، وWhy don\'t we/you + base verb، أما How about فيتبعها دائماً gerund (-ing): How about visiting.',
+        explanation: 'في صيغ الاقتراح: Let\'s + base verb (Let\'s go)، وWhy don\'t we/you + base verb، أما How about فيتبعها دائماً gerund (-ing): How about visiting.',
         trap: 'لا تضع المصدر المجرد بعد How about.'
       },
       {
-        q: 'Which sentence uses the Present Progressive for a scheduled future arrangement (p. 44)?',
+        q: 'Which sentence uses the Present Progressive for a scheduled future arrangement?',
         options: [
           'When do they fly usually each week?',
           'They will probably flew there tonight.',
@@ -649,7 +649,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'السؤال الثاني يفتقر إلى إشارة مستقبلية ويعبر عن عادة، بينما الرابع يفتقد -ing.'
       },
       {
-        q: 'From Expansion Units 1–3 Language Review (p. 48): "The friends _______ the living room all morning, but they _______ only one wall so far."',
+        q: 'Complete using the right Present Perfect tenses: "The friends _______ the living room all morning, but they _______ only one wall so far."',
         options: [
           'have painted / have been finishing it',
           'have been painting / have finished',
@@ -659,8 +659,8 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 1,
         difficulty: 'hard',
         sourceMeta: { pdfPage: 54, lesson: 'Expansion Units 1–3: Language Review (p. 48)', period: 'period1', difficulty: 'hard' },
-        hint: 'راجع مراجعة اللغة صفحة 48 حول الفرق بين استمرار العمل وكمية المنجز.',
-        explanation: 'في صفحة 48 (المشمولة بنهاية الفترة الأولى): استمرار الدهان طوال الصباح يُعبّر عنه بالمضارع التام المستمر (have been painting)، أما الكمية المكتملة (جدار واحد) فبالمضارع التام البسيط (have finished).',
+        hint: 'فرّق بين استمرار العمل طوال الصباح (all morning) وكمية المنجز حتى الآن (only one wall so far).',
+        explanation: 'استمرار الدهان طوال الصباح يُعبّر عنه بالمضارع التام المستمر (have been painting)، أما الكمية المكتملة (جدار واحد) فبالمضارع التام البسيط (have finished).',
         trap: 'تذكّر: الكمية المحددة (one wall) تأتي دائماً مع المضارع التام البسيط.'
       }
     ]
@@ -674,7 +674,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 4 (ص 54–67): The Art of Advertising — المنتجات والاختراعات',
     questions: [
       {
-        q: 'In Unit 4 "Products" (pp. 54–55), what makes the "Henk" suitcase unique?',
+        q: 'What makes the luxury Dutch-designed "Henk" suitcase unique among travel products?',
         options: [
           'A vintage Italian city car powered by a 13-horsepower engine in 1957',
           'A cardboard credit card created for restaurant dining in NY in 1950',
@@ -689,7 +689,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'سيارة FIAT 500 هي الإيطالية من عام 1957 بسرعة 85 كم/ساعة.'
       },
       {
-        q: 'According to the bicycle history in Unit 4 (p. 55), how did the bicycle evolve?',
+        q: 'According to the historical timeline of the bicycle, how did its key features evolve from the 1790s to 1839?',
         options: [
           '1790s France (no pedals) -> 1817 Germany (steerable wheel) -> 1839 Scotland (pedals)',
           '1839 Germany (wooden frame, no pedals) -> 1950 France (inflatable rubber tires)',
@@ -704,7 +704,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تخلط بين مبتكر المقود الألماني (1817) ومبتكر الدواسات الإسكتلندي (1839).'
       },
       {
-        q: 'In the Unit 4 Inventions Quiz (p. 58), which Muslim scholar is credited with inventing the "camera obscura" and which with "surgical instruments"?',
+        q: 'In the history of Islamic scientific inventions, which Muslim scholar is credited with the "camera obscura" and which with pioneering "surgical instruments"?',
         options: [
           'Camera obscura: Al-Zahrawi; Surgical instruments (10th c.): Ibn Sina',
           'Camera obscura: Isaac Newton; Surgical instruments: Hassan Al-Sabbah',
@@ -715,11 +715,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 64, lesson: 'Unit 4: Language in Context Quiz (p. 58)', period: 'period2', difficulty: 'medium' },
         hint: 'ابن الهيثم في البصريات والكاميرا المظلمة، والزهراوي في الجراحة.',
-        explanation: 'بحسب اختبار الاختراعات صفحة 58: ابن الهيثم (camera obscura)، الزهراوي (أدوات الجراحة بالقرن العاشر)، ابن سيناء (كتاب الشفاء والقانون في الطب)، حسن كامل الصباح (الخلية الشمسية 1930)، ولاديسلاس بيرو (قلم الحبر الجاف).',
+        explanation: 'من أبرز إسهامات العلماء والمخترعين: ابن الهيثم (camera obscura)، الزهراوي (أدوات الجراحة بالقرن العاشر)، ابن سيناء (كتاب الشفاء والقانون في الطب)، حسن كامل الصباح (الخلية الشمسية 1930)، ولاديسلاس بيرو (قلم الحبر الجاف).',
         trap: 'انتبه: ابن سيناء اشتهر بكتابي الشفاء والقانون، أما أدوات الجراحة فللزهراوي.'
       },
       {
-        q: 'In Unit 4 Real Talk (p. 59), what does Adnan mean when he asks Omar "What are you up to?"',
+        q: 'In informal English conversation, what does a speaker mean when asking a friend "What are you up to?"',
         options: [
           'How tall have you grown?',
           'What are you doing now?',
@@ -734,7 +734,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تترجم up حرفياً بمعنى "فوق".'
       },
       {
-        q: 'How was the first Diner\'s Club credit card born according to "The World of Plastic" (p. 60)?',
+        q: 'How did Frank McNamara originate the first Diner\'s Club charge card in 1949–1950?',
         options: [
           'In 1984 Western Airlines issued plastic reward tokens for flight crews',
           'In 1962 a national toy maker opened savings accounts for young kids',
@@ -749,7 +749,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'عام 1955 اعتمدتها Western Airlines، وعام 1984 بدأ أول برنامج مكافآت.'
       },
       {
-        q: 'In "The World of Plastic" Vocabulary (p. 61), what do "inconceivable", "status symbol", and "revolutionize" mean?',
+        q: 'What do the English terms "inconceivable", "status symbol", and "revolutionize" mean?',
         options: [
           'inconceivable = impossible to imagine; status symbol = social sign; revolutionize = greatly change',
           'inconceivable = easy to accept; status symbol = free discount coupon; revolutionize = repeat slowly',
@@ -760,11 +760,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 67, lesson: 'Unit 4: Reading Vocabulary (p. 61)', period: 'period2', difficulty: 'medium' },
         hint: 'البادئة in- أو im- تعني النفي (not)، مثل inconceivable وimpractical.',
-        explanation: 'في مفردات صفحة 61: inconceivable = impossible to imagine، impractical = not convenient، limited = kept within a boundary، status symbol = sign of high social standing، cash in = make money from، franchise = branch of a company، revolutionize = greatly change.',
+        explanation: 'معاني المفردات: inconceivable = impossible to imagine، impractical = not convenient، limited = kept within a boundary، status symbol = sign of high social standing، cash in = make money from، franchise = branch of a company، revolutionize = greatly change.',
         trap: 'branch of a company هي franchise وليس status symbol.'
       },
       {
-        q: 'In Unit 4 Writing "The Invention of the Cell Phone" (p. 62), who demonstrated the first portable handheld cell phone in 1973?',
+        q: 'In the history of mobile telecommunications, who demonstrated the first portable handheld cell phone in 1973?',
         options: [
           'Michael Faraday, physicist',
           'Dr. Martin Cooper',
@@ -775,7 +775,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 68, lesson: 'Unit 4: Writing — The Cell Phone (p. 62)', period: 'period2', difficulty: 'medium' },
         hint: 'استكمل أبحاث فاراداي (1843) ولوميس (1865) وسبّق التجارب العامة في شيكاغو (1977).',
-        explanation: 'في نص صفحة 62: بدأ فاراداي عام 1843 بدراسة الكهرباء في الفضاء، ولوميس عام 1865 بالاتصال اللاسلكي عبر الغلاف الجوي، ثم عرض د. مارتن كوبر أول هاتف خلوي محمول عام 1973.',
+        explanation: 'في تاريخ تطوير الهاتف الخلوي: بدأ فاراداي عام 1843 بدراسة الكهرباء في الفضاء، ولوميس عام 1865 بالاتصال اللاسلكي عبر الغلاف الجوي، ثم عرض د. مارتن كوبر أول هاتف خلوي محمول عام 1973.',
         trap: 'بل اخترع الهاتف السلكي عام 1876، وليس الخلوي المحمول عام 1973.'
       }
     ]
@@ -787,7 +787,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 4 (ص 56–65): القواعد (Passive & Comparatives & Possessives)',
     questions: [
       {
-        q: 'Change to Passive Voice (Simple Past, p. 56): "Baron Karl von Drais introduced a steerable front wheel in 1817."',
+        q: 'Change to Passive Voice (Simple Past): "Baron Karl von Drais introduced a steerable front wheel in 1817."',
         options: [
           'A steerable front wheel is introduced by Baron Karl von Drais in 1817.',
           'A steerable front wheel has been introduce by Baron von Drais in 1817.',
@@ -802,7 +802,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'انتبه لزمن الجملة (1817 = ماضٍ بسيط): نستخدم was وليس is.'
       },
       {
-        q: 'Choose the correct Present Perfect & Future Passive forms (p. 56): "Credit cards _______ since 1950, and even smarter cards _______ next decade."',
+        q: 'Choose the correct Present Perfect & Future Passive forms: "Credit cards _______ since 1950, and even smarter cards _______ next decade."',
         options: [
           'has been using / will produce',
           'have been used / will be produced',
@@ -817,7 +817,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تنسَ been في المضارع التام المجهول وbe + V3 مع will.'
       },
       {
-        q: 'Complete the comparison sentence (p. 56): "The Henk suitcase is _______ than an ordinary bag, and it is _______ suitcase in the world."',
+        q: 'Complete the comparison sentence: "The Henk suitcase is _______ than an ordinary bag, and it is _______ suitcase in the world."',
         options: [
           'more expensive / the most expensive',
           'expensiver / the expensivest',
@@ -832,7 +832,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا نضيف -er أو -est للصفات الطويلة متعددة المقاطع.'
       },
       {
-        q: 'Choose the correct "as ... as" structure showing difference (p. 56): "A regular bike is _______ a fold-up bike for carrying on a bus."',
+        q: 'Choose the correct "as ... as" structure showing difference: "A regular bike is _______ a fold-up bike for carrying on a bus."',
         options: [
           'not as more portable as',
           'as not portable than',
@@ -847,7 +847,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'يُمنع وضع than أو more داخل تركيب as ... as.'
       },
       {
-        q: 'Complete with the right Sense Verb phrase (p. 57): "This perfume _______ fresh roses, and his voice _______ a radio announcer!"',
+        q: 'Complete with the right Sense Verb phrase: "This perfume _______ fresh roses, and his voice _______ a radio announcer!"',
         options: [
           'sounds / tastes like',
           'looks like / smells',
@@ -858,11 +858,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 63, lesson: 'Unit 4: Verbs Look, Smell, Sound, Taste + Like + Noun (p. 57)', period: 'period2', difficulty: 'easy' },
         hint: 'بعد أفعال الحواس نضع like إذا تبعها اسم.',
-        explanation: 'في صفحة 57: أفعال الحواس (look, smell, sound, taste) تتبعها كلمة like قبل الاسم: smells like fresh roses / sounds like a radio announcer.',
+        explanation: 'أفعال الحواس (look, smell, sound, taste) تتبعها كلمة like قبل الاسم: smells like fresh roses / sounds like a radio announcer.',
         trap: 'نحذف like فقط إذا جاءت بعد فعل الحواس صفة مجردة بدون اسم (مثل It smells good).'
       },
       {
-        q: 'Choose the correct Possessive Adjective vs. Possessive Pronoun (p. 65): "Whose leather suitcase is this? It\'s _______ suitcase; yes, it\'s _______!"',
+        q: 'Choose the correct Possessive Adjective vs. Possessive Pronoun: "Whose leather suitcase is this? It\'s _______ suitcase; yes, it\'s _______!"',
         options: [
           'mine / my',
           'my / mine',
@@ -877,7 +877,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تضع اسماً بعد mine أو theirs.'
       },
       {
-        q: 'Choose the right Demonstrative, Article, and "one/ones" (pp. 64–65): "Look at _______ compact car over there! I prefer the red _______ rather than the blue ones."',
+        q: 'Choose the right Demonstrative, Article, and "one/ones": "Look at _______ compact car over there! I prefer the red _______ rather than the blue ones."',
         options: [
           'those / ones',
           'these / one',
@@ -892,7 +892,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'this/these للقريب، بينما that/those للبعيد؛ لاحظ أيضاً the blue ones للجمع.'
       },
       {
-        q: 'Complete using "too" or "enough" (p. 65): "I can\'t buy that luxury bag because it is _______ expensive and my budget isn\'t big _______."',
+        q: 'Complete using "too" or "enough": "I can\'t buy that luxury bag because it is _______ expensive and my budget isn\'t big _______."',
         options: [
           'too / enough',
           'enough / too',
@@ -903,7 +903,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 71, lesson: 'Unit 4: Too + adj vs. Adj + enough (p. 65)', period: 'period2', difficulty: 'medium' },
         hint: 'تأتي too قبل الصفة لتفيد الزيادة المانعة، بينما تأتي enough بعد الصفة.',
-        explanation: 'التركيب الصحيح في صفحة 65: too + adjective (too expensive = أغلى من اللازم) وnot + adjective + enough (not big enough = ليس كبيراً بما يكفي).',
+        explanation: 'التركيب الصحيح: too + adjective (too expensive = أغلى من اللازم) وnot + adjective + enough (not big enough = ليس كبيراً بما يكفي).',
         trap: 'انتبه لموضع الكلمتين: too تسبق الصفة، وenough تتبع الصفة.'
       }
     ]
@@ -915,7 +915,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 5 (ص 68–81): Did You Hurt Yourself? — الحوادث والإصابات',
     questions: [
       {
-        q: 'According to the Saudi General Directorate of Traffic report in Unit 5 (p. 69), what are the FIVE major causes of automobile crashes?',
+        q: 'According to Saudi General Directorate of Traffic safety guidelines, what are the FIVE major causes of automobile crashes?',
         options: [
           'Flat bicycle tires, faulty skateboards, dry summers, helmets, and seat belts',
           'Distracted driving, fatigue (11 PM–8 AM), speeding, tailgating, bad weather',
@@ -926,11 +926,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 75, lesson: 'Unit 5: Automobile Crashes Report (p. 69)', period: 'period2', difficulty: 'easy' },
         hint: 'تشمل التشتت والتعب الليلي والسرعة والقيادة العدوانية وسوء الطقس.',
-        explanation: 'يذكر تقرير المرور صفحة 69 خمسة أسباب رئيسية: تشتت السائق، إرهاق السائق (خاصة بين 11 مساءً و8 صباحاً)، السرعة، القيادة العدوانية كالملاصقة (tailgating)، وسوء الأحوال الجوية.',
+        explanation: 'يذكر تقرير المرور خمسة أسباب رئيسية: تشتت السائق، إرهاق السائق (خاصة بين 11 مساءً و8 صباحاً)، السرعة، القيادة العدوانية كالملاصقة (tailgating)، وسوء الأحوال الجوية.',
         trap: 'نسبة الوفيات المذكورة في التقرير نحو 20 حالة وفاة يومياً في المملكة وحوالي 1.35 مليون عالمياً (وفاة كل 25 ثانية).'
       },
       {
-        q: 'Which injury collocation (p. 72) is CORRECTLY matched?',
+        q: 'Which common English injury verb-noun collocation is CORRECTLY matched?',
         options: [
           'fracture your eye / poke your ankle / sprain your hair / cut shadow',
           'burn your nose by blinking / poke your molar with warm soup',
@@ -941,11 +941,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 78, lesson: 'Unit 5: Vocabulary — Common Injuries (p. 72)', period: 'period2', difficulty: 'easy' },
         hint: 'الالتواء (sprain) للكاحل، والكسر (fracture) للعظم، والوخز (poke) للعين.',
-        explanation: 'المتلازمات اللفظية في صفحة 72: sprain ankle (التواء الكاحل)، fracture arm (كسر الذراع)، poke eye (إصابة العين)، burn hand (حرق اليد)، cut finger، break nose.',
+        explanation: 'المتلازمات اللفظية الصحيحة للإصابات: sprain ankle (التواء الكاحل)، fracture arm (كسر الذراع)، poke eye (إصابة العين)، burn hand (حرق اليد)، cut finger، break nose.',
         trap: 'لا يُستخدم الفعل sprain مع العيون أو الأنف.'
       },
       {
-        q: 'In Unit 5 Conversation & Real Talk (p. 73), why did Jasem end up in the hospital with bruises?',
+        q: 'In a conversation between two friends, Sameer broke both legs in a motorcycle skid (saved by his helmet), while Jasem also ended up in the hospital with bruises on his bicycle. What caused Jasem\'s bicycle accident and injury?',
         options: [
           'His motorcycle skidded on an icy road while wearing two helmets',
           'He accidentally fell out of an airplane during World War I',
@@ -956,11 +956,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 79, lesson: 'Unit 5: Conversation (p. 73)', period: 'period2', difficulty: 'medium' },
         hint: 'قارن بين حادث سمير بالدراجة النارية وحادث جاسم بالدراجة الهوائية.',
-        explanation: 'في حوار صفحة 73: سمير انزلقت دراجته النارية وكسر ساقيه لكن الخوذة حمته، أما جاسم فسقط عن دراجته الهوائية لتفادي سنجاب ولم يكن يرتدي خوذة فأصيب بكدمات.',
+        explanation: 'في المقارنة بين الحادثين: سمير انزلقت دراجته النارية وكسر ساقيه لكن الخوذة حمته، أما جاسم فسقط عن دراجته الهوائية لتفادي سنجاب ولم يكن يرتدي خوذة فأصيب بكدمات.',
         trap: 'لا تخلط بين سمير (كسر الساقين + خوذة) وجاسم (سنجاب + كدمات بدون خوذة).'
       },
       {
-        q: 'In Real Talk (p. 73), what does "Look at it this way" mean?',
+        q: 'In everyday conversational English, what does the expression "Look at it this way" mean?',
         options: [
           'Think about the situation differently',
           'Look straight at the traffic signal ahead',
@@ -971,11 +971,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 79, lesson: 'Unit 5: Real Talk (p. 73)', period: 'period2', difficulty: 'medium' },
         hint: 'تُقال لتقديم جانب إيجابي أو زاوية تفكير أخرى للموقف.',
-        explanation: 'في صندوق Real Talk صفحة 73: Look at it this way = another way to think about something، وstuck in = caught and unable to move out، وlucky day = good fortune، وI guess = not totally sure.',
+        explanation: 'عبارة Look at it this way = another way to think about something، وstuck in = caught and unable to move out، وlucky day = good fortune، وI guess = not totally sure.',
         trap: 'stuck in هي التي تعني العجز عن الحركة أو الخروج.'
       },
       {
-        q: 'In "Unusual Accidents and Deaths" (pp. 74–75), what happened to Bob Hail (Nov 1972) and Phil Lamattina (Sept 2007)?',
+        q: 'In two documented cases of extraordinary survival—skydiver Bob Hail (Nov 1972) and drag racer Phil Lamattina (Sept 2007)—what happened to both men?',
         options: [
           'Both passed away shortly after crashing near the end of the runway',
           'Bob Hail collided with a fast ostrich along the Abha mountain road',
@@ -986,11 +986,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 80, lesson: 'Unit 5: Reading — Unusual Accidents (pp. 74–75)', period: 'period2', difficulty: 'hard' },
         hint: 'رغم خطورة السقوط بالمظلة والانفجار بسرعة 500 كم/س، نجا الاثنان!',
-        explanation: 'في صفحة 75: نجا بوب هيل بعد تعطل المظلتين وسقوطه 900 متر بسرعة 128 كم/س، ونجا فيل لاماتينا من كرة نار بسرعة 500 كم/س في سباق بريزبان 2007، بينما قتل نيزك مانفريدو سيتالا عام 1680 ونجا فينياس غيج بعد اختراق قضيب حديدي لرأسه.',
+        explanation: 'نجا بوب هيل بعد تعطل المظلتين وسقوطه 900 متر بسرعة 128 كم/س، ونجا فيل لاماتينا من كرة نار بسرعة 500 كم/س في سباق بريزبان 2007، بينما قتل نيزك مانفريدو سيتالا عام 1680 ونجا فينياس غيج بعد اختراق قضيب حديدي لرأسه.',
         trap: 'انتبه: النعامة (180 كجم، 70 كم/س) رُصدت على طريق أبها، أما سباق 500 كم/س فكان في أستراليا.'
       },
       {
-        q: 'Match the Unit 5 Reading Vocabulary (p. 75): "to weave through", "to hurl", and "to burst".',
+        q: 'Match the meanings of these three English verbs: "to weave through", "to hurl", and "to burst".',
         options: [
           'weave = stay motionless; hurl = whisper softly; burst = freeze solid',
           'weave = move by turning; hurl = throw hard; burst = explode',
@@ -1000,8 +1000,8 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 1,
         difficulty: 'medium',
         sourceMeta: { pdfPage: 81, lesson: 'Unit 5: Reading Vocabulary (p. 75)', period: 'period2', difficulty: 'medium' },
-        hint: 'تتعلق الكلمات بمناورة النعامة بين السيارات، وقذف السلحفاة أو القضيب، وانفجار السيارة.',
-        explanation: 'مفردات صفحة 75: bald = no hair، to challenge = contest/fight against، weave through = move by turning and avoiding، to hurl = throw with great force، to burst = explode، to recover = get better.',
+        hint: 'تدل الكلمات الثلاث على التعرّج وتفادي العوائق، والقذف بقوة، والانفجار.',
+        explanation: 'معاني المفردات: bald = no hair، to challenge = contest/fight against، weave through = move by turning and avoiding، to hurl = throw with great force، to burst = explode، to recover = get better.',
         trap: 'to recover تعني التعافي والتحسن وليس الانفجار.'
       }
     ]
@@ -1013,7 +1013,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 5 (ص 70–79): القواعد (Reflexives, So/Neither, Must, Adverbs)',
     questions: [
       {
-        q: 'Choose the correct Reflexive Pronoun (p. 70): "The boys didn\'t turn off the electricity, so they gave _______ a shock. And Sarah cut _______ with a knife."',
+        q: 'Choose the correct Reflexive Pronoun: "The boys didn\'t turn off the electricity, so they gave _______ a shock. And Sarah cut _______ with a knife."',
         options: [
           'themselves / herself',
           'theirselves / herself',
@@ -1028,7 +1028,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'تذكّر: ourself / themself / theirselves أخطاء إملائية شائعة؛ الصحيح ourselves / themselves.'
       },
       {
-        q: 'Complete using "because" or "so" (p. 70): "He was wearing a helmet, _______ he didn\'t hurt his head. She fell _______ the floor was wet."',
+        q: 'Complete using "because" or "so": "He was wearing a helmet, _______ he didn\'t hurt his head. She fell _______ the floor was wet."',
         options: [
           'because / so',
           'although / so',
@@ -1043,7 +1043,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'اقرأ المعنى دائماً لتعرف أيهما السبب وأيهما النتيجة.'
       },
       {
-        q: 'Agree with the following statements using So / Neither (p. 71): 1) "I\'ve never had a car accident."  2) "I once broke my arm."',
+        q: 'Agree with the following statements using So / Neither: 1) "I\'ve never had a car accident."  2) "I once broke my arm."',
         options: [
           '1) So have I.  2) Neither have I.',
           '1) Neither do I.  2) So have I too.',
@@ -1058,7 +1058,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'انتبه لاختيار الفعل المساعد المطابق للزمن (have للمضارع التام، did للماضي البسيط، am لـ be).'
       },
       {
-        q: 'Complete the negative agreement (p. 71): "I\'m not tired at all." — "_______."  /  "I need a new helmet." — "_______."',
+        q: 'Complete the negative and positive agreement: "I\'m not tired at all." — "_______."  /  "I need a new helmet." — "_______."',
         options: [
           'Neither do I. / So am I.',
           'Neither am I. / So do I.',
@@ -1073,7 +1073,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تستخدم Neither بعد جملة مثبتة أبداً.'
       },
       {
-        q: 'Which modal expresses an OFFICIAL TRAFFIC LAW / STRONG OBLIGATION rather than mild advice (p. 78)?',
+        q: 'Which modal expresses an OFFICIAL TRAFFIC LAW / STRONG OBLIGATION rather than mild advice?',
         options: [
           'Drivers must stop at red lights and obey the speed limit.',
           'Drivers should maybe slow down if they happen to feel like it.',
@@ -1084,11 +1084,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 84, lesson: 'Unit 5: Modal Auxiliaries Must / Should (p. 78)', period: 'period2', difficulty: 'easy' },
         hint: 'القوانين الرسمية والإلزام القوي يُعبّر عنها بـ must / must not.',
-        explanation: 'في صفحة 78: تُستخدم must / must not للقوانين والتعليمات الإلزامية القوية، بينما should / shouldn\'t للنصيحة.',
+        explanation: 'تُستخدم must / must not للقوانين والتعليمات الإلزامية القوية، بينما should / shouldn\'t للنصيحة.',
         trap: 'بعد must وshould يأتي الفعل في المصدر دائماً بدون to.'
       },
       {
-        q: 'Choose the sentence with ALL Adverbs of Manner formed CORRECTLY (p. 78):',
+        q: 'Choose the sentence with ALL Adverbs of Manner formed CORRECTLY:',
         options: [
           'She drives careful and goes fastly; she works hardly and performs goodly.',
           'She drives carefully and goes fastly; she works hard and performs good.',
@@ -1099,11 +1099,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 84, lesson: 'Unit 5: Adverbs of Manner (p. 78)', period: 'period2', difficulty: 'medium' },
         hint: 'الظرف من good هو well، وظرفا fast وhard يبقيان كما هما بدون -ly.',
-        explanation: 'في جدول صفحة 78: careful -> carefully، أما fast -> fast وhard -> hard (لا نضيف -ly)، وgood -> well.',
+        explanation: 'في اشتقاق ظروف الحال (Adverbs of Manner): careful -> carefully، أما fast -> fast وhard -> hard (لا نضيف -ly)، وgood -> well.',
         trap: 'الكلمتان fastly وgoodly غير موجودتين، وكلمة hardly تعني "بالكاد" وليس "بجد".'
       },
       {
-        q: 'Complete the prepositions of place & directions (p. 79): "The pharmacy is _______ the bank and the café, and the hospital is _______ King Fahd Avenue. Turn _______ at the corner."',
+        q: 'Complete the prepositions of place & directions: "The pharmacy is _______ the bank and the café, and the hospital is _______ King Fahd Avenue. Turn _______ at the corner."',
         options: [
           'next / in / straight',
           'across / at / leftly',
@@ -1114,7 +1114,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 85, lesson: 'Unit 5: Prepositions of Place & Directions (p. 79)', period: 'period2', difficulty: 'medium' },
         hint: 'بين مكانين نستخدم between، ومع اسم الشارع on، وللاتجاه Turn right/left أو Go straight.',
-        explanation: 'في صفحة 79: نستخدم between لموقع بين مكانين، وon مع أسماء الشوارع (on King Fahd Avenue) وin مع المدن، وصيغة الأمر للتوجيه: Go straight / Turn right / Take a left.',
+        explanation: 'نستخدم between لموقع بين مكانين، وon مع أسماء الشوارع (on King Fahd Avenue) وin مع المدن، وصيغة الأمر للتوجيه: Go straight / Turn right / Take a left.',
         trap: 'انتبه: الشارع يأخذ حرف الجر on وليس in.'
       }
     ]
@@ -1126,7 +1126,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 6 (ص 82–95): Take My Advice — الصحة والقيادة الآمنة',
     questions: [
       {
-        q: 'According to HelpSite4U in Unit 6 (p. 82), what is "anorexia"?',
+        q: 'In health education, what is the medical condition known as "anorexia"?',
         options: [
           'A highway accident caused by driving overnight between 11 PM and 8 AM',
           'A balanced fitness program combining daily walking and hydration',
@@ -1137,11 +1137,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 88, lesson: 'Unit 6: HelpSite4U — Anorexia (p. 82)', period: 'period2', difficulty: 'easy' },
         hint: 'يرتبط بالرغبة المفرطة في النحافة وتجنّب الطعام.',
-        explanation: 'فقدان الشهية العصبي (anorexia) كما في صفحة 82 هو اضطراب أكل يصيب من يرغبون في مظهر نحيف فيمتنعون عن تناول الطعام رغم حاجة أجسامهم له.',
+        explanation: 'فقدان الشهية العصبي (anorexia) هو اضطراب أكل يصيب من يرغبون في مظهر نحيف فيمتنعون عن تناول الطعام رغم حاجة أجسامهم له.',
         trap: 'لا تخلط بين النحافة الصحية عبر الرياضة والتغذية (Keeping Fit) وبين اضطراب anorexia.'
       },
       {
-        q: 'Which driving tip is recommended in Unit 6 "Take My Advice" (p. 83)?',
+        q: 'Which safe driving practice is strongly recommended for responsible motorists?',
         options: [
           'Overtake slower cars on narrow two-lane roads to save commute time',
           'Obey speed limits, slow at intersections, avoid phones, plan routes',
@@ -1152,11 +1152,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 89, lesson: 'Unit 6: Driving Safety Tips (p. 83)', period: 'period2', difficulty: 'easy' },
         hint: 'تشمل النصائح ربط الحزام وتجنب الهاتف والتجاوز الخطر والتخطيط المسبق للمسار.',
-        explanation: 'من نصائح القيادة صفحة 83: الالتزام بالسرعة النظامية، التمهل عند التقاطعات، تجنب استخدام الهاتف والتجاوز في الطرق الضيقة والتفحيط، وربط حزام الأمان ومراجعة المسار قبل الانطلاق.',
+        explanation: 'من نصائح القيادة الآمنة: الالتزام بالسرعة النظامية، التمهل عند التقاطعات، تجنب استخدام الهاتف والتجاوز في الطرق الضيقة والتفحيط، وربط حزام الأمان ومراجعة المسار قبل الانطلاق.',
         trap: 'التجاوز في الطرق الضيقة ذي المسارين (narrow roads) محذّر منه بشدة.'
       },
       {
-        q: 'In Unit 6 Real Talk (p. 87), what does Mohammed mean by "feeling down" and "To be honest"?',
+        q: 'In everyday English idioms, what does a speaker mean when saying "I\'m feeling down" and "To be honest..."?',
         options: [
           '"feeling down" = feeling sad; "To be honest" = adds candid emphasis',
           '"feeling down" = tripping on stairs; "To be honest" = telling a joke',
@@ -1166,12 +1166,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 0,
         difficulty: 'medium',
         sourceMeta: { pdfPage: 93, lesson: 'Unit 6: Conversation & Real Talk (p. 87)', period: 'period2', difficulty: 'medium' },
-        hint: 'يشعر محمد بالإحباط بسبب ضغط الاختبارات وسلوك بعض زملائه.',
-        explanation: 'في Real Talk صفحة 87: feeling down تعني الشعور بالحزن أو الإحباط (depressed)، وlook out for myself تعني الاهتمام بمصلحتي فقط، وTo be honest لتقوية الصراحة في العبارة.',
+        hint: 'تدل الأولى على الحالة النفسية الحزينة، والثانية على تأكيد الصراحة في الكلام.',
+        explanation: 'تعبير feeling down يعني الشعور بالحزن أو الإحباط (depressed)، وlook out for myself تعني الاهتمام بمصلحتي فقط، وTo be honest لتقوية الصراحة في العبارة.',
         trap: 'feeling down ليس شعوراً جسدياً بالسقوط، بل حالة نفسية من الضيق.'
       },
       {
-        q: 'According to "Breaking the habit—Getting healthy" (pp. 88–89), what defines "comfort eating" and fast-food addiction?',
+        q: 'In nutrition and habit-change advice, what characterizes "comfort eating" and fast-food dependency, and how should one overcome it?',
         options: [
           'Choosing fresh green salads and fruits whenever feeling upbeat',
           'Quitting balanced diets right after eating a single sweet cookie',
@@ -1182,11 +1182,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 94, lesson: 'Unit 6: Reading — Breaking the Habit (pp. 88–89)', period: 'period2', difficulty: 'medium' },
         hint: 'الوجبات السريعة غنية بالنشويات والسكريات والدهون المشبعة، والنصيحة عدم اليأس عند الهفوة.',
-        explanation: 'يشرح النص صفحة 88 أن ربط الجوع بالوجبات السريعة علامة إدمان على طعام مشبع بالنشويات والسكر والدهون المشبعة، وينصح بالتقليل التدريجي وعدم الاستسلام عند زلة واحدة.',
+        explanation: 'إن ربط الجوع بالوجبات السريعة علامة إدمان على طعام مشبع بالنشويات والسكر والدهون المشبعة، والحل هو التقليل التدريجي وعدم الاستسلام عند زلة واحدة.',
         trap: 'النص ينصح بعدم الاستسلام (don\'t give up) إذا حدث تراجع مؤقت.'
       },
       {
-        q: 'Match the illness with the appropriate medicine/remedy from Unit 6 (p. 93): 1) headache  2) cough  3) skin rash.',
+        q: 'Match each common health symptom with its appropriate remedy: 1) headache  2) cough  3) skin rash.',
         options: [
           '1) apply skin cream  2) take painkiller  3) drink warm tea',
           '1) take cough syrup  2) wear an arm cast  3) take vitamin D',
@@ -1197,11 +1197,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 99, lesson: 'Unit 6: Medicine Vocabulary & When-Clauses (p. 93)', period: 'period2', difficulty: 'easy' },
         hint: 'مسكن الألم للصداع، وشراب السعال للكحة، والكريم للطفح الجلدي.',
-        explanation: 'في مفردات الصحة صفحة 93: عند الصداع نأخذ مسكناً (painkiller)، وعند السعال نأخذ شراب سعال (cough syrup)، وللطفح الجلدي نستعمل كريماً، وللزكام/الإنفلونزا مشروبات دافئة وراحة بالسرير.',
+        explanation: 'في مفردات الصحة والعلاج: عند الصداع نأخذ مسكناً (painkiller)، وعند السعال نأخذ شراب سعال (cough syrup)، وللطفح الجلدي نستعمل كريماً، وللزكام/الإنفلونزا مشروبات دافئة وراحة بالسرير.',
         trap: 'انتبه للتمييز بين rash (طفح جلدي -> cream) وcough (سعال -> syrup).'
       },
       {
-        q: 'In Pronunciation (p. 86), where does the MAIN stress fall in two-word and three-word phrasal verbs like "put off", "turn down", and "put up with"?',
+        q: 'In English pronunciation, where does the MAIN stress fall in two-word and three-word phrasal verbs like "put off", "turn down", and "put up with"?',
         options: [
           'On the initial verb element: PUT off, TURN down, PUT up with',
           'On the object pronoun placed at the very end of the clause',
@@ -1212,7 +1212,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 92, lesson: 'Unit 6: Pronunciation — Stress in Phrasal Verbs (p. 86)', period: 'period2', difficulty: 'hard' },
         hint: 'التشديد الصوتي يقع على الجزيء الثاني في الفعل المركب.',
-        explanation: 'في درس النطق صفحة 86: يقع النبر الرئيسي (main stress) في الأفعال المركبة على الجزء الثاني: put OFF، turn DOWN، وكذلك في الفعل الثلاثي put UP with.',
+        explanation: 'في نطق الأفعال المركبة: يقع النبر الرئيسي (main stress) على الجزء الثاني: put OFF، turn DOWN، وكذلك في الفعل الثلاثي put UP with.',
         trap: 'في الأفعال المركبة الثلاثية مثل put up with يقع النبر على الكلمة الثانية (UP) وليس الثالثة (with).'
       }
     ]
@@ -1224,7 +1224,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Unit 6 (ص 84–93): القواعد (Modals, Phrasal Verbs & Quantifiers)',
     questions: [
       {
-        q: 'Which advice modal is the STRONGEST warning (stronger than "should" and "ought to", p. 84)?',
+        q: 'Which advice modal is the STRONGEST warning (stronger than "should" and "ought to")?',
         options: [
           'would rather',
           'might easily',
@@ -1235,11 +1235,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 90, lesson: 'Unit 6: Grammar — Advice Modals (p. 84)', period: 'period2', difficulty: 'easy' },
         hint: 'تتضمن معنى التحذير بأن عاقبة سيئة قد تقع إذا لم تفعل ذلك.',
-        explanation: 'ترتيب قوة أفعال النصيحة صفحة 84: الأضعف might/could، ثم should، ثم ought to، والأقوى على الإطلاق had better (مثل: You\'d better wear a seat belt).',
+        explanation: 'ترتيب قوة أفعال النصيحة: الأضعف might/could، ثم should، ثم ought to، والأقوى على الإطلاق had better (مثل: You\'d better wear a seat belt).',
         trap: 'صيغة النفي الصحيحة هي had better not + base verb (وليس hadn\'t better).'
       },
       {
-        q: 'Choose the GRAMMATICALLY CORRECT sentence when the object of a separable phrasal verb is a PRONOUN (p. 84):',
+        q: 'Choose the GRAMMATICALLY CORRECT sentence when the object of a separable phrasal verb is a PRONOUN:',
         options: [
           'Those old magazines are cluttering the desk—throw them away!',
           'Those old magazines are cluttering the desk—throw away them!',
@@ -1250,11 +1250,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 90, lesson: 'Unit 6: Phrasal Verbs — Pronoun Placement (p. 84)', period: 'period2', difficulty: 'medium' },
         hint: 'عندما يكون المفعول به ضميراً (it / them)، يجب وضعه بين الفعل وحرف الجر.',
-        explanation: 'قاعدة ذهبية صفحة 84: المفعول الاسم يمكن وضعه قبل الحرف أو بعده (throw the papers away / throw away the papers)، لكن الضمير (them / it) يجب أن يتوسط الفعل والحرف: throw them away.',
+        explanation: 'قاعدة ذهبية في الأفعال المركبة: المفعول الاسم يمكن وضعه قبل الحرف أو بعده (throw the papers away / throw away the papers)، لكن الضمير (them / it) يجب أن يتوسط الفعل والحرف: throw them away.',
         trap: 'وضع الضمير في النهاية (throw away them) خطأ نحوي صريح.'
       },
       {
-        q: 'Match the phrasal verbs from Unit 6 (p. 84): "put off", "give up", "take up", and "turn down".',
+        q: 'Match the correct meanings of these four common phrasal verbs: "put off", "give up", "take up", and "turn down".',
         options: [
           'put off = begin; give up = tolerate; take up = discard; turn down = increase',
           'put off = postpone; give up = stop; take up = begin hobby; turn down = refuse',
@@ -1265,11 +1265,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 90, lesson: 'Unit 6: Two-Word Phrasal Verbs (p. 84)', period: 'period2', difficulty: 'medium' },
         hint: 'تذكّر: أقلع عن العادة (give up)، بدأ هواية (take up)، أجّل (put off)، رفض (turn down).',
-        explanation: 'في جدول صفحة 84: put off = postpone، give up = stop doing، take up = begin a hobby/sport، throw away = discard، turn down = refuse.',
+        explanation: 'معاني الأفعال المركبة: put off = postpone، give up = stop doing، take up = begin a hobby/sport، throw away = discard، turn down = refuse.',
         trap: 'كثيرون يخلطون بين take up (يبدأ هواية جديدة) وgive up (يتوقف عن عادة).'
       },
       {
-        q: 'What do the three-word phrasal verbs "get along with" and "put up with" mean (p. 84)?',
+        q: 'What do the three-word phrasal verbs "get along with" and "put up with" mean?',
         options: [
           'get along with = run away from; put up with = organize neatly',
           'get along with = argue constantly; put up with = refuse offers',
@@ -1280,11 +1280,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 90, lesson: 'Unit 6: Three-Word Phrasal Verbs (p. 84)', period: 'period2', difficulty: 'medium' },
         hint: 'الأولى تعني الانسجام الودّي، والثانية تعني تحمّل وضع مزعج.',
-        explanation: 'في صفحة 84: get along with تعني الانسجام والعلاقة الطيبة مع شخص، وput up with تعني التحمّل والصبر على وضع سيء أو مزعج.',
+        explanation: 'تعبير get along with يعني الانسجام والعلاقة الطيبة مع شخص، وput up with يعني التحمّل والصبر على وضع سيء أو مزعج.',
         trap: 'الأفعال الثلاثية غير قابلة للفصل (inseparable): المفعول يأتي دائماً بعد الكلمة الثالثة.'
       },
       {
-        q: 'Choose the correct negative advice modal (p. 84): "You look exhausted. You _______ stay up late tonight."',
+        q: 'Choose the correct negative advice modal: "You look exhausted. You _______ stay up late tonight."',
         options: [
           'don\'t ought to / not should',
           'ought not to / shouldn\'t',
@@ -1295,11 +1295,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 90, lesson: 'Unit 6: Negative Advice Modals (p. 84)', period: 'period2', difficulty: 'easy' },
         hint: 'نفي ought to هو ought not to، ونفي should هو shouldn\'t.',
-        explanation: 'في النفي صفحة 84: shouldn\'t + base verb، وought not to + base verb، وhad better not + base verb.',
+        explanation: 'في صيغ النفي: shouldn\'t + base verb، وought not to + base verb، وhad better not + base verb.',
         trap: 'تأكد من وجود to مع ought not to وعدم وجودها مع shouldn\'t.'
       },
       {
-        q: 'Complete with "How many" or "How much" (p. 92): "_______ sugar do you take in your tea, and _______ cups of water do you drink daily?"',
+        q: 'Complete with "How many" or "How much": "_______ sugar do you take in your tea, and _______ cups of water do you drink daily?"',
         options: [
           'How much / How many',
           'How many / How much',
@@ -1314,7 +1314,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'السوائل والمواد مثل sugar وcoffee غير معدودة، لكن عبواتها مثل cups معدودة.'
       },
       {
-        q: 'Choose the right Quantity Expressions (p. 92): "I eat _______ fresh fruit, only _______ cookies, and just _______ honey."',
+        q: 'Choose the right Quantity Expressions: "I eat _______ fresh fruit, only _______ cookies, and just _______ honey."',
         options: [
           'many / a little / a few',
           'a few / much / many',
@@ -1325,7 +1325,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 98, lesson: 'Unit 6: Quantity Expressions (p. 92)', period: 'period2', difficulty: 'medium' },
         hint: 'تُستخدم a few للمعدود الجمع (cookies)، وa little لغير المعدود (honey)، وa lot of مع الاثنين في الإثبات.',
-        explanation: 'بحسب جدول صفحة 92: a lot of / lots of تأتي مع المعدود وغير المعدود في الجمل المثبتة، وa few تأتي مع المعدود الجمع فقط (cookies)، وa little مع غير المعدود فقط (honey).',
+        explanation: 'قاعدة تعبيرات الكمية: a lot of / lots of تأتي مع المعدود وغير المعدود في الجمل المثبتة، وa few تأتي مع المعدود الجمع فقط (cookies)، وa little مع غير المعدود فقط (honey).',
         trap: 'في الجمل الإخبارية المثبتة نُفضّل a lot of بدلاً من much.'
       }
     ]
@@ -1339,7 +1339,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Connect (ص 2–5): الحقائق والآراء والوظائف اللغوية والنغمة',
     questions: [
       {
-        q: 'In Connect (pp. 2–3), what is the key difference between a FACT and an OPINION?',
+        q: 'In reading comprehension and critical thinking, what is the key difference between a FACT and an OPINION?',
         options: [
           'Facts focus on dining preferences while opinions give historical dates',
           'A fact can be verified as true; an opinion states a personal belief',
@@ -1349,12 +1349,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 1,
         difficulty: 'easy',
         sourceMeta: { pdfPage: 8, lesson: 'Connect: Fact or Opinion (pp. 2–3)', period: 'final', difficulty: 'easy' },
-        hint: 'تذكّر نصوص المذنب 67P والسيارات الطائرة والتعلم مدى الحياة في الصفحات التمهيدية.',
-        explanation: 'في وحدة Connect (ص 2–3): الحقيقة (Fact) معلومة موثقة قابلة للتحقق (مثل مسافة 510 ملايين كم إلى المذنب 67P)، أما الرأي (Opinion) فيعبّر عن وجهة نظر شخصية قد يختلف حولها الناس.',
+        hint: 'الحقيقة ترتبط بمعلومات مثبتة يمكن التحقق منها، بينما الرأي يعبر عن قناعة شخصية.',
+        explanation: 'الحقيقة (Fact) معلومة موثقة قابلة للتحقق موضوعياً (مثل الأرقام والتواريخ الحقيقية)، أما الرأي (Opinion) فيعبّر عن وجهة نظر شخصية قد يختلف حولها الناس.',
         trap: 'الأرقام والتواريخ الحقيقية تدل غالباً على حقائق، بينما التفضيلات والأحكام القيمية آراء.'
       },
       {
-        q: 'Which expression is used to EXPRESS A PREFERENCE (p. 3) and which to AGREE OR DISAGREE POLITELY?',
+        q: 'Which English expression is used to EXPRESS A PREFERENCE and which to AGREE OR DISAGREE POLITELY?',
         options: [
           'Preference: "Give my regards to..." / Agreeing: "Can you make it today?"',
           'Preference: "He is booked up all week." / Agreeing: "Gate 9 is boarding."',
@@ -1364,12 +1364,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 2,
         difficulty: 'medium',
         sourceMeta: { pdfPage: 9, lesson: 'Connect: Expressing Opinion & Agreement (p. 3)', period: 'final', difficulty: 'medium' },
-        hint: 'راجع مربعات الوظائف اللغوية في صفحة 3.',
-        explanation: 'في صفحة 3: للتعبير عن التفضيل والرأي نستخدم I\'d rather go for... / What do you think of...؟ وللموافقة أو الاختلاف اللبق: I certainly agree / Look at it this way / I see your point, but...',
+        hint: 'ابحث عن تعبير يبدأ بـ I\'d rather للتفضيل، وعبارة I see your point لمناقشة الرأي بأدب.',
+        explanation: 'للتعبير عن التفضيل والرأي نستخدم I\'d rather go for... / What do you think of...؟ وللموافقة أو الاختلاف اللبق: I certainly agree / Look at it this way / I see your point, but...',
         trap: 'عبارة Give my regards to خاصة بالتحية والوداع، لا بالرأي.'
       },
       {
-        q: 'In Connect Page 4 (Greetings, Introductions and Farewells), where do Ted and his brother Jack meet Ashraf?',
+        q: 'In an English dialogue about travel greetings and farewells, Ashraf unexpectedly bumps into his friend Ted and Ted\'s brother Jack as they prepare to depart on a flight abroad. Where does this encounter take place?',
         options: [
           'At King Khalid Airport before Saudia flight 380 at Gate 9 to Denver',
           'At a neighborhood dental clinic on a rainy Monday morning appointment',
@@ -1380,11 +1380,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 10, lesson: 'Connect: Greetings & Farewells (p. 4)', period: 'final', difficulty: 'medium' },
         hint: 'تذكّر رقم الرحلة وبوابة المغادرة والوجهة إلى دنفر.',
-        explanation: 'في حوار صفحة 4، التقى تيد وشقيقه جاك بصديقهما أشرف في مطار الملك خالد الدولي أثناء سفرهما على الخطوط السعودية رحلة 380 من البوابة 9 إلى دنفر.',
+        explanation: 'في حوار التحية والوداع، التقى تيد وشقيقه جاك بصديقهما أشرف في مطار الملك خالد الدولي أثناء سفرهما على الخطوط السعودية رحلة 380 من البوابة 9 إلى دنفر.',
         trap: 'العبارات الوداعية في المشهد: Give my regards to... / Say hello to... / What a surprise!'
       },
       {
-        q: 'In Connect Page 5 (Making an Appointment), why is Mrs. Phillips offered an appointment in an hour despite the dentist being "booked up all week"?',
+        q: 'In a dental clinic appointment dialogue, why is Mrs. Phillips offered an opening in an hour even though the dentist is "booked up all week"?',
         options: [
           'The clinic normally stays open for brief morning emergency visits',
           'The dentist forgot to record half of his scheduled afternoon visits',
@@ -1395,11 +1395,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'easy',
         sourceMeta: { pdfPage: 11, lesson: 'Connect: Making an Appointment (p. 5)', period: 'final', difficulty: 'easy' },
         hint: 'العبارة الأساسية لحجز موعد طارئ رغم امتلاء الجدول: cancellation.',
-        explanation: 'في حوار عيادة الأسنان صفحة 5، رغم أن الطبيب booked up all week، أبلغ موظف الاستقبال السيدة فيليبس بوجود إلغاء (cancellation) خلال ساعة وسألها: Can you make it this morning?',
+        explanation: 'في حوار عيادة الأسنان، رغم أن الطبيب booked up all week، أبلغ موظف الاستقبال السيدة فيليبس بوجود إلغاء (cancellation) خلال ساعة وسألها: Can you make it this morning?',
         trap: 'booked up تعني محجوز بالكامل وليس مغلقاً بشكل دائم.'
       },
       {
-        q: 'In Connect Pronunciation (p. 4), which intonation pattern matches Yes/No questions vs. Statements?',
+        q: 'In English pronunciation, which intonation pattern correctly matches Yes/No questions versus ordinary statements?',
         options: [
           'Yes/No questions use falling pitch while everyday statements rise',
           'Yes/No questions use rising pitch; statements use falling pitch',
@@ -1410,11 +1410,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 10, lesson: 'Connect: Rising & Falling Intonation (p. 4)', period: 'final', difficulty: 'medium' },
         hint: 'أسئلة هل (Yes/No) ترتفع نبرة الصوت في نهايتها.',
-        explanation: 'في درس النطق صفحة 4: ترتفع النبرة (Rising intonation) في أسئلة Yes/No مثل Are you flying to Dubai?، وتنخفض النبرة (Falling intonation) في الجمل الخبرية مثل Ted talks about you all the time.',
+        explanation: 'في نبرة الصوت (Intonation): ترتفع النبرة (Rising intonation) في أسئلة Yes/No مثل Are you flying to Dubai?، وتنخفض النبرة (Falling intonation) في الجمل الخبرية مثل Ted talks about you all the time.',
         trap: 'لا تخلط بين أسئلة Yes/No (صاعدة) والجمل الخبرية (هابطة).'
       },
       {
-        q: 'Which expression politely asks for an EARLIER appointment when a schedule is full (p. 5)?',
+        q: 'Which expression politely asks for an EARLIER appointment when a schedule is full?',
         options: [
           'I would rather fly out to Denver right now.',
           'Give my warm regards to the front desk staff.',
@@ -1437,7 +1437,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'Expansion Units 1–3 (ص 48–53): كحل مصر القديمة والأنشودة',
     questions: [
       {
-        q: 'According to "Eye Make-up in Ancient Egypt" (pp. 50–51), what did scientist Philippe Walter (Louvre & CNRS) discover about Egyptian kohl?',
+        q: 'In an archaeological chemistry study by Philippe Walter (Louvre Museum & CNRS) on ancient Egyptian eye kohl, what did researchers discover about its lead salts?',
         options: [
           'Ancient kohl contained pure gold flakes that sharpened night vision',
           'Lead chloride crystals destroyed human white blood cells right away',
@@ -1449,10 +1449,10 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         sourceMeta: { pdfPage: 56, lesson: 'Expansion Units 1–3: Eye Make-up in Ancient Egypt (pp. 50–51)', period: 'final', difficulty: 'medium' },
         hint: 'اكتشف أن الجرعات الضئيلة تحفّز الجهاز المناعي وتعمل كمطهر ووقاية.',
         explanation: 'أثبت فيليب والتر (متحف اللوفر والمركز الوطني الفرنسي CNRS) أن الجرعات المنخفضة من أملاح الرصاص تحفّز الخلية لإنتاج جزيء ينشّط الجهاز المناعي لمهاجمة البكتيريا، فاستُخدم الكحل كمطهر ووقاية طبية للعين.',
-        trap: 'النص يبيّن فائدة الجرعة الضئيلة المنضبطة على خلية مفردة، رغم سمّية الرصاص في الجرعات الكبيرة.'
+        trap: 'الدراسة تبيّن فائدة الجرعة الضئيلة المنضبطة على خلية مفردة، رغم سمّية الرصاص في الجرعات الكبيرة.'
       },
       {
-        q: 'Match the Expansion Reading Vocabulary (p. 51): "concoct", "disinfectant", and "preventive".',
+        q: 'Match the meanings of these three English words: "concoct", "disinfectant", and "preventive".',
         options: [
           'concoct = mix ingredients; disinfectant = kills bacteria; preventive = stops illness',
           'concoct = break down fully; disinfectant = cosmetic brush; preventive = post-surgery',
@@ -1463,11 +1463,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'medium',
         sourceMeta: { pdfPage: 57, lesson: 'Expansion Units 1–3: Reading Vocabulary (p. 51)', period: 'final', difficulty: 'medium' },
         hint: 'كلمة concoct تعني مزج مكونات غير معتادة، وdisinfectant مطهر قاتل للبكتيريا.',
-        explanation: 'في مفردات صفحة 51: concoct (b) = mix ingredients not normally combined، disinfectant (i) = destroys bacteria، preventive (j) = intended to stop، immune system (h)، striking (a) = attractive in an unusual way.',
-        trap: 'احفظ بقية القائمة: molecule = smallest chemical unit of 2+ atoms، cell = smallest part of a living thing.'
+        explanation: 'معاني المفردات: concoct = mix ingredients not normally combined، وdisinfectant = destroys bacteria، وpreventive = intended to stop illness، وimmune system = الجهاز المناعي، وstriking = attractive in an unusual way.',
+        trap: 'احفظ بقية القائمة: molecule = smallest chemical unit of 2+ atoms، وcell = smallest part of a living thing.'
       },
       {
-        q: 'In "Eye Make-up in Ancient Egypt" (p. 51), how did researchers test the lead chloride on a single living cell?',
+        q: 'In the Louvre/CNRS study of ancient Egyptian kohl, how did researchers measure the biochemical reaction of a single living cell to lead chloride?',
         options: [
           'By burying a classic car inside a sealed concrete vault',
           'Through an optical telescope placed atop Mount Vesuvius',
@@ -1482,7 +1482,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'تمت التجربة على مستوى الخلية المفردة وليس على حيوانات كبيرة.'
       },
       {
-        q: 'In the Chant "I Wonder What They\'ll Be" (pp. 52–53), what do "grown", "come true", and "carry on" mean?',
+        q: 'What do the English expressions "grown", "to come true", and "to carry on" mean?',
         options: [
           'grown = infants; come true = fall short; carry on = pause briefly',
           'grown = adults; come true = happen; carry on = continue',
@@ -1492,12 +1492,12 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 1,
         difficulty: 'easy',
         sourceMeta: { pdfPage: 58, lesson: 'Expansion Units 1–3: Chant Along (pp. 52–53)', period: 'final', difficulty: 'easy' },
-        hint: 'تتحدث الأنشودة عن مستقبل الأبناء حين يصبحون بالغين وتتحقق أحلامهم.',
-        explanation: 'مفردات الأنشودة صفحة 52–53: grown = adults (بالغون)، come true = happen as predicted (تتحقق)، on their own = alone (بمفردهم)، path = way of life، carry on = continue (يستمرون).',
+        hint: 'تدل الأولى على مرحلة البلوغ، والثانية على تحقق الحلم، والثالثة على الاستمرار.',
+        explanation: 'معاني التعبيرات: grown = adults (بالغون)، come true = happen as predicted (تتحقق)، on their own = alone (بمفردهم)، path = way of life، وcarry on = continue (يستمرون).',
         trap: 'عبارة carry on معناها المواصلة (continue) وليس التوقف.'
       },
       {
-        q: 'From Expansion Language Review (p. 48): "Someone _______ my car! Let\'s call the police right now."',
+        q: 'Choose the correct verb tense for an action with an immediate present result: "Someone _______ my car! Let\'s call the police right now."',
         options: [
           'has been stealing',
           'was stealing',
@@ -1512,7 +1512,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'الأفعال اللحظية المكتملة مثل steal لا تأتي مع المستمر للتعبير عن فقدان السيارة.'
       },
       {
-        q: 'In the Expansion Forum Debate (p. 49), what is the central topic discussed?',
+        q: 'Read this online student forum summary: "Writer 1 argues that online search tools speed up research and link families globally, while Writer 2 warns that excessive screen time reduces face-to-face contact and spreads misinformation." What is the central question of this forum debate?',
         options: [
           'Whether computers and the Internet are good or bad for daily life',
           'How designers sculpt clay scale models for luxury automobiles',
@@ -1522,9 +1522,9 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         answer: 0,
         difficulty: 'easy',
         sourceMeta: { pdfPage: 55, lesson: 'Expansion Units 1–3: Forum Debate (p. 49)', period: 'final', difficulty: 'easy' },
-        hint: 'عنوان المنتدى في الصفحة 49 يتساءل عن إيجابيات وسلبيات الحاسوب والإنترنت.',
-        explanation: 'يدور حوار المنتدى صفحة 49 حول تقييم الحاسوب والإنترنت (Good or bad?) وموازنة فوائده في المعرفة والتواصل مقابل مخاطره.',
-        trap: 'هذا الدرس جزء من التوسع (Expansion 1–3) بعد الوحدة الثالثة.'
+        hint: 'يقارن الكاتبان بين فوائد البحث والتواصل الرقمي ومخاطر الإفراط في الشاشات.',
+        explanation: 'يدور حوار المنتدى حول تقييم الحاسوب والإنترنت (Good or bad?) وموازنة فوائده في المعرفة والتواصل مقابل مخاطره.',
+        trap: 'تركز الآراء في النقاش على إيجابيات وسلبيات التقنية الرقمية والشبكة العنكبوتية.'
       }
     ]
   },
@@ -1535,7 +1535,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'المراجعة النهائية: الوحدات 1–3 (ص 6–47)',
     questions: [
       {
-        q: 'Comprehensive Grammar (U1): "Look! The water _______ right now, so please turn off the stove." / "I _______ how this machine works."',
+        q: 'Choose the correct verb forms: "Look! The water _______ right now, so please turn off the stove." / "I _______ how this machine works."',
         options: [
           'boils / am not understanding',
           'is boil / didn\'t understood',
@@ -1550,7 +1550,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا تعكس القاعدتين فتستخدم المستمر مع الفعل التقريري.'
       },
       {
-        q: 'Comprehensive Grammar (U2): "Yousef _______ at the bank since high school, and Khaled _______ a TV reporter for five years."',
+        q: 'Choose the correct Present Perfect forms: "Yousef _______ at the bank since high school, and Khaled _______ a TV reporter for five years."',
         options: [
           'is working / has been being',
           'was working / is being',
@@ -1565,7 +1565,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا نستخدم has been being في هذه الصيغ!'
       },
       {
-        q: 'Comprehensive Prepositions & Relatives (U2): "A mentor is a person _______ guides you _______ your free time _______ Saturdays."',
+        q: 'Choose the correct relative pronoun and time prepositions: "A mentor is a person _______ guides you _______ your free time _______ Saturdays."',
         options: [
           'who / in / on',
           'which / at / in',
@@ -1576,11 +1576,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 36, lesson: 'Final Review: Unit 2 Form/Meaning/Function', period: 'final', difficulty: 'hard' },
         hint: 'العاقل يأخذ who، وfree time تأخذ in، وأيام الأسبوع Saturdays تأخذ on.',
-        explanation: 'للعاقل نستخدم who (أو that)، ووفق جدول صفحة 30: in his/your free time، وon Saturdays.',
+        explanation: 'للعاقل نستخدم who (أو that)، وللتعبيرات الزمنية نستخدم: in his/your free time، وon Saturdays.',
         trap: 'تذكّر حرف الجر in قبل free time وليس at.'
       },
       {
-        q: 'Comprehensive Tag Questions (U3): Match the right tags: "They aren\'t leaving tomorrow, _______?" and "You want to study medicine, _______?"',
+        q: 'Complete the sentences with the correct tag questions: "They aren\'t leaving tomorrow, _______?" and "You want to study medicine, _______?"',
         options: [
           'aren\'t they / aren\'t you',
           'are they / don\'t you',
@@ -1595,7 +1595,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'احذر وضع aren\'t you مع فعل عادي مثل want.'
       },
       {
-        q: 'Comprehensive Reading & Dates (U1 & U3): Which historical timeline is 100% accurate according to Mega Goal 1?',
+        q: 'Which historical timeline of major 20th-century space, communication, and cultural milestones is 100% accurate?',
         options: [
           '1932: Telstar launched -> 1957: Apollo 11 -> 1973: Riyadh regained -> 1990: Tulsa capsule opened',
           '1902: UAE founded -> 1958: Saudi Arabia unified -> 1985: WWW invented -> 1990: Telstar',
@@ -1606,11 +1606,11 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         difficulty: 'hard',
         sourceMeta: { pdfPage: 13, lesson: 'Final Review: Units 1 & 3 Milestones', period: 'final', difficulty: 'hard' },
         hint: 'رتّب الأحداث: 1957 (سبوتنيك + تولسا)، 1962 (تيلستار)، 1969 (أبولو + أول رسالة إنترنت)، 1985 (رحلة ديسكفري).',
-        explanation: 'جميع التواريخ في الخيار الأول مطابقة تماماً للكتاب: 1957 (سبوتنيك 1 في أكتوبر ودفن كبسولة تولسا في يونيو)، 1962 (تيلستار)، 1969 (أبولو 11 وأول رسالة ستانفورد)، 1985 (الأمير سلطان بن سلمان).',
+        explanation: 'جميع التواريخ في الخيار الصحيح دقيقة تاريخياً: 1957 (سبوتنيك 1 في أكتوبر ودفن كبسولة تولسا في يونيو)، 1962 (تيلستار)، 1969 (أبولو 11 وأول رسالة ستانفورد)، 1985 (الأمير سلطان بن سلمان).',
         trap: 'فُتحت كبسولة تولسا عام 2007 وليس 1990، واكتُشفت شبكة الويب WWW عام 1990.'
       },
       {
-        q: 'Comprehensive Vision 2030 & Future Vocabulary (U1 & U3): What does "transforming a hub into a thriving, ambitious enterprise" emphasize?',
+        q: 'Based on formal English vocabulary, what does the phrase "transforming a hub into a thriving, ambitious enterprise" mean?',
         options: [
           'Closing down an outdated concrete vault so it rusts underground',
           'Avoiding team collaboration and remaining largely unmotivated',
@@ -1633,7 +1633,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
     title: 'المراجعة النهائية: الوحدات 4–6 (ص 54–95)',
     questions: [
       {
-        q: 'Comprehensive Passive & Comparisons (U4): "The first portable cell phone _______ by Martin Cooper in 1973, and modern phones are much _______ than early models."',
+        q: 'Choose the correct Passive and Comparative forms: "The first portable cell phone _______ by Martin Cooper in 1973, and modern phones are much _______ than early models."',
         options: [
           'was demonstrated / lighter',
           'demonstrated / the lightest',
@@ -1648,7 +1648,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'لا نجمع بين more والصفة القصيرة light.'
       },
       {
-        q: 'Comprehensive Possessives & Quantifiers (U4): "_______ umbrella is this? That yellow _______ is _______, because my umbrella is still inside."',
+        q: 'Choose the correct question word, pronoun, and possessive form: "_______ umbrella is this? That yellow _______ is _______, because my umbrella is still inside."',
         options: [
           'Who\'s / ones / her',
           'Whose / one / hers',
@@ -1663,7 +1663,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'الفرق الإملائي بين Whose (لمن) وWho\'s (من هو) مهم جداً في الاختبارات.'
       },
       {
-        q: 'Comprehensive Reflexives & Agreement (U5): "I taught _______ how to fix bikes." — "_______! But I didn\'t enjoy riding without a helmet." — "_______."',
+        q: 'Choose the correct reflexive pronoun and agreement responses: "I taught _______ how to fix bikes." — "_______! But I didn\'t enjoy riding without a helmet." — "_______."',
         options: [
           'me / Neither did I / So did I',
           'myself / So have I / Neither did I',
@@ -1678,7 +1678,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'كلا الجملتين في الماضي البسيط، لذا نستخدم did في الردّين.'
       },
       {
-        q: 'Comprehensive Modals & Adverbs (U5): "You _______ drive _______ in heavy fog because visibility is poor."',
+        q: 'Choose the correct modal verb and adverb of manner: "You _______ drive _______ in heavy fog because visibility is poor."',
         options: [
           'must to / careful',
           'shouldn\'t / fastly',
@@ -1693,7 +1693,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'إضافة to بعد must (must to) خطأ نحوي متكرر.'
       },
       {
-        q: 'Comprehensive Phrasal Verbs & Quantifiers (U6): "You\'d better _______ smoking! And don\'t buy _______ junk food—eat only _______ snacks."',
+        q: 'Choose the correct phrasal verb and quantifiers: "You\'d better _______ smoking! And don\'t buy _______ junk food—eat only _______ snacks."',
         options: [
           'give up / much / a few',
           'give it up / many / a little',
@@ -1708,7 +1708,7 @@ export const ENGLISH_LESSONS: RawLessonData[] = [
         trap: 'كلمة food غير معدودة لذا لا تأخذ many ولا a few، بعكس snacks المعدودة.'
       },
       {
-        q: 'Comprehensive Unit 6 Phrasal Verb Object Placement: Which TWO ways are grammatical when using the NOUN "junk food" vs. PRONOUN "it"?',
+        q: 'Regarding separable phrasal verbs, which TWO ways are grammatical when using the NOUN "junk food" versus the PRONOUN "it"?',
         options: [
           '"throw away it" and "throw it away"',
           '"throw junk food away" and "throw it away"',

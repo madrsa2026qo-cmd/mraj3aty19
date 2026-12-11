@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -12,6 +12,8 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
+import { CurriculumRecord, CurriculumSelectionState, SchoolRecord } from '../types';
+import { CurriculumSelector } from './CurriculumSelector';
 
 /**
  * مفتاح تفعيل أو إيقاف بوابة الترحيب واختيار الصفوف في المرحلة الثانوية.
@@ -40,10 +42,11 @@ const SECONDARY_GRADES: SecondaryGradeOption[] = [
 ];
 
 interface PortalWelcomeScreenProps {
+  selectedSchool?: SchoolRecord | null;
   onStart: () => void;
 }
 
-export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ onStart }) => {
+export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ selectedSchool, onStart }) => {
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -65,7 +68,11 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ onStar
         <div className="relative max-w-3xl space-y-6">
           <div className="flex items-center gap-2.5 text-emerald-100/95 text-xs sm:text-sm font-bold">
             <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300 shrink-0" />
-            <span>ثانوية الشيخ محمد بن إبراهيم · إدارة تعليم الرياض</span>
+            <span>
+              {selectedSchool
+                ? `${selectedSchool.name} · ${selectedSchool.identitySubtitle}`
+                : 'منصة تعليمية للمرحلة الثانوية · المملكة العربية السعودية'}
+            </span>
           </div>
 
           <div className="space-y-3">
@@ -140,22 +147,36 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ onStar
 };
 
 interface PortalGradesScreenProps {
+  selectedSchool: SchoolRecord | null;
+  selectedCurriculum: CurriculumRecord | null;
+  onSelectCurriculum: (selection: CurriculumSelectionState) => void;
   onSelectFirstSecondary: () => void;
   onBackToWelcome: () => void;
 }
 
 export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
+  selectedSchool,
+  selectedCurriculum,
+  onSelectCurriculum,
   onSelectFirstSecondary,
   onBackToWelcome,
 }) => {
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+  const [needCurriculumHint, setNeedCurriculumHint] = useState(false);
+  const curriculumRef = useRef<HTMLDivElement>(null);
 
   const handleGradeClick = (grade: SecondaryGradeOption) => {
     if (grade.unlocked) {
       setLockedNotice(null);
-      onSelectFirstSecondary();
+      if (selectedSchool && selectedCurriculum) {
+        onSelectFirstSecondary();
+        return;
+      }
+      setNeedCurriculumHint(true);
+      curriculumRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    setNeedCurriculumHint(false);
     setLockedNotice(`«${grade.label}» مقفل حالياً وسيتم توفيره في التحديثات القادمة. الصف المتاح الآن هو الصف الأول الثانوي.`);
   };
 
@@ -201,6 +222,15 @@ export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
         </div>
       )}
 
+      {needCurriculumHint && !selectedSchool && (
+        <div
+          role="status"
+          className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-4 py-3 text-sm font-bold text-emerald-900 dark:text-emerald-200"
+        >
+          يرجى اختيار المنهج وإدخال كود مدرستك في قسم «اختيار المنهج» أدناه للمتابعة.
+        </div>
+      )}
+
       {/* صفوف المرحلة الثانوية */}
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -228,21 +258,21 @@ export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
                       <div className="font-black text-base sm:text-lg text-slate-900 dark:text-slate-50">
                         {grade.label}
                       </div>
-                      {grade.subtitle && (
-                        <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-1">
-                          {grade.subtitle}
-                        </div>
-                      )}
+                      <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-1">
+                        {selectedSchool
+                          ? `${selectedSchool.name} · ${selectedCurriculum?.shortLabel || '1-1'}`
+                          : grade.subtitle}
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-emerald-200/80 dark:border-emerald-800/70 text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-300">
                     <span className="inline-flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>متاح الآن</span>
+                      <span>{selectedSchool ? 'متابعة المنهج' : 'متاح الآن'}</span>
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span>دخول</span>
+                      <span>{selectedSchool ? 'دخول مباشر' : 'اختر المنهج'}</span>
                       <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
                     </span>
                   </div>
@@ -279,16 +309,30 @@ export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
           })}
         </div>
       </div>
+
+      {/* قسم اختيار المنهج داخل واجهة اختيار المرحلة */}
+      <div ref={curriculumRef}>
+        <CurriculumSelector
+          selectedSchool={selectedSchool}
+          selectedCurriculum={selectedCurriculum}
+          onConfirmSelection={(sel) => {
+            setNeedCurriculumHint(false);
+            onSelectCurriculum(sel);
+          }}
+        />
+      </div>
     </motion.section>
   );
 };
 
 interface PortalTermsScreenProps {
+  selectedSchool?: SchoolRecord | null;
   onSelectTermOne: () => void;
   onBackToGrades: () => void;
 }
 
 export const PortalTermsScreen: React.FC<PortalTermsScreenProps> = ({
+  selectedSchool,
   onSelectTermOne,
   onBackToGrades,
 }) => {
@@ -305,7 +349,7 @@ export const PortalTermsScreen: React.FC<PortalTermsScreenProps> = ({
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-            الخطوة ٢ من ٢ · الصف الأول الثانوي
+            الخطوة ٢ من ٢ · الصف الأول الثانوي{selectedSchool ? ` · ${selectedSchool.name}` : ''}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
             اختر الفصل الدراسي

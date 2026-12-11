@@ -1,16 +1,26 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, School } from 'lucide-react';
 import {
+  CurriculumRecord,
+  CurriculumSelectionState,
   EnglishAudioSpeed,
   FontSizeScale,
+  SchoolRecord,
+  SettingsScope,
   SiteSettings,
   ThemeMode,
 } from '../types';
 import { QuranReciterId, SiteBackupPayload } from '../utils/storage';
+import { CurriculumSelector } from './CurriculumSelector';
 
-type SettingsSectionKey = 'appearance' | 'exams' | 'audio' | 'data';
+type SettingsSectionKey = 'appearance' | 'curriculum' | 'exams' | 'audio' | 'data';
 
 interface SettingsScreenProps {
+  scope: SettingsScope;
   settings: SiteSettings;
+  selectedSchool: SchoolRecord | null;
+  selectedCurriculum: CurriculumRecord | null;
+  isExamActive: boolean;
   quranReciter: QuranReciterId;
   achievementSoundEnabled: boolean;
   statsSummary: {
@@ -23,6 +33,7 @@ interface SettingsScreenProps {
     assistantMessagesCount: number;
   };
   onUpdateSettings: (patch: Partial<SiteSettings>) => void;
+  onChangeCurriculum: (selection: CurriculumSelectionState) => void;
   onChangeQuranReciter: (id: QuranReciterId) => void;
   onToggleAchievementSound: (enabled: boolean) => void;
   onExportBackup: () => void;
@@ -32,11 +43,51 @@ interface SettingsScreenProps {
   onResetAllData: () => void;
 }
 
-const SECTION_ITEMS: { key: SettingsSectionKey; title: string; subtitle: string; icon: string }[] = [
-  { key: 'appearance', title: 'المظهر والقراءة', subtitle: 'الوضع الليلي وحجم الخط والحركة', icon: '🎨' },
-  { key: 'exams', title: 'الاختبارات والمراجعة', subtitle: 'التصحيح والمدة والعدد الافتراضي', icon: '📝' },
-  { key: 'audio', title: 'الصوت والقرآن والنطق', subtitle: 'القارئ ونطق الإنجليزية والأوسمة', icon: '🔊' },
-  { key: 'data', title: 'النسخ الاحتياطي والبيانات', subtitle: 'تصدير، استيراد، أو تصفير الحفظ', icon: '💾' },
+const ALL_SECTION_ITEMS: {
+  key: SettingsSectionKey;
+  title: string;
+  subtitleGlobal: string;
+  subtitleStage: string;
+  icon: string;
+  stageOnly?: boolean;
+}[] = [
+  {
+    key: 'appearance',
+    title: 'المظهر والقراءة',
+    subtitleGlobal: 'الوضع الليلي وحجم الخط والحركة',
+    subtitleStage: 'الوضع الليلي وحجم الخط والحركة',
+    icon: '🎨',
+  },
+  {
+    key: 'curriculum',
+    title: 'المنهج والمدرسة',
+    subtitleGlobal: 'عرض وتغيير المنهج أو المدرسة',
+    subtitleStage: 'عرض وتغيير المنهج أو المدرسة',
+    icon: '🏫',
+  },
+  {
+    key: 'exams',
+    title: 'الاختبارات والمراجعة',
+    subtitleGlobal: '',
+    subtitleStage: 'التصحيح والمدة والعدد الافتراضي',
+    icon: '📝',
+    stageOnly: true,
+  },
+  {
+    key: 'audio',
+    title: 'الصوت والقرآن والنطق',
+    subtitleGlobal: 'القارئ الافتراضي وصوت الأوسمة',
+    subtitleStage: 'القارئ ونطق الإنجليزية والأوسمة',
+    icon: '🔊',
+  },
+  {
+    key: 'data',
+    title: 'النسخ الاحتياطي والبيانات',
+    subtitleGlobal: '',
+    subtitleStage: 'تصدير، استيراد، أو تصفير الحفظ',
+    icon: '💾',
+    stageOnly: true,
+  },
 ];
 
 interface ToggleSwitchRowProps {
@@ -83,11 +134,16 @@ const ToggleSwitchRow: React.FC<ToggleSwitchRowProps> = ({
 };
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  scope,
   settings,
+  selectedSchool,
+  selectedCurriculum,
+  isExamActive,
   quranReciter,
   achievementSoundEnabled,
   statsSummary,
   onUpdateSettings,
+  onChangeCurriculum,
   onChangeQuranReciter,
   onToggleAchievementSound,
   onExportBackup,
@@ -97,9 +153,26 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onResetAllData,
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSectionKey>('appearance');
+  const [changingCurriculum, setChangingCurriculum] = useState<boolean>(false);
+  const [examGuardError, setExamGuardError] = useState<boolean>(false);
   const [confirmAction, setConfirmAction] = useState<'assistant' | 'saved' | 'reset' | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const sectionItems = useMemo(
+    () =>
+      ALL_SECTION_ITEMS.filter((item) => scope === 'stage' || !item.stageOnly).map((item) => ({
+        ...item,
+        subtitle: scope === 'global' ? item.subtitleGlobal : item.subtitleStage,
+      })),
+    [scope],
+  );
+
+  useEffect(() => {
+    if (scope === 'global' && (activeSection === 'exams' || activeSection === 'data')) {
+      setActiveSection('appearance');
+    }
+  }, [scope, activeSection]);
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setImportError(null);
@@ -126,25 +199,31 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
           <div className="space-y-1">
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-              تخصيص المنصة · مراجعاتي | Mraj3aty
+              {scope === 'global'
+                ? 'الإعدادات العامة · مراجعاتي | Mraj3aty'
+                : `إعدادات المرحلة والمنصة · مراجعاتي | Mraj3aty${selectedSchool ? ` — ${selectedSchool.name}` : ''}`}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-50">
-              إعدادات الموقع والتفضيلات
+              {scope === 'global' ? 'الإعدادات العامة للمنصة' : 'إعدادات الموقع والتفضيلات'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              اضبط المظهر العام، تفضيلات الاختبارات الافتراضية، إعدادات الصوت والقرآن، وأدر بياناتك المحفوظة بسهولة.
+              {scope === 'global'
+                ? 'اضبط المظهر العام، حجم الخط، المنهج والمدرسة، وإعدادات التلاوة والأصوات العامة في جميع صفحات المنصة.'
+                : 'اضبط المظهر العام، المنهج والمدرسة، تفضيلات الاختبارات الافتراضية، إعدادات الصوت والقرآن، وأدر بياناتك المحفوظة بسهولة.'}
             </p>
           </div>
-          <div className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-            الأوسمة {statsSummary.unlockedAchievementsCount}/{statsSummary.totalAchievementsCount} · المحفوظات{' '}
-            {statsSummary.savedQuestionsCount + statsSummary.savedExamsCount}
-          </div>
+          {scope === 'stage' && (
+            <div className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+              الأوسمة {statsSummary.unlockedAchievementsCount}/{statsSummary.totalAchievementsCount} · المحفوظات{' '}
+              {statsSummary.savedQuestionsCount + statsSummary.savedExamsCount}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 pt-6 items-start">
           {/* قائمة الأقسام */}
           <nav className="grid grid-cols-2 lg:grid-cols-1 gap-2" aria-label="أقسام الإعدادات">
-            {SECTION_ITEMS.map((item) => {
+            {sectionItems.map((item) => {
               const isActive = activeSection === item.key;
               return (
                 <button
@@ -154,8 +233,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setActiveSection(item.key);
                     setConfirmAction(null);
                     setImportError(null);
+                    setExamGuardError(false);
                   }}
-                  className={`w-full text-right p-3.5 rounded-2xl border transition flex items-start gap-3 ${
+                  className={`w-full text-right p-3.5 rounded-2xl border transition flex items-start gap-3 cursor-pointer ${
                     isActive
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                       : 'bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
@@ -284,9 +364,86 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
             )}
 
-            {activeSection === 'exams' && (
+            {activeSection === 'curriculum' && (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                        <School className="w-4 h-4" />
+                        <span>المنهج والمدرسة الحالية</span>
+                      </div>
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                        {selectedCurriculum ? selectedCurriculum.title : 'لم يتم اختيار المنهج بعد'}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold">
+                        {selectedSchool
+                          ? `المدرسة المختارة: ${selectedSchool.name} (${selectedSchool.identitySubtitle})`
+                          : 'يمكنك اختيار منهج مدرستك عبر إدخال الكود المخصص لها.'}
+                      </p>
+                    </div>
+
+                    {!changingCurriculum && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isExamActive) {
+                            setExamGuardError(true);
+                            return;
+                          }
+                          setExamGuardError(false);
+                          setChangingCurriculum(true);
+                        }}
+                        className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer whitespace-nowrap"
+                      >
+                        تغيير المنهج
+                      </button>
+                    )}
+                  </div>
+
+                  {examGuardError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-3.5 py-3 text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-start gap-2"
+                    >
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                      <span>
+                        لديك اختبار نشط حالياً. يرجى العودة لإكمال الاختبار أو إنهائه أولاً قبل تغيير المنهج؛ لن يتم فقدان إجاباتك الحالية.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 border-t border-slate-200/70 dark:border-slate-700/60 pt-3">
+                    تغيير المنهج أو المدرسة يحافظ بالكامل على نتائجك وأوسمتك وأسئلتك المحفوظة، بينما تُعاد إعدادات المرحلة الافتراضية عند التبديل.
+                  </div>
+                </div>
+
+                {changingCurriculum && (
+                  <CurriculumSelector
+                    compact
+                    selectedSchool={selectedSchool}
+                    selectedCurriculum={selectedCurriculum}
+                    actionLabel="تأكيد وحفظ المنهج"
+                    heading="تغيير المنهج"
+                    subHeading="اختر المنهج الجديد أو أدخل كود المدرسة المطلوبة؛ عند الإلغاء سيبقى اختيارك السابق كما هو."
+                    onCancel={() => setChangingCurriculum(false)}
+                    onConfirmSelection={(selection) => {
+                      setChangingCurriculum(false);
+                      onChangeCurriculum(selection);
+                    }}
+                  />
+                )}
+              </div>
+            )}
+
+            {scope === 'stage' && activeSection === 'exams' && (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                <div className="pb-5 space-y-3">
+                <div className="pb-4">
+                  <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-4 py-3 text-xs font-bold text-emerald-900 dark:text-emerald-200 mb-4">
+                    هذه الإعدادات خاصة بالمرحلة الدراسية الحالية، وتُعاد تلقائياً إلى قيمها الافتراضية عند مغادرة المرحلة أو تغيير المنهج.
+                  </div>
+                </div>
+                <div className="pb-5 space-y-3 pt-4">
                   <div>
                     <h2 className="text-base font-black text-slate-900 dark:text-slate-100">عدد الأسئلة الافتراضي</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -409,49 +566,53 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="py-5 space-y-3">
-                  <div>
-                    <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
-                      السرعة الافتراضية لقراءة أسئلة اللغة الإنجليزية
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      تحكم بالسرعة المبدئية لزر «قراءة السؤال» في اختبارات Mega Goal 1.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    {(
-                      [
-                        { key: 'normal' as EnglishAudioSpeed, title: 'سرعة طبيعية (1x)', desc: 'نطق قياسي واضح' },
-                        { key: 'slow' as EnglishAudioSpeed, title: 'نطق متمهّل (0.85x)', desc: 'أوضح لتمييز المفردات' },
-                      ] as const
-                    ).map((sp) => {
-                      const active = settings.englishAudioSpeed === sp.key;
-                      return (
-                        <button
-                          key={sp.key}
-                          type="button"
-                          onClick={() => onUpdateSettings({ englishAudioSpeed: sp.key })}
-                          className={`p-3.5 rounded-2xl border-2 text-right transition ${
-                            active
-                              ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100'
-                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:border-emerald-400'
-                          }`}
-                        >
-                          <div className="text-xs sm:text-sm font-black">{sp.title}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{sp.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {scope === 'stage' && (
+                  <>
+                    <div className="py-5 space-y-3">
+                      <div>
+                        <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
+                          السرعة الافتراضية لقراءة أسئلة اللغة الإنجليزية
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          تحكم بالسرعة المبدئية لزر «قراءة السؤال» في اختبارات Mega Goal 1.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(
+                          [
+                            { key: 'normal' as EnglishAudioSpeed, title: 'سرعة طبيعية (1x)', desc: 'نطق قياسي واضح' },
+                            { key: 'slow' as EnglishAudioSpeed, title: 'نطق متمهّل (0.85x)', desc: 'أوضح لتمييز المفردات' },
+                          ] as const
+                        ).map((sp) => {
+                          const active = settings.englishAudioSpeed === sp.key;
+                          return (
+                            <button
+                              key={sp.key}
+                              type="button"
+                              onClick={() => onUpdateSettings({ englishAudioSpeed: sp.key })}
+                              className={`p-3.5 rounded-2xl border-2 text-right transition ${
+                                active
+                                  ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:border-emerald-400'
+                              }`}
+                            >
+                              <div className="text-xs sm:text-sm font-black">{sp.title}</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{sp.desc}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                <ToggleSwitchRow
-                  id="setting-autoplay-en"
-                  title="قراءة سؤال اللغة الإنجليزية تلقائياً عند عرضه"
-                  description="تشغيل النطق الصوتي الواضح تلقائياً عند الانتقال إلى أي سؤال في مادة اللغة الإنجليزية."
-                  checked={settings.autoPlayEnglishAudio}
-                  onChange={(val) => onUpdateSettings({ autoPlayEnglishAudio: val })}
-                />
+                    <ToggleSwitchRow
+                      id="setting-autoplay-en"
+                      title="قراءة سؤال اللغة الإنجليزية تلقائياً عند عرضه"
+                      description="تشغيل النطق الصوتي الواضح تلقائياً عند الانتقال إلى أي سؤال في مادة اللغة الإنجليزية."
+                      checked={settings.autoPlayEnglishAudio}
+                      onChange={(val) => onUpdateSettings({ autoPlayEnglishAudio: val })}
+                    />
+                  </>
+                )}
 
                 <ToggleSwitchRow
                   id="setting-achievement-sound"
@@ -463,7 +624,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
             )}
 
-            {activeSection === 'data' && (
+            {scope === 'stage' && activeSection === 'data' && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-base font-black text-slate-900 dark:text-slate-100">ملخص بياناتك المحفوظة محلياً</h2>

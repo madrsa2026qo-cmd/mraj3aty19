@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowRight, Home } from 'lucide-react';
-import { ScreenId } from '../types';
+import { ArrowRight, Home, Settings } from 'lucide-react';
+import { CurriculumRecord, ScreenId } from '../types';
 
 interface HeaderProps {
   currentScreen: ScreenId;
@@ -11,6 +11,7 @@ interface HeaderProps {
   savedQuestionsCount: number;
   savedExamsCount: number;
   glossaryCount: number;
+  selectedCurriculum?: CurriculumRecord | null;
   onGoToSubjectsHub: () => void;
   onGoHome?: () => void;
   onGoBack: () => void;
@@ -34,6 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   savedQuestionsCount,
   savedExamsCount,
   glossaryCount,
+  selectedCurriculum,
   onGoToSubjectsHub,
   onGoHome,
   onGoBack,
@@ -49,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const canGoBack = showBackButton ?? currentScreen !== 'subjects-screen';
   const menuRef = useRef<HTMLDivElement>(null);
+  const stageBadgeLabel = selectedCurriculum?.shortLabel || 'أولى ثانوي 1-1';
 
   useEffect(() => {
     const handleDocClick = (e: MouseEvent) => {
@@ -76,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
               {showWorkspaceControls && (
                 <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300 text-xs font-black whitespace-nowrap">
-                  أولى ثانوي 1-1
+                  {stageBadgeLabel}
                 </span>
               )}
             </div>
@@ -84,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
               {showWorkspaceControls ? (
                 <>
                   <span className="sm:hidden text-emerald-700 dark:text-emerald-400 font-extrabold">
-                    أولى ثانوي 1-1 ·{' '}
+                    {stageBadgeLabel} ·{' '}
                   </span>
                   <span>إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن</span>
                 </>
@@ -116,6 +119,17 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Home className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
               <span>الصفحة الرئيسية</span>
+            </button>
+          )}
+          {!showWorkspaceControls && currentScreen !== 'settings-screen' && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="الإعدادات العامة"
+              className="px-3 sm:px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-700 dark:text-slate-100 font-bold text-xs sm:text-sm transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Settings className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span>الإعدادات</span>
             </button>
           )}
           {showWorkspaceControls && (

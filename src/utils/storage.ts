@@ -1,13 +1,17 @@
+import { getCurriculumById, getSchoolById } from '../data/curricula';
 import {
   AchievementMetrics,
   ChallengeDifficultyChoice,
+  CurriculumSelectionState,
   DailyState,
   ExamDifficultyChoice,
+  GlobalSettings,
   NormalizedQuestion,
   SavedExamSummary,
   SavedQuestionItem,
   ShuffledQuestion,
   SiteSettings,
+  StageSettings,
   SubjectKey,
 } from '../types';
 
@@ -23,6 +27,9 @@ export const STORAGE_KEYS = {
   ASSISTANT_HISTORY: 'mraj3aty_assistant_history_v1',
   ACHIEVEMENT_METRICS: 'mraj3aty_achievement_metrics_v1',
   SITE_SETTINGS: 'mraj3aty_site_settings_v1',
+  GLOBAL_SETTINGS: 'mraj3aty_global_settings_v1',
+  STAGE_SETTINGS: 'mraj3aty_stage_settings_v1',
+  CURRICULUM_SELECTION: 'mraj3aty_curriculum_selection_v1',
 } as const;
 
 export function shuffleArray<T>(arr: T[]): T[] {
@@ -442,10 +449,13 @@ export function saveAssistantMessages(messages: { id: string; sender: 'bot' | 'u
   }
 }
 
-export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   themeMode: 'light',
   fontSize: 'normal',
   reducedMotion: false,
+};
+
+export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   defaultInstantFeedback: true,
   defaultQuestionCount: 10,
   defaultDurationMinutes: 30,
@@ -455,46 +465,178 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   autoPlayEnglishAudio: false,
 };
 
-export function getSiteSettings(): SiteSettings {
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  ...DEFAULT_GLOBAL_SETTINGS,
+  ...DEFAULT_STAGE_SETTINGS,
+};
+
+function sanitizeGlobalSettings(rawObj: unknown): GlobalSettings {
+  if (!rawObj || typeof rawObj !== 'object') return DEFAULT_GLOBAL_SETTINGS;
+  const p = rawObj as Record<string, unknown>;
+  return {
+    themeMode: p.themeMode === 'dark' ? 'dark' : 'light',
+    fontSize: p.fontSize === 'large' || p.fontSize === 'xlarge' ? p.fontSize : 'normal',
+    reducedMotion: Boolean(p.reducedMotion),
+  };
+}
+
+function sanitizeStageSettings(rawObj: unknown): StageSettings {
+  if (!rawObj || typeof rawObj !== 'object') return DEFAULT_STAGE_SETTINGS;
+  const p = rawObj as Record<string, unknown>;
+  return {
+    defaultInstantFeedback: p.defaultInstantFeedback !== false,
+    defaultQuestionCount: [5, 10, 15, 20].includes(Number(p.defaultQuestionCount))
+      ? Number(p.defaultQuestionCount)
+      : 10,
+    defaultDurationMinutes: [15, 30, 45, 60].includes(Number(p.defaultDurationMinutes))
+      ? Number(p.defaultDurationMinutes)
+      : 30,
+    defaultNoTimer: Boolean(p.defaultNoTimer),
+    showDifficultyBadge: p.showDifficultyBadge !== false,
+    englishAudioSpeed: p.englishAudioSpeed === 'slow' ? 'slow' : 'normal',
+    autoPlayEnglishAudio: Boolean(p.autoPlayEnglishAudio),
+  };
+}
+
+export function getGlobalSettings(): GlobalSettings {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SITE_SETTINGS);
-    if (!raw) return DEFAULT_SITE_SETTINGS;
-    const p = JSON.parse(raw);
-    if (!p || typeof p !== 'object') return DEFAULT_SITE_SETTINGS;
-    return {
-      themeMode: p.themeMode === 'dark' ? 'dark' : 'light',
-      fontSize: p.fontSize === 'large' || p.fontSize === 'xlarge' ? p.fontSize : 'normal',
-      reducedMotion: Boolean(p.reducedMotion),
-      defaultInstantFeedback: p.defaultInstantFeedback !== false,
-      defaultQuestionCount: [5, 10, 15, 20].includes(Number(p.defaultQuestionCount))
-        ? Number(p.defaultQuestionCount)
-        : 10,
-      defaultDurationMinutes: [15, 30, 45, 60].includes(Number(p.defaultDurationMinutes))
-        ? Number(p.defaultDurationMinutes)
-        : 30,
-      defaultNoTimer: Boolean(p.defaultNoTimer),
-      showDifficultyBadge: p.showDifficultyBadge !== false,
-      englishAudioSpeed: p.englishAudioSpeed === 'slow' ? 'slow' : 'normal',
-      autoPlayEnglishAudio: Boolean(p.autoPlayEnglishAudio),
-    };
+    const splitRaw = localStorage.getItem(STORAGE_KEYS.GLOBAL_SETTINGS);
+    if (splitRaw) {
+      return sanitizeGlobalSettings(JSON.parse(splitRaw));
+    }
+    const legacyRaw = localStorage.getItem(STORAGE_KEYS.SITE_SETTINGS);
+    if (legacyRaw) {
+      return sanitizeGlobalSettings(JSON.parse(legacyRaw));
+    }
+    return DEFAULT_GLOBAL_SETTINGS;
   } catch {
-    return DEFAULT_SITE_SETTINGS;
+    return DEFAULT_GLOBAL_SETTINGS;
   }
 }
 
-export function saveSiteSettings(settings: SiteSettings): void {
+export function saveGlobalSettings(settings: GlobalSettings): void {
+  const clean = sanitizeGlobalSettings(settings);
   try {
-    localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(settings));
-    applySiteSettingsToDom(settings);
+    localStorage.setItem(STORAGE_KEYS.GLOBAL_SETTINGS, JSON.stringify(clean));
+    const merged: SiteSettings = { ...clean, ...getStageSettings() };
+    localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(merged));
+    applySiteSettingsToDom(merged);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('mraj3aty:settings-updated', { detail: settings }));
+      window.dispatchEvent(new CustomEvent('mraj3aty:settings-updated', { detail: merged }));
     }
   } catch {
     // ignore storage errors
   }
 }
 
-export function applySiteSettingsToDom(settings: SiteSettings): void {
+export function getStageSettings(): StageSettings {
+  try {
+    const splitRaw = localStorage.getItem(STORAGE_KEYS.STAGE_SETTINGS);
+    if (splitRaw) {
+      return sanitizeStageSettings(JSON.parse(splitRaw));
+    }
+    const legacyRaw = localStorage.getItem(STORAGE_KEYS.SITE_SETTINGS);
+    if (legacyRaw) {
+      return sanitizeStageSettings(JSON.parse(legacyRaw));
+    }
+    return DEFAULT_STAGE_SETTINGS;
+  } catch {
+    return DEFAULT_STAGE_SETTINGS;
+  }
+}
+
+export function saveStageSettings(settings: StageSettings): void {
+  const clean = sanitizeStageSettings(settings);
+  try {
+    localStorage.setItem(STORAGE_KEYS.STAGE_SETTINGS, JSON.stringify(clean));
+    const merged: SiteSettings = { ...getGlobalSettings(), ...clean };
+    localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(merged));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mraj3aty:settings-updated', { detail: merged }));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function resetStageSettings(): SiteSettings {
+  saveStageSettings(DEFAULT_STAGE_SETTINGS);
+  return { ...getGlobalSettings(), ...DEFAULT_STAGE_SETTINGS };
+}
+
+export function getSiteSettings(): SiteSettings {
+  return {
+    ...getGlobalSettings(),
+    ...getStageSettings(),
+  };
+}
+
+export function saveSiteSettings(settings: SiteSettings): void {
+  const cleanGlobal = sanitizeGlobalSettings(settings);
+  const cleanStage = sanitizeStageSettings(settings);
+  const merged: SiteSettings = { ...cleanGlobal, ...cleanStage };
+  try {
+    localStorage.setItem(STORAGE_KEYS.GLOBAL_SETTINGS, JSON.stringify(cleanGlobal));
+    localStorage.setItem(STORAGE_KEYS.STAGE_SETTINGS, JSON.stringify(cleanStage));
+    localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(merged));
+    applySiteSettingsToDom(merged);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mraj3aty:settings-updated', { detail: merged }));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getCurriculumSelection(): CurriculumSelectionState | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CURRICULUM_SELECTION);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const p = parsed as Record<string, unknown>;
+    const curriculum = getCurriculumById(typeof p.curriculumId === 'string' ? p.curriculumId : null);
+    if (!curriculum || !curriculum.available) return null;
+
+    if (p.mode === 'school') {
+      const school = getSchoolById(typeof p.schoolId === 'string' ? p.schoolId : null);
+      if (!school || !school.available || school.curriculumId !== curriculum.id) return null;
+      return {
+        mode: 'school',
+        schoolId: school.id,
+        curriculumId: curriculum.id,
+        verifiedAt: typeof p.verifiedAt === 'string' ? p.verifiedAt : undefined,
+      };
+    }
+
+    if (p.mode === 'general') {
+      // العام غير متاح حاليًا؛ إذا تفعّل مستقبلًا سيعمل تلقائيًا بدون تعديل منطق القراءة
+      return null;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCurriculumSelection(selection: CurriculumSelectionState): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CURRICULUM_SELECTION, JSON.stringify(selection));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearCurriculumSelection(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.CURRICULUM_SELECTION);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function applySiteSettingsToDom(settings: Pick<GlobalSettings, 'themeMode' | 'fontSize' | 'reducedMotion'>): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.classList.toggle('dark', settings.themeMode === 'dark');

@@ -1,6 +1,11 @@
 import React from 'react';
+import { SchoolRecord } from '../types';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  selectedSchool?: SchoolRecord | null;
+}
+
+export const Footer: React.FC<FooterProps> = ({ selectedSchool }) => {
   return (
     <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-12 py-7 px-4 text-center space-y-2.5">
       <div className="text-sm font-black text-emerald-800 dark:text-emerald-400">
@@ -13,7 +18,9 @@ export const Footer: React.FC = () => {
         إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن
       </div>
       <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-400">
-        ثانوية الشيخ محمد بن إبراهيم - إدارة تعليم الرياض
+        {selectedSchool
+          ? `${selectedSchool.name} - ${selectedSchool.identitySubtitle}`
+          : 'منصة تعليمية للمرحلة الثانوية · المملكة العربية السعودية'}
       </div>
       <div className="text-base font-black text-slate-900 dark:text-slate-100 pt-1">
         ﴿رَبِّ اجْعَلْ هَٰذَا بَلَدًا آمِنًا﴾
@@ -21,3 +28,4 @@ export const Footer: React.FC = () => {
     </footer>
   );
 };
+

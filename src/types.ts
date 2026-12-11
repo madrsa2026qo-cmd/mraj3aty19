@@ -248,11 +248,55 @@ export interface AssistantMessage {
 export type ThemeMode = 'light' | 'dark';
 export type FontSizeScale = 'normal' | 'large' | 'xlarge';
 export type EnglishAudioSpeed = 'normal' | 'slow';
+export type SettingsTab = 'appearance' | 'curriculum' | 'exam' | 'audio' | 'data';
+export type SettingsScope = 'global' | 'stage';
 
-export interface SiteSettings {
+export type CurriculumMode = 'general' | 'school';
+
+export interface CurriculumOption {
+  id: string;
+  mode: CurriculumMode;
+  title: string;
+  subtitle: string;
+  available: boolean;
+  statusLabel?: string;
+  curriculumId: string | null;
+}
+
+export interface CurriculumRecord {
+  id: string;
+  title: string;
+  shortLabel: string;
+  gradeLabel: string;
+  termLabel: string;
+  datasetKey: string;
+  subjectKeys: SubjectKey[];
+  available: boolean;
+}
+
+export interface SchoolRecord {
+  id: string;
+  name: string;
+  identitySubtitle: string;
+  code: string;
+  curriculumId: string;
+  available: boolean;
+}
+
+export interface CurriculumSelectionState {
+  mode: CurriculumMode;
+  schoolId: string | null;
+  curriculumId: string;
+  verifiedAt?: string;
+}
+
+export interface GlobalSettings {
   themeMode: ThemeMode;
   fontSize: FontSizeScale;
   reducedMotion: boolean;
+}
+
+export interface StageSettings {
   defaultInstantFeedback: boolean;
   defaultQuestionCount: number;
   defaultDurationMinutes: number;
@@ -261,4 +305,7 @@ export interface SiteSettings {
   englishAudioSpeed: EnglishAudioSpeed;
   autoPlayEnglishAudio: boolean;
 }
+
+export interface SiteSettings extends GlobalSettings, StageSettings {}
+
 

@@ -39,12 +39,14 @@ import {
   LESSONS_DATA,
   SUBJECT_META,
 } from './data/curriculum';
+import { getCurriculumById, getSchoolById } from './data/curricula';
 import {
   AchievementItem,
   AchievementMetrics,
   AssistantContextQuestion,
   ChallengeDifficultyChoice,
   ChallengePeriodKey,
+  CurriculumSelectionState,
   DailyState,
   ExamDifficultyChoice,
   NormalizedQuestion,
@@ -52,6 +54,7 @@ import {
   SavedExamSummary,
   SavedQuestionItem,
   ScreenId,
+  SettingsScope,
   ShuffledQuestion,
   SiteSettings,
   SubjectKey,
@@ -67,6 +70,7 @@ import {
   dedupeQuestions,
   DEFAULT_SITE_SETTINGS,
   getAchievementMetrics,
+  getCurriculumSelection,
   getDailyStorageState,
   getMasteredGlossaryTerms,
   getPreferredQuranReciter,
@@ -78,7 +82,9 @@ import {
   getUnlockedAchievements,
   prepareBalancedExamQuestions,
   QuranReciterId,
+  resetStageSettings,
   saveAchievementMetrics,
+  saveCurriculumSelection,
   saveDailyStorageState,
   saveGlossaryTerms,
   saveMasteredGlossaryTerms,
@@ -111,6 +117,23 @@ function hashString(str: string): number {
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>(
     ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen',
+  );
+  const [curriculumSelection, setCurriculumSelection] = useState<CurriculumSelectionState | null>(() =>
+    getCurriculumSelection(),
+  );
+  const selectedSchool = useMemo(
+    () => getSchoolById(curriculumSelection?.schoolId),
+    [curriculumSelection],
+  );
+  const selectedCurriculum = useMemo(
+    () => getCurriculumById(curriculumSelection?.curriculumId),
+    [curriculumSelection],
+  );
+  const [settingsReturnScreen, setSettingsReturnScreen] = useState<ScreenId>(
+    ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen',
+  );
+  const [settingsScope, setSettingsScope] = useState<SettingsScope>(
+    ENABLE_GRADE_PORTAL ? 'global' : 'stage',
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const [backConfirmOpen, setBackConfirmOpen] = useState(false);
@@ -759,8 +782,67 @@ export default function App() {
     setChallengePendingOption(null);
   };
 
+  const resetStageWorkspace = useCallback(() => {
+    const nextSiteSettings = resetStageSettings();
+    setSiteSettings(nextSiteSettings);
+    setCurrentSubject('biology');
+    setCurrentPeriodTab('period1');
+    setSelectedLessonIds(
+      new Set(LESSONS_DATA.filter((l) => l.subject === 'biology' && l.period === 'period1').map((l) => l.id)),
+    );
+    setExamDifficulty('random');
+    setQuestionCount(nextSiteSettings.defaultQuestionCount);
+    setDurationMinutes(nextSiteSettings.defaultDurationMinutes);
+    setNoTimer(nextSiteSettings.defaultNoTimer);
+    setInstantFeedback(nextSiteSettings.defaultInstantFeedback);
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    if (currentScreen !== 'settings-screen') {
+      setSettingsReturnScreen(currentScreen);
+      setSettingsScope(currentScreen.startsWith('portal-') ? 'global' : 'stage');
+    }
+    navigateTo('settings-screen');
+  }, [currentScreen, navigateTo]);
+
+  const handleSelectCurriculumFromPortal = useCallback(
+    (selection: CurriculumSelectionState) => {
+      const changed =
+        curriculumSelection?.schoolId !== selection.schoolId ||
+        curriculumSelection?.curriculumId !== selection.curriculumId;
+      saveCurriculumSelection(selection);
+      setCurriculumSelection(selection);
+      if (changed) {
+        resetStageWorkspace();
+      }
+      navigateTo('portal-terms-screen');
+    },
+    [curriculumSelection, navigateTo, resetStageWorkspace],
+  );
+
+  const handleChangeCurriculumFromSettings = useCallback(
+    (selection: CurriculumSelectionState) => {
+      if (settingsReturnScreen === 'exam-screen' || settingsReturnScreen === 'challenge-exam-screen') {
+        showToast('لا يمكن تغيير المنهج أثناء وجود اختبار نشط. أكمل الاختبار أو أنهِهِ أولاً.');
+        return;
+      }
+      saveCurriculumSelection(selection);
+      setCurriculumSelection(selection);
+      resetStageWorkspace();
+      const nextSchool = getSchoolById(selection.schoolId);
+      showToast(
+        nextSchool
+          ? `تم تفعيل منهج ${nextSchool.name} بنجاح، مع الحفاظ على إنجازاتك ومحفوظاتك.`
+          : 'تم تحديث المنهج الدراسي بنجاح.',
+      );
+    },
+    [resetStageWorkspace, settingsReturnScreen, showToast],
+  );
+
   const handleGoBack = () => {
-    if (currentScreen === 'exam-screen') {
+    if (currentScreen === 'settings-screen') {
+      navigateTo(settingsReturnScreen);
+    } else if (currentScreen === 'exam-screen') {
       setPendingLeaveTarget('setup-screen');
       setBackConfirmOpen(true);
     } else if (currentScreen === 'challenge-exam-screen' || currentScreen === 'challenge-results-screen') {
@@ -796,7 +878,10 @@ export default function App() {
       return;
     }
 
-    if (!currentScreen.startsWith('portal-')) {
+    if (
+      !currentScreen.startsWith('portal-') &&
+      !(currentScreen === 'settings-screen' && settingsScope === 'global')
+    ) {
       setMenuOpen(false);
       setHomeConfirmOpen(true);
       return;
@@ -967,6 +1052,9 @@ export default function App() {
   }, [showToast]);
 
   const activeUnlockBadge = unlockQueue.length > 0 ? unlockQueue[0] : null;
+  const isGlobalPortalView =
+    currentScreen.startsWith('portal-') ||
+    (currentScreen === 'settings-screen' && settingsScope === 'global');
 
   return (
     <MotionConfig reducedMotion={siteSettings.reducedMotion ? 'always' : 'never'}>
@@ -980,6 +1068,7 @@ export default function App() {
           savedQuestionsCount={savedQuestions.length}
           savedExamsCount={savedExams.length}
           glossaryCount={GLOSSARY_TERMS.length}
+          selectedCurriculum={selectedCurriculum}
           onGoToSubjectsHub={handleGoToSubjectsHub}
           onGoHome={handleGoHome}
           onGoBack={handleGoBack}
@@ -987,8 +1076,8 @@ export default function App() {
             currentScreen !== 'subjects-screen' &&
             currentScreen !== (ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen')
           }
-          showHomeButton={ENABLE_GRADE_PORTAL && !currentScreen.startsWith('portal-')}
-          showWorkspaceControls={!currentScreen.startsWith('portal-')}
+          showHomeButton={ENABLE_GRADE_PORTAL && !isGlobalPortalView}
+          showWorkspaceControls={!isGlobalPortalView}
           onOpenAchievements={() => navigateTo('achievements-screen')}
           onOpenSavedQuestions={() => navigateTo('saved-screen')}
           onOpenSavedExams={() => navigateTo('saved-exams-screen')}
@@ -997,7 +1086,7 @@ export default function App() {
             setAssistantContextQuestion(null);
             setAssistantOpen(true);
           }}
-          onOpenSettings={() => navigateTo('settings-screen')}
+          onOpenSettings={handleOpenSettings}
         />
 
         <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1">
@@ -1008,11 +1097,17 @@ export default function App() {
           )}
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-welcome-screen' && (
-          <PortalWelcomeScreen onStart={() => navigateTo('portal-grades-screen')} />
+          <PortalWelcomeScreen
+            selectedSchool={selectedSchool}
+            onStart={() => navigateTo('portal-grades-screen')}
+          />
         )}
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen' && (
           <PortalGradesScreen
+            selectedSchool={selectedSchool}
+            selectedCurriculum={selectedCurriculum}
+            onSelectCurriculum={handleSelectCurriculumFromPortal}
             onSelectFirstSecondary={() => navigateTo('portal-terms-screen')}
             onBackToWelcome={() => navigateTo('portal-welcome-screen')}
           />
@@ -1020,6 +1115,7 @@ export default function App() {
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen' && (
           <PortalTermsScreen
+            selectedSchool={selectedSchool}
             onSelectTermOne={() => navigateTo('subjects-screen')}
             onBackToGrades={() => navigateTo('portal-grades-screen')}
           />
@@ -1031,6 +1127,8 @@ export default function App() {
             dailySolvedToday={dailySolvedToday}
             achievementsUnlockedCount={Object.keys(unlockedAchievements).length}
             achievementsTotalCount={ACHIEVEMENTS_CATALOG.length}
+            selectedSchool={selectedSchool}
+            selectedCurriculum={selectedCurriculum}
             onOpenAssistant={() => {
               setAssistantContextQuestion(null);
               setAssistantOpen(true);
@@ -1135,6 +1233,7 @@ export default function App() {
             examQuestions={examQuestions}
             userAnswers={userAnswers}
             isExamSaved={currentExamResultSaved}
+            selectedSchool={selectedSchool}
             onSaveExam={handleSaveExamResult}
             onNewExam={() => navigateTo('setup-screen')}
             onGoToSubjectsHub={() => navigateTo('subjects-screen')}
@@ -1262,7 +1361,13 @@ export default function App() {
 
         {currentScreen === 'settings-screen' && (
           <SettingsScreen
+            scope={settingsScope}
             settings={siteSettings}
+            selectedSchool={selectedSchool}
+            selectedCurriculum={selectedCurriculum}
+            isExamActive={
+              settingsReturnScreen === 'exam-screen' || settingsReturnScreen === 'challenge-exam-screen'
+            }
             quranReciter={quranReciter}
             achievementSoundEnabled={achievementSoundEnabled}
             statsSummary={{
@@ -1275,6 +1380,7 @@ export default function App() {
               assistantMessagesCount: getSavedAssistantMessages().length,
             }}
             onUpdateSettings={handleUpdateSettings}
+            onChangeCurriculum={handleChangeCurriculumFromSettings}
             onChangeQuranReciter={handleChangeQuranReciter}
             onToggleAchievementSound={handleToggleAchievementSound}
             onExportBackup={handleExportBackup}
@@ -1286,7 +1392,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer />
+      <Footer selectedSchool={selectedSchool} />
       <QuranPlayer />
 
       <SiteAssistantModal
@@ -1348,6 +1454,7 @@ export default function App() {
         onCancel={() => setHomeConfirmOpen(false)}
         onConfirm={() => {
           setHomeConfirmOpen(false);
+          resetStageWorkspace();
           navigateTo('portal-welcome-screen');
         }}
       />

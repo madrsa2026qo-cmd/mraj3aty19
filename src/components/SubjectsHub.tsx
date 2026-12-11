@@ -1,5 +1,5 @@
 import React from 'react';
-import { SubjectKey } from '../types';
+import { CurriculumRecord, SchoolRecord, SubjectKey } from '../types';
 import { EnglishBadgeIcon } from './EnglishBadgeIcon';
 
 interface SubjectsHubProps {
@@ -7,6 +7,8 @@ interface SubjectsHubProps {
   dailySolvedToday: boolean;
   achievementsUnlockedCount: number;
   achievementsTotalCount: number;
+  selectedSchool?: SchoolRecord | null;
+  selectedCurriculum?: CurriculumRecord | null;
   onOpenAssistant: () => void;
   onOpenDailyModal: () => void;
   onOpenChallengeHub: () => void;
@@ -19,19 +21,26 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
   dailySolvedToday,
   achievementsUnlockedCount,
   achievementsTotalCount,
+  selectedSchool,
+  selectedCurriculum,
   onOpenAssistant,
   onOpenDailyModal,
   onOpenChallengeHub,
   onOpenAchievements,
   onOpenSubject,
 }) => {
+  const shortStage = selectedCurriculum?.shortLabel || 'أولى ثانوي 1-1';
+  const schoolLine = selectedSchool
+    ? `${selectedSchool.name} - ${selectedSchool.identitySubtitle}`
+    : 'منهج المرحلة الثانوية المعتمد';
+
   return (
     <section className="space-y-6">
       {/* الترويسة التعريفية */}
       <div className="bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold mb-3">
           <span>🏫</span>
-          <span>ثانوية الشيخ محمد بن إبراهيم - إدارة تعليم الرياض</span>
+          <span>{schoolLine}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black mb-2 flex flex-wrap items-center gap-2.5">
           <span>مراجعاتي</span>
@@ -40,7 +49,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
             Mraj3aty
           </span>
           <span className="px-3 py-1 rounded-xl bg-white text-emerald-900 text-xs sm:text-sm font-black shadow-xs">
-            أولى ثانوي 1-1
+            {shortStage}
           </span>
         </h1>
         <p className="text-emerald-100 text-sm sm:text-base max-w-3xl leading-relaxed font-semibold">
