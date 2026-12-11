@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   ChallengeExamScreen,
   ChallengeResultsScreen,
@@ -1469,6 +1470,7 @@ export default function App() {
         }}
       />
       </div>
+      <Analytics />
     </MotionConfig>
   );
 }
