@@ -26,7 +26,15 @@ import {
 
 const ALL_QUESTIONS: NormalizedQuestion[] = LESSONS_DATA.flatMap((l) => l.questions);
 
-const SUBJECT_ORDER: SubjectKey[] = ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'];
+const SUBJECT_ORDER: SubjectKey[] = [
+  'biology',
+  'kifayat',
+  'chemistry',
+  'english',
+  'critical_thinking',
+  'quran',
+  'digital_tech',
+];
 
 const SUBJECT_EMOJI: Record<SubjectKey, string> = {
   biology: '🧬',
@@ -35,6 +43,7 @@ const SUBJECT_EMOJI: Record<SubjectKey, string> = {
   english: '🔤',
   critical_thinking: '🧠',
   quran: '🕌',
+  digital_tech: '💻',
 };
 
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'];
@@ -453,6 +462,7 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
 
     case 'review_period': {
       const subj = current.subject || 'biology';
+      const meta = SUBJECT_META[subj];
       const periodOpts: AssistantActionOption[] =
         subj === 'critical_thinking'
           ? [
@@ -476,7 +486,7 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
           : [
               {
                 id: 'rev_p_p1',
-                label: `📘 الفترة الأولى (${SUBJECT_META[subj].p1Range})`,
+                label: `📘 الفترة الأولى (${meta.p1Range})`,
                 userText: 'الفترة الأولى',
                 actionType: 'select_period',
                 payload: 'period1',
@@ -484,27 +494,33 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
               },
               {
                 id: 'rev_p_p2',
-                label: `📗 الفترة الثانية (${SUBJECT_META[subj].p2Range})`,
+                label: `📗 الفترة الثانية (${meta.p2Range})`,
                 userText: 'الفترة الثانية',
                 actionType: 'select_period',
                 payload: 'period2',
                 variant: 'primary',
               },
-              {
-                id: 'rev_p_final',
-                label: '🏆 محتوى التحديد النهائي',
-                userText: 'محتوى التحديد النهائي',
-                actionType: 'select_period',
-                payload: 'final',
-                variant: 'primary',
-              },
+              ...(meta.hasFinalPeriod && meta.finalAvailable
+                ? [
+                    {
+                      id: 'rev_p_final',
+                      label: '🏆 محتوى التحديد النهائي',
+                      userText: 'محتوى التحديد النهائي',
+                      actionType: 'select_period' as const,
+                      payload: 'final',
+                      variant: 'primary' as const,
+                    },
+                  ]
+                : []),
             ];
       return [...periodOpts, ...navTail];
     }
 
     case 'review_lesson': {
       const subj = current.subject || 'biology';
-      const lessons = getLessonsForSubjectAndPeriod(subj, current.periodKey);
+      const lessons = getLessonsForSubjectAndPeriod(subj, current.periodKey).filter(
+        (l) => l.questions.length > 0,
+      );
       return [
         ...lessons.map((l) => ({
           id: `rev_l_${l.id}`,
@@ -666,7 +682,7 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
 
     case 'hard_q_lesson': {
       const subj = current.subject || 'biology';
-      const lessons = LESSONS_DATA.filter((l) => l.subject === subj);
+      const lessons = LESSONS_DATA.filter((l) => l.subject === subj && l.questions.length > 0);
       const periodTag = (p: LessonData['period']) =>
         p === 'period1' ? '[ف1] ' : p === 'period2' ? '[ف2] ' : p === 'final' ? '[نهائي] ' : '';
       return [
@@ -1076,7 +1092,7 @@ export function processAssistantAction(
 
     if (current.step === 'hard_q_menu') {
       const subj = payload as SubjectKey;
-      const lessons = LESSONS_DATA.filter((l) => l.subject === subj);
+      const lessons = LESSONS_DATA.filter((l) => l.subject === subj && l.questions.length > 0);
       if (lessons.length === 0) {
         return {
           nextState: state,
@@ -1155,12 +1171,12 @@ export function processAssistantAction(
   if (option.actionType === 'select_period') {
     const subj = current.subject || 'biology';
     const periodKey = option.payload || 'period1';
-    const lessons = getLessonsForSubjectAndPeriod(subj, periodKey);
+    const lessons = getLessonsForSubjectAndPeriod(subj, periodKey).filter((l) => l.questions.length > 0);
     if (lessons.length === 0) {
       return {
         nextState: state,
         userBubbleText: option.userText,
-        botReplyText: 'لا توجد دروس متاحة حالياً في هذا القسم. يمكنك اختيار قسم آخر أو العودة.',
+        botReplyText: `لا توجد دروس أو أسئلة معتمدة متاحة حالياً في هذا القسم لمادة **${SUBJECT_META[subj].name}**؛ فور إضافة أوراق العمل المعتمدة ستظهر هنا مباشرة.`,
       };
     }
     return {

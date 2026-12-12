@@ -104,6 +104,12 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                   sub: 'تقويم مستمر · شامل للمنهج كاملاً (بدون فترات)',
                   badgeCls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
                 },
+                {
+                  key: 'digital_tech',
+                  title: '💻 التقنية الرقمية 1',
+                  sub: 'تقويم مستمر · الأولى (2–5) والثانية (6–12) دون نهائي',
+                  badgeCls: 'bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300',
+                },
               ] as const
             ).map((item) => {
               const active = challengeSubject === item.key;
@@ -255,7 +261,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                     challengePeriod === 'full' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  جميع الدروس المعتمدة
+                  {meta.hasFinalPeriod ? 'جميع الدروس المعتمدة' : meta.comprehensiveRange || 'جميع الدروس المعتمدة'}
                 </div>
               </button>
             </div>
@@ -346,7 +352,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
             {availableCount === 0 ? (
               <span className="text-amber-700 dark:text-amber-300">
-                {meta.continuousAssessment && !LESSONS_DATA.some((l) => l.subject === challengeSubject && l.questions.length > 0)
+                {!LESSONS_DATA.some((l) => l.subject === challengeSubject && l.questions.length > 0)
                   ? `لم تُضف أسئلة معتمدة لمادة ${meta.name} بعد؛ سيتاح التحدي تلقائياً فور اعتماد المحتوى.`
                   : 'لا توجد أسئلة مطابقة لمستوى الصعوبة المختار في هذا النطاق حالياً.'}
               </span>

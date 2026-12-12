@@ -225,6 +225,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
       english: 0,
       critical_thinking: 0,
       quran: 0,
+      digital_tech: 0,
     };
     GLOSSARY_TERMS.forEach((t) => {
       counts[t.subject] = (counts[t.subject] || 0) + 1;
@@ -378,6 +379,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
     { key: 'english', label: 'الإنجليزية' },
     { key: 'critical_thinking', label: 'التفكير الناقد', emoji: '🧠' },
     { key: 'quran', label: 'القرآن وتفسيره', emoji: '🕌' },
+    { key: 'digital_tech', label: 'التقنية الرقمية 1', emoji: '💻' },
   ];
 
   const subjectAccentText: Record<SubjectKey, string> = {
@@ -387,6 +389,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
     english: 'text-rose-700 dark:text-rose-400',
     critical_thinking: 'text-teal-700 dark:text-teal-400',
     quran: 'text-amber-700 dark:text-amber-400',
+    digital_tech: 'text-cyan-700 dark:text-cyan-400',
   };
 
   return (
@@ -609,12 +612,18 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
           <div className="text-4xl">🔍</div>
           <div className="font-black text-slate-800 dark:text-slate-100">
-            {onlyFavorites ? 'قائمة المصطلحات المحفوظة فارغة حالياً' : 'لا توجد مصطلحات مطابقة لبحثك'}
+            {onlyFavorites
+              ? 'قائمة المصطلحات المحفوظة فارغة حالياً'
+              : subjectFilter !== 'all' && subjectCounts[subjectFilter] === 0 && !searchQuery
+                ? `لم تُضف مصطلحات معتمدة لمادة ${SUBJECT_META[subjectFilter].name} بعد`
+                : 'لا توجد مصطلحات مطابقة لبحثك'}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {onlyFavorites
               ? 'اضغط على نجمة الحفظ (☆) بجانب أي مصطلح لإضافته إلى قائمة مراجعتك السريعة.'
-              : 'جرّب تعديل كلمات البحث أو إعادة ضبط التصفية لعرض جميع المصطلحات.'}
+              : subjectFilter !== 'all' && subjectCounts[subjectFilter] === 0 && !searchQuery
+                ? 'ستُضاف مصطلحات المادة ومفاهيمها تلقائياً عند اعتماد ملفات المنهج الرسمية.'
+                : 'جرّب تعديل كلمات البحث أو إعادة ضبط التصفية لعرض جميع المصطلحات.'}
           </p>
           <button
             type="button"
@@ -905,7 +914,7 @@ function getAchievementProgressInfo(
       return { current: Math.min(1, metrics.hardExamsPassedCount), target: 1, unit: 'اختبار صعب' };
     case 'gen_polymath': {
       const populatedSubjects = (
-        ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'] as SubjectKey[]
+        ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'] as SubjectKey[]
       ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
       const done = populatedSubjects.filter((s) => (metrics.examsCompleted[s] || 0) > 0).length;
       return { current: done, target: populatedSubjects.length, unit: 'مواد' };
@@ -950,6 +959,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
     { key: 'english', name: 'اللغة الإنجليزية' },
     { key: 'critical_thinking', name: '🧠 التفكير الناقد' },
     { key: 'quran', name: '🕌 القرآن الكريم وتفسيره' },
+    { key: 'digital_tech', name: '💻 التقنية الرقمية 1' },
     { key: 'general', name: '🌟 الإنجازات العامة' },
   ];
 
@@ -1050,6 +1060,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
               <option value="english">اللغة الإنجليزية (Mega Goal 1)</option>
               <option value="critical_thinking">التفكير الناقد</option>
               <option value="quran">القرآن الكريم وتفسيره</option>
+              <option value="digital_tech">التقنية الرقمية 1</option>
               <option value="general">إنجازات المنصة العامة</option>
             </select>
           </div>

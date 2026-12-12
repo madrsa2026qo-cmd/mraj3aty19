@@ -67,6 +67,7 @@ import {
   getAchievementSoundEnabled,
   setAchievementSoundEnabled as persistAchievementSoundEnabled,
 } from './utils/sound';
+import { resolveLessonRange } from './utils/lessonRange';
 import {
   applySiteSettingsToDom,
   buildSiteBackupPayload,
@@ -194,6 +195,8 @@ export default function App() {
   const [selectedLessonIds, setSelectedLessonIds] = useState<Set<string>>(
     () => new Set(LESSONS_DATA.filter((l) => l.subject === 'biology' && l.period === 'period1').map((l) => l.id)),
   );
+  const [customRangeStartId, setCustomRangeStartId] = useState<string | null>(null);
+  const [customRangeEndId, setCustomRangeEndId] = useState<string | null>(null);
   const [examDifficulty, setExamDifficulty] = useState<ExamDifficultyChoice>('random');
   const [questionCount, setQuestionCount] = useState<number>(() => getSiteSettings().defaultQuestionCount);
   const [durationMinutes, setDurationMinutes] = useState<number>(() => getSiteSettings().defaultDurationMinutes);
@@ -347,6 +350,8 @@ export default function App() {
       ? LESSONS_DATA.filter((l) => l.subject === subject)
       : LESSONS_DATA.filter((l) => l.subject === subject && l.period === 'period1');
     setSelectedLessonIds(new Set(initialLessons.map((l) => l.id)));
+    setCustomRangeStartId(null);
+    setCustomRangeEndId(null);
     setExamDifficulty('random');
     const totalInitial = initialLessons.reduce((acc, l) => acc + l.questions.length, 0);
     setQuestionCount(Math.min(siteSettings.defaultQuestionCount, totalInitial));
@@ -359,6 +364,13 @@ export default function App() {
   const handleSelectPeriodTab = (period: PeriodKey) => {
     setCurrentPeriodTab(period);
     const subjLessons = LESSONS_DATA.filter((l) => l.subject === currentSubject);
+    if (period === 'custom' && SUBJECT_META[currentSubject]?.customRangeMode === 'lesson_range') {
+      const range = resolveLessonRange(subjLessons, null, null);
+      setCustomRangeStartId(range.startLesson?.id ?? null);
+      setCustomRangeEndId(range.endLesson?.id ?? null);
+      setSelectedLessonIds(new Set(range.inRange.map((l) => l.id)));
+      return;
+    }
     const matchingLessons =
       period === 'final' || period === 'comprehensive'
         ? subjLessons
@@ -368,6 +380,13 @@ export default function App() {
             : subjLessons
           : subjLessons.filter((l) => l.period === period);
     setSelectedLessonIds(new Set(matchingLessons.map((l) => l.id)));
+  };
+
+  const handleChangeCustomRange = (startId: string, endId: string) => {
+    setCustomRangeStartId(startId);
+    setCustomRangeEndId(endId);
+    const range = resolveLessonRange(visibleLessons, startId, endId);
+    setSelectedLessonIds(range.valid ? new Set(range.inRange.map((l) => l.id)) : new Set());
   };
 
   const handleToggleLesson = (lessonId: string) => {
@@ -391,6 +410,16 @@ export default function App() {
   };
 
   const handleStartExam = () => {
+    if (
+      currentPeriodTab === 'custom' &&
+      SUBJECT_META[currentSubject]?.customRangeMode === 'lesson_range'
+    ) {
+      const range = resolveLessonRange(visibleLessons, customRangeStartId, customRangeEndId);
+      if (!range.valid || range.inRange.length === 0) {
+        showToast(range.error || 'يرجى تحديد نطاق دروس صحيح قبل بدء الاختبار.');
+        return;
+      }
+    }
     if (selectedLessonIds.size === 0 || selectedPool.length === 0) {
       showToast('يرجى تحديد درس واحد على الأقل قبل بدء الاختبار.');
       return;
@@ -465,13 +494,17 @@ export default function App() {
       if (passedSubjectExam) toUnlock.push('quran_first_step');
       if (pct >= 80 && total >= 8) toUnlock.push('quran_high_score');
       if (pct === 100 && total >= 10) toUnlock.push('quran_master');
+    } else if (currentSubject === 'digital_tech') {
+      if (passedSubjectExam) toUnlock.push('dt_first_step');
+      if (pct >= 80 && total >= 8) toUnlock.push('dt_high_score');
+      if (pct === 100 && total >= 10) toUnlock.push('dt_master');
     }
 
     if (passedHardExam) toUnlock.push('gen_hard_conqueror');
     if (nextMetrics.totalCorrectAnswers >= 50) toUnlock.push('gen_answers_50');
     if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
     const populatedSubjects = (
-      ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'] as SubjectKey[]
+      ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'] as SubjectKey[]
     ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
     if (
       populatedSubjects.length > 0 &&
@@ -728,6 +761,7 @@ export default function App() {
         english: 'eng_challenge_legend',
         critical_thinking: 'ct_challenge_legend',
         quran: 'quran_challenge_legend',
+        digital_tech: 'dt_challenge_legend',
       };
       const legendId = challengeLegendMap[challengeSubject];
       if (legendId) toUnlock.push(legendId);
@@ -802,6 +836,8 @@ export default function App() {
     setSelectedLessonIds(
       new Set(LESSONS_DATA.filter((l) => l.subject === 'biology' && l.period === 'period1').map((l) => l.id)),
     );
+    setCustomRangeStartId(null);
+    setCustomRangeEndId(null);
     setExamDifficulty('random');
     setQuestionCount(nextSiteSettings.defaultQuestionCount);
     setDurationMinutes(nextSiteSettings.defaultDurationMinutes);
@@ -1010,6 +1046,24 @@ export default function App() {
       if (payload.achievementMetrics && typeof payload.achievementMetrics === 'object') {
         const reconciledMetrics: AchievementMetrics = {
           ...payload.achievementMetrics,
+          examsCompleted: {
+            biology: Number(payload.achievementMetrics.examsCompleted?.biology) || 0,
+            kifayat: Number(payload.achievementMetrics.examsCompleted?.kifayat) || 0,
+            chemistry: Number(payload.achievementMetrics.examsCompleted?.chemistry) || 0,
+            english: Number(payload.achievementMetrics.examsCompleted?.english) || 0,
+            critical_thinking: Number(payload.achievementMetrics.examsCompleted?.critical_thinking) || 0,
+            quran: Number(payload.achievementMetrics.examsCompleted?.quran) || 0,
+            digital_tech: Number(payload.achievementMetrics.examsCompleted?.digital_tech) || 0,
+          },
+          challengesCompleted: {
+            biology: Number(payload.achievementMetrics.challengesCompleted?.biology) || 0,
+            kifayat: Number(payload.achievementMetrics.challengesCompleted?.kifayat) || 0,
+            chemistry: Number(payload.achievementMetrics.challengesCompleted?.chemistry) || 0,
+            english: Number(payload.achievementMetrics.challengesCompleted?.english) || 0,
+            critical_thinking: Number(payload.achievementMetrics.challengesCompleted?.critical_thinking) || 0,
+            quran: Number(payload.achievementMetrics.challengesCompleted?.quran) || 0,
+            digital_tech: Number(payload.achievementMetrics.challengesCompleted?.digital_tech) || 0,
+          },
           glossaryMasteredCount: Math.max(
             Number(payload.achievementMetrics.glossaryMasteredCount) || 0,
             Array.isArray(payload.glossaryMastered) ? payload.glossaryMastered.length : 0,
@@ -1040,8 +1094,24 @@ export default function App() {
 
   const handleResetAllData = useCallback(() => {
     const emptyMetrics: AchievementMetrics = {
-      examsCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
-      challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
+      examsCompleted: {
+        biology: 0,
+        kifayat: 0,
+        chemistry: 0,
+        english: 0,
+        critical_thinking: 0,
+        quran: 0,
+        digital_tech: 0,
+      },
+      challengesCompleted: {
+        biology: 0,
+        kifayat: 0,
+        chemistry: 0,
+        english: 0,
+        critical_thinking: 0,
+        quran: 0,
+        digital_tech: 0,
+      },
       totalCorrectAnswers: 0,
       totalQuestionsAnswered: 0,
       hardExamsPassedCount: 0,
@@ -1201,9 +1271,12 @@ export default function App() {
             noTimer={noTimer}
             instantFeedback={instantFeedback}
             showDifficultyNotice={showDifficultyNotice}
+            customRangeStartId={customRangeStartId}
+            customRangeEndId={customRangeEndId}
             onSelectPeriodTab={handleSelectPeriodTab}
             onToggleLesson={handleToggleLesson}
             onSelectAllVisible={handleSelectAllVisible}
+            onChangeCustomRange={handleChangeCustomRange}
             onSelectDifficulty={setExamDifficulty}
             onChangeQuestionCount={setQuestionCount}
             onChangeDuration={setDurationMinutes}

@@ -320,9 +320,10 @@ export function getSubjectStats(): Record<SubjectKey, number> {
       english: Number(parsed?.english) || 0,
       critical_thinking: Number(parsed?.critical_thinking) || 0,
       quran: Number(parsed?.quran) || 0,
+      digital_tech: Number(parsed?.digital_tech) || 0,
     };
   } catch {
-    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 };
+    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0, digital_tech: 0 };
   }
 }
 
@@ -347,6 +348,7 @@ export function getAchievementMetrics(): AchievementMetrics {
             legacyStats.critical_thinking,
           ),
           quran: Math.max(Number(parsed.examsCompleted?.quran) || 0, legacyStats.quran),
+          digital_tech: Math.max(Number(parsed.examsCompleted?.digital_tech) || 0, legacyStats.digital_tech),
         },
         challengesCompleted: {
           biology: Number(parsed.challengesCompleted?.biology) || 0,
@@ -355,6 +357,7 @@ export function getAchievementMetrics(): AchievementMetrics {
           english: Number(parsed.challengesCompleted?.english) || 0,
           critical_thinking: Number(parsed.challengesCompleted?.critical_thinking) || 0,
           quran: Number(parsed.challengesCompleted?.quran) || 0,
+          digital_tech: Number(parsed.challengesCompleted?.digital_tech) || 0,
         },
         totalCorrectAnswers: Number(parsed.totalCorrectAnswers) || 0,
         totalQuestionsAnswered: Number(parsed.totalQuestionsAnswered) || 0,
@@ -367,7 +370,15 @@ export function getAchievementMetrics(): AchievementMetrics {
   }
   return {
     examsCompleted: legacyStats,
-    challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
+    challengesCompleted: {
+      biology: 0,
+      kifayat: 0,
+      chemistry: 0,
+      english: 0,
+      critical_thinking: 0,
+      quran: 0,
+      digital_tech: 0,
+    },
     totalCorrectAnswers: 0,
     totalQuestionsAnswered: 0,
     hardExamsPassedCount: 0,

@@ -4,6 +4,7 @@ import { CHEMISTRY_LESSONS } from './chemistry';
 import { ENGLISH_LESSONS } from './english';
 import { CRITICAL_THINKING_LESSONS } from './critical_thinking';
 import { QURAN_LESSONS } from './quran';
+import { DIGITAL_TECH_LESSONS } from './digital_tech';
 import {
   AchievementItem,
   GlossaryTerm,
@@ -67,6 +68,7 @@ function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
         period: lesson.period,
         lessonId: lesson.id,
         lessonTitle: lesson.title,
+        lessonNumber: lesson.lessonNumber,
       };
     });
 
@@ -74,6 +76,7 @@ function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
       id: lesson.id,
       subject: lesson.subject,
       period: lesson.period,
+      lessonNumber: lesson.lessonNumber,
       title: lesson.title,
       questions: normalizedQuestions,
     };
@@ -87,6 +90,7 @@ export const LESSONS_DATA: LessonData[] = buildBalancedLessonsData([
   ...ENGLISH_LESSONS,
   ...CRITICAL_THINKING_LESSONS,
   ...QURAN_LESSONS,
+  ...DIGITAL_TECH_LESSONS,
 ]);
 
 export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
@@ -174,6 +178,24 @@ export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
     comprehensiveRange: 'المنهج كاملاً',
     comprehensiveSub: 'مادة تقويم مستمر بدون فترات — يشمل كامل المنهج المعتمد تلقائياً',
     accent: 'amber',
+  },
+  digital_tech: {
+    name: 'التقنية الرقمية 1',
+    badge: 'مادة التقنية الرقمية 1 · تقويم مستمر (فترتان فقط بدون اختبار نهائي)',
+    hasFinalPeriod: false,
+    twoModeOnly: false,
+    continuousAssessment: false,
+    customRangeMode: 'lesson_range',
+    p1Range: 'د 2 - 5',
+    p1Sub: 'الدروس من 2 إلى 5',
+    p2Range: 'د 6 - 12',
+    p2Sub: 'الدروس من 6 إلى 12',
+    finalAvailable: false,
+    finalBadge: '',
+    finalSub: '',
+    comprehensiveRange: 'الدروس 2 - 12',
+    comprehensiveSub: 'تقويم مستمر من فترتين (2–5 و 6–12) دون اختبار نهائي',
+    accent: 'cyan',
   },
 };
 
@@ -312,6 +334,12 @@ export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
   { id: 'quran_high_score', subject: 'quran', tier: 'silver', icon: '📖', title: 'متدبر الآيات', desc: 'حقق 80% أو أكثر في اختبار القرآن الكريم وتفسيره مكون من 8 أسئلة على الأقل.', points: 50 },
   { id: 'quran_master', subject: 'quran', tier: 'gold', icon: '🌟', title: 'حافظ التفسير والتجويد', desc: 'حقق العلامة الكاملة 100% في اختبار القرآن الكريم وتفسيره مكون من 10 أسئلة على الأقل.', points: 100 },
   { id: 'quran_challenge_legend', subject: 'quran', tier: 'legendary', icon: '🏆', title: 'أسطورة تحدي القرآن وتفسيره', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة القرآن الكريم وتفسيره (10 أسئلة على الأقل).', points: 200 },
+
+  // التقنية الرقمية 1
+  { id: 'dt_first_step', subject: 'digital_tech', tier: 'bronze', icon: '💻', title: 'مبتدئ التقنية الرقمية', desc: 'أكمل اختباراً في التقنية الرقمية 1 (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
+  { id: 'dt_high_score', subject: 'digital_tech', tier: 'silver', icon: '🖥️', title: 'متقن المهارات الرقمية', desc: 'حقق 80% أو أكثر في اختبار التقنية الرقمية 1 مكون من 8 أسئلة على الأقل.', points: 50 },
+  { id: 'dt_master', subject: 'digital_tech', tier: 'gold', icon: '⚙️', title: 'خبير التقنية الرقمية 1', desc: 'حقق العلامة الكاملة 100% في اختبار التقنية الرقمية 1 مكون من 10 أسئلة على الأقل.', points: 100 },
+  { id: 'dt_challenge_legend', subject: 'digital_tech', tier: 'legendary', icon: '🚀', title: 'أسطورة تحدي التقنية الرقمية', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة التقنية الرقمية 1 (10 أسئلة على الأقل).', points: 200 },
 
   // الإنجازات العامة والمهارات التراكمية
   { id: 'gen_daily_1', subject: 'general', tier: 'bronze', icon: '☀️', title: 'انطلاقة اليوم', desc: 'أجب إجابة صحيحة على سؤال اليوم.', points: 25 },

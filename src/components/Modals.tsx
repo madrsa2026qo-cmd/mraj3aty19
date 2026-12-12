@@ -967,6 +967,7 @@ export const AchievementUnlockModal: React.FC<AchievementUnlockModalProps> = ({
     english: 'مادة اللغة الإنجليزية (Mega Goal 1)',
     critical_thinking: 'مادة التفكير الناقد',
     quran: 'مادة القرآن الكريم وتفسيره',
+    digital_tech: 'مادة التقنية الرقمية 1',
     general: 'إنجازات المنصة العامة',
   };
 

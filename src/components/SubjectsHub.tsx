@@ -172,7 +172,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </p>
         </div>
         <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
-          6 مواد دراسية متاحة
+          7 مواد دراسية متاحة
         </span>
       </div>
 
@@ -336,6 +336,33 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-amber-700 dark:text-amber-400">
             <span>دخول قسم القرآن الكريم وتفسيره</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('digital_tech')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-cyan-500/40 dark:border-cyan-500/30 hover:border-cyan-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-2xl">
+                💻
+              </span>
+              <span className="px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 text-xs font-extrabold">
+                تقويم مستمر · فترتان (2–5، 6–12)
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">التقنية الرقمية 1</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              مادة بنظام التقويم المستمر تتكون من فترتين فقط دون اختبار نهائي، مع وضع «تحديد حر» لاختيار نطاق الدروس من البداية إلى النهاية بناءً على ملفات المنهج المعتمدة.
+            </p>
+            <div className="text-xs font-bold text-cyan-700 dark:text-cyan-400 pt-0.5">
+              الفترة الأولى (د 2–5) · الفترة الثانية (د 6–12) · تحديد حر (بدون اختبار نهائي)
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-cyan-700 dark:text-cyan-400">
+            <span>دخول قسم التقنية الرقمية 1</span>
             <span>←</span>
           </div>
         </div>

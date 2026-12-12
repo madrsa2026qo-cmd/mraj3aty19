@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUBJECT_META } from '../data/curriculum';
 import { ExamDifficultyChoice, LessonData, PeriodKey, SubjectKey } from '../types';
+import { getLessonOrderNumber, resolveLessonRange } from '../utils/lessonRange';
 import { dedupeQuestions } from '../utils/storage';
 
 interface SubjectSetupProps {
@@ -18,9 +19,12 @@ interface SubjectSetupProps {
   noTimer: boolean;
   instantFeedback: boolean;
   showDifficultyNotice: boolean;
+  customRangeStartId?: string | null;
+  customRangeEndId?: string | null;
   onSelectPeriodTab: (period: PeriodKey) => void;
   onToggleLesson: (lessonId: string) => void;
   onSelectAllVisible: (selectAll: boolean) => void;
+  onChangeCustomRange?: (startLessonId: string, endLessonId: string) => void;
   onSelectDifficulty: (diff: ExamDifficultyChoice) => void;
   onChangeQuestionCount: (val: number) => void;
   onChangeDuration: (val: number) => void;
@@ -44,9 +48,12 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
   noTimer,
   instantFeedback,
   showDifficultyNotice,
+  customRangeStartId,
+  customRangeEndId,
   onSelectPeriodTab,
   onToggleLesson,
   onSelectAllVisible,
+  onChangeCustomRange,
   onSelectDifficulty,
   onChangeQuestionCount,
   onChangeDuration,
@@ -55,6 +62,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
   onStartExam,
 }) => {
   const meta = SUBJECT_META[currentSubject];
+  const isLessonRangeCustom = meta.customRangeMode === 'lesson_range';
+  const lessonRangeInfo = isLessonRangeCustom
+    ? resolveLessonRange(visibleLessons, customRangeStartId, customRangeEndId)
+    : null;
   const minVal = maxAvailable === 0 ? 0 : Math.min(5, maxAvailable);
   const stepVal = maxAvailable >= 10 ? 5 : 1;
 
@@ -103,11 +114,13 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
     periodSubText = meta.finalSub;
     periodRangeLabel = meta.finalBadge || 'نهائي شامل';
   } else if (currentPeriodTab === 'custom') {
-    periodDescription = meta.twoModeOnly
-      ? 'التحديد الحر: اختر الدروس والموضوعات التي تريد الاختبار منها يدوياً:'
-      : meta.hasFinalPeriod
-        ? 'تحديد حر: اختر أي دروس أو وحدات من الفترات الثلاث:'
-        : 'تحديد حر: اختر أي دروس أو صفحات من الفترتين:';
+    periodDescription = isLessonRangeCustom
+      ? 'تحديد حر: اختر درس البداية ودرس النهاية من الدروس المتاحة لبناء اختبارك:'
+      : meta.twoModeOnly
+        ? 'التحديد الحر: اختر الدروس والموضوعات التي تريد الاختبار منها يدوياً:'
+        : meta.hasFinalPeriod
+          ? 'تحديد حر: اختر أي دروس أو وحدات من الفترات الثلاث:'
+          : 'تحديد حر: اختر أي دروس أو صفحات من الفترتين:';
   }
 
   return (
@@ -296,7 +309,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>🎯 تحديد خاص / حر</span>
+                <span>{isLessonRangeCustom ? '🎯 تحديد حر' : '🎯 تحديد خاص / حر'}</span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'custom'
@@ -304,7 +317,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                       : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
                   }`}
                 >
-                  شامل
+                  {isLessonRangeCustom ? 'نطاق مخصص' : 'شامل'}
                 </span>
               </div>
               <div
@@ -312,7 +325,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                   currentPeriodTab === 'custom' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                اختر دروساً محددة من المنهج
+                {isLessonRangeCustom ? 'حدد درس البداية ودرس النهاية يدوياً' : 'اختر دروساً محددة من المنهج'}
               </div>
             </button>
 
@@ -350,7 +363,128 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           </div>
         )}
 
-        {isContinuous ? null : currentPeriodTab === 'custom' ? (
+        {isContinuous ? null : currentPeriodTab === 'custom' && isLessonRangeCustom && lessonRangeInfo ? (
+          <div className="space-y-4 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{periodDescription}</div>
+              <span className="px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 text-[11px] font-extrabold border border-cyan-200/80 dark:border-cyan-800">
+                تقويم مستمر · فترتان (2–5 و 6–12)
+              </span>
+            </div>
+
+            {lessonRangeInfo.available.length === 0 ? (
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-4 sm:p-5 space-y-1.5">
+                <div className="text-sm font-black text-slate-900 dark:text-slate-100">
+                  التحديد الحر جاهز لاستقبال دروس المنهج (الدروس 2–12)
+                </div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
+                  لا توجد دروس متاحة حالياً في بنك «{meta.name}»؛ فور اعتماد أوراق العمل ستظهر الدروس المتاحة تلقائياً في قائمتي «درس البداية» و«درس النهاية».
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="custom-range-start-select"
+                      className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      درس البداية
+                    </label>
+                    <select
+                      id="custom-range-start-select"
+                      value={lessonRangeInfo.startLesson?.id || ''}
+                      onChange={(e) => {
+                        const newStartId = e.target.value;
+                        const newStartLesson = lessonRangeInfo.available.find((l) => l.id === newStartId);
+                        const currEndLesson = lessonRangeInfo.endLesson;
+                        const correctedEndId =
+                          newStartLesson &&
+                          currEndLesson &&
+                          getLessonOrderNumber(currEndLesson) < getLessonOrderNumber(newStartLesson)
+                            ? newStartId
+                            : currEndLesson?.id || newStartId;
+                        onChangeCustomRange?.(newStartId, correctedEndId);
+                      }}
+                      className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900"
+                    >
+                      {lessonRangeInfo.available.map((lesson) => (
+                        <option key={lesson.id} value={lesson.id}>
+                          {lesson.title} ({lesson.questions.length} سؤال) — {lesson.period === 'period1' ? 'الفترة 1' : 'الفترة 2'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="custom-range-end-select"
+                      className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5"
+                    >
+                      درس النهاية
+                    </label>
+                    <select
+                      id="custom-range-end-select"
+                      value={lessonRangeInfo.endLesson?.id || ''}
+                      onChange={(e) => {
+                        const newEndId = e.target.value;
+                        const startId = lessonRangeInfo.startLesson?.id || lessonRangeInfo.available[0].id;
+                        onChangeCustomRange?.(startId, newEndId);
+                      }}
+                      className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900"
+                    >
+                      {lessonRangeInfo.available.map((lesson) => {
+                        const startOrder = lessonRangeInfo.startLesson
+                          ? getLessonOrderNumber(lessonRangeInfo.startLesson)
+                          : -Infinity;
+                        const isBeforeStart = getLessonOrderNumber(lesson) < startOrder;
+                        return (
+                          <option key={lesson.id} value={lesson.id} disabled={isBeforeStart}>
+                            {lesson.title} ({lesson.questions.length} سؤال){isBeforeStart ? ' — غير متاح قبل البداية' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+
+                {!lessonRangeInfo.valid && lessonRangeInfo.error ? (
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-extrabold text-rose-800 dark:text-rose-200">
+                    ⚠️ {lessonRangeInfo.error}
+                  </div>
+                ) : (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                      <span>
+                        الدروس المشمولة في النطاق ({lessonRangeInfo.inRange.length} من {lessonRangeInfo.available.length} متاحة):
+                      </span>
+                      <span className="text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        {dedupeQuestions(lessonRangeInfo.inRange.flatMap((l) => l.questions)).length} سؤال في النطاق
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {lessonRangeInfo.inRange.map((lesson) => (
+                        <span
+                          key={lesson.id}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold ${
+                            lesson.period === 'period1'
+                              ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200'
+                              : 'bg-cyan-50 dark:bg-cyan-950/50 border-cyan-200 dark:border-cyan-800 text-cyan-900 dark:text-cyan-200'
+                          }`}
+                        >
+                          <span>{lesson.period === 'period1' ? 'ف1' : 'ف2'}</span>
+                          <span>·</span>
+                          <span>{lesson.title}</span>
+                          <span className="opacity-75 tabular-nums">({lesson.questions.length})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : currentPeriodTab === 'custom' ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{periodDescription}</div>
@@ -446,7 +580,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                   ? `${periodSubText} — تم تحديد جميع الدروس (${visibleLessons.length} درساً) تلقائياً دون حاجة للاختيار اليدوي. للتخصيص اليدوي اختر «التحديد الحر».`
                   : currentPeriodTab === 'final'
                     ? `${periodSubText} — يسحب بتوازن من الأقسام الثلاثة دون تكرار (الفترة 1: ${p1ScopedCount} · الفترة 2: ${p2ScopedCount} · النهائي: ${finalScopedCount}). للتخصيص اليدوي اختر «تحديد خاص / حر».`
-                    : `${periodSubText} — يشمل تلقائياً كامل محتوى الفترة (${visibleLessons.length} دروس/وحدات). للتخصيص اليدوي اختر «تحديد خاص / حر».`}
+                    : `${periodSubText} — يشمل تلقائياً كامل محتوى الفترة (${visibleLessons.length} دروس/وحدات). للتخصيص اليدوي اختر «${isLessonRangeCustom ? 'تحديد حر' : 'تحديد خاص / حر'}».`}
               </p>
             </div>
             <div className="text-xs font-black text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80 px-3.5 py-2 rounded-xl tabular-nums">
@@ -465,7 +599,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           </div>
         </div>
 
-        {isContinuous && totalScopedQuestions === 0 && (
+        {(isContinuous || isLessonRangeCustom) && totalScopedQuestions === 0 && (
           <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
             لا توجد دروس أو أسئلة معتمدة في بنك «{meta.name}» حالياً. فور إضافة المحتوى المعتمد للمادة سيتفعل زر بدء الاختبار تلقائياً.
           </div>

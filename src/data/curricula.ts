@@ -35,7 +35,15 @@ export const CURRICULA_REGISTRY: Record<string, CurriculumRecord> = {
     gradeLabel: 'الصف الأول الثانوي',
     termLabel: 'الفصل الدراسي الأول',
     datasetKey: 'default_grade1_t1',
-    subjectKeys: ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'] as SubjectKey[],
+    subjectKeys: [
+      'biology',
+      'kifayat',
+      'chemistry',
+      'english',
+      'critical_thinking',
+      'quran',
+      'digital_tech',
+    ] as SubjectKey[],
     available: true,
   },
 };

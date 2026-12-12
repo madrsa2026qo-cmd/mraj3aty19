@@ -1,4 +1,11 @@
-export type SubjectKey = 'biology' | 'kifayat' | 'chemistry' | 'english' | 'critical_thinking' | 'quran';
+export type SubjectKey =
+  | 'biology'
+  | 'kifayat'
+  | 'chemistry'
+  | 'english'
+  | 'critical_thinking'
+  | 'quran'
+  | 'digital_tech';
 export type PeriodKey = 'period1' | 'period2' | 'custom' | 'final' | 'comprehensive';
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 export type ExamDifficultyChoice = DifficultyLevel | 'random';
@@ -51,6 +58,7 @@ export interface NormalizedQuestion extends RawQuestion {
   period: 'period1' | 'period2' | 'final' | 'comprehensive';
   lessonId: string;
   lessonTitle: string;
+  lessonNumber?: number;
   difficulty: DifficultyLevel;
 }
 
@@ -63,6 +71,7 @@ export interface RawLessonData {
   id: string;
   subject: SubjectKey;
   period: 'period1' | 'period2' | 'final' | 'comprehensive';
+  lessonNumber?: number;
   title: string;
   questions: RawQuestion[];
 }
@@ -71,6 +80,7 @@ export interface LessonData {
   id: string;
   subject: SubjectKey;
   period: 'period1' | 'period2' | 'final' | 'comprehensive';
+  lessonNumber?: number;
   title: string;
   questions: NormalizedQuestion[];
 }
@@ -137,6 +147,7 @@ export interface SubjectMeta {
   hasFinalPeriod: boolean;
   twoModeOnly?: boolean;
   continuousAssessment?: boolean;
+  customRangeMode?: 'checkbox' | 'lesson_range';
   p1Range: string;
   p1Sub: string;
   p2Range: string;
