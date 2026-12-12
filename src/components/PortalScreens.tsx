@@ -448,6 +448,7 @@ interface PortalCurriculumScreenProps {
   selectedSchool: SchoolRecord | null;
   selectedCurriculum: CurriculumRecord | null;
   onSelectCurriculum: (selection: CurriculumSelectionState) => void;
+  onSelectGeneralCurriculum: () => void;
   onBackToTerms: () => void;
 }
 
@@ -455,6 +456,7 @@ export const PortalCurriculumScreen: React.FC<PortalCurriculumScreenProps> = ({
   selectedSchool,
   selectedCurriculum,
   onSelectCurriculum,
+  onSelectGeneralCurriculum,
   onBackToTerms,
 }) => {
   return (
@@ -493,7 +495,58 @@ export const PortalCurriculumScreen: React.FC<PortalCurriculumScreenProps> = ({
         selectedCurriculum={selectedCurriculum}
         actionLabel="تأكيد والدخول إلى المواد ←"
         onConfirmSelection={onSelectCurriculum}
+        onSelectGeneral={onSelectGeneralCurriculum}
       />
     </motion.section>
   );
 };
+
+interface PortalGeneralComingSoonScreenProps {
+  onBack: () => void;
+}
+
+export const PortalGeneralComingSoonScreen: React.FC<PortalGeneralComingSoonScreenProps> = ({ onBack }) => {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28 }}
+      className="space-y-6"
+    >
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-7 sm:p-10 shadow-sm text-center max-w-2xl mx-auto space-y-6">
+        <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+          <Clock className="w-8 h-8" />
+        </div>
+
+        <div className="space-y-2.5">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-black">
+            <Clock className="w-3.5 h-3.5" />
+            <span>قريبًا · Coming Soon</span>
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-50">
+            أولى ثانوي مسارات – عام
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-semibold max-w-lg mx-auto">
+            نعمل حالياً على تجهيز المنهج العام الموحّد ومراجعة مواده وبنوك أسئلته؛ وسيكون متاحاً قريباً في التحديثات القادمة.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-4 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
+          يمكنك حالياً اختيار منهج مدرستك وإدخال كود المدرسة للوصول إلى جميع المواد والاختبارات التفاعلية.
+        </div>
+
+        <div className="pt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-sm transition whitespace-nowrap cursor-pointer"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>العودة لاختيار المنهج</span>
+          </button>
+        </div>
+      </div>
+    </motion.section>
+  );
+};
+

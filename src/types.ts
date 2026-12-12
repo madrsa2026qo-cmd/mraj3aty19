@@ -11,6 +11,7 @@ export type ScreenId =
   | 'portal-grades-screen'
   | 'portal-terms-screen'
   | 'portal-curriculum-screen'
+  | 'portal-general-soon-screen'
   | 'subjects-screen'
   | 'setup-screen'
   | 'exam-screen'

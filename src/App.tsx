@@ -27,6 +27,7 @@ import {
 import {
   ENABLE_GRADE_PORTAL,
   PortalCurriculumScreen,
+  PortalGeneralComingSoonScreen,
   PortalGradesScreen,
   PortalTermsScreen,
   PortalWelcomeScreen,
@@ -138,6 +139,7 @@ export default function App() {
   const [settingsScope, setSettingsScope] = useState<SettingsScope>(
     ENABLE_GRADE_PORTAL ? 'global' : 'stage',
   );
+  const [generalSoonReturnScreen, setGeneralSoonReturnScreen] = useState<ScreenId>('portal-curriculum-screen');
   const [menuOpen, setMenuOpen] = useState(false);
   const [backConfirmOpen, setBackConfirmOpen] = useState(false);
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
@@ -850,6 +852,13 @@ export default function App() {
     [resetStageWorkspace, settingsReturnScreen, showToast],
   );
 
+  const handleOpenGeneralCurriculumSoon = useCallback(() => {
+    if (currentScreen !== 'portal-general-soon-screen') {
+      setGeneralSoonReturnScreen(currentScreen);
+    }
+    navigateTo('portal-general-soon-screen');
+  }, [currentScreen, navigateTo]);
+
   const handleGoBack = () => {
     if (currentScreen === 'settings-screen') {
       navigateTo(settingsReturnScreen);
@@ -860,6 +869,8 @@ export default function App() {
       navigateTo('challenge-setup-screen');
     } else if (currentScreen === 'results-screen') {
       navigateTo('setup-screen');
+    } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-general-soon-screen') {
+      navigateTo(generalSoonReturnScreen);
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-curriculum-screen') {
       navigateTo('portal-terms-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen') {
@@ -1139,8 +1150,13 @@ export default function App() {
             selectedSchool={selectedSchool}
             selectedCurriculum={selectedCurriculum}
             onSelectCurriculum={handleSelectCurriculumFromPortal}
+            onSelectGeneralCurriculum={handleOpenGeneralCurriculumSoon}
             onBackToTerms={() => navigateTo('portal-terms-screen')}
           />
+        )}
+
+        {ENABLE_GRADE_PORTAL && currentScreen === 'portal-general-soon-screen' && (
+          <PortalGeneralComingSoonScreen onBack={() => navigateTo(generalSoonReturnScreen)} />
         )}
 
         {currentScreen === 'subjects-screen' && (
@@ -1403,6 +1419,7 @@ export default function App() {
             }}
             onUpdateSettings={handleUpdateSettings}
             onChangeCurriculum={handleChangeCurriculumFromSettings}
+            onSelectGeneralCurriculum={handleOpenGeneralCurriculumSoon}
             onChangeQuranReciter={handleChangeQuranReciter}
             onToggleAchievementSound={handleToggleAchievementSound}
             onExportBackup={handleExportBackup}

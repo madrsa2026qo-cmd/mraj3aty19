@@ -34,6 +34,7 @@ interface SettingsScreenProps {
   };
   onUpdateSettings: (patch: Partial<SiteSettings>) => void;
   onChangeCurriculum: (selection: CurriculumSelectionState) => void;
+  onSelectGeneralCurriculum: () => void;
   onChangeQuranReciter: (id: QuranReciterId) => void;
   onToggleAchievementSound: (enabled: boolean) => void;
   onExportBackup: () => void;
@@ -144,6 +145,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   statsSummary,
   onUpdateSettings,
   onChangeCurriculum,
+  onSelectGeneralCurriculum,
   onChangeQuranReciter,
   onToggleAchievementSound,
   onExportBackup,
@@ -427,6 +429,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     heading="تغيير المنهج"
                     subHeading="اختر المنهج الجديد أو أدخل كود المدرسة المطلوبة؛ عند الإلغاء سيبقى اختيارك السابق كما هو."
                     onCancel={() => setChangingCurriculum(false)}
+                    onSelectGeneral={() => {
+                      setChangingCurriculum(false);
+                      onSelectGeneralCurriculum();
+                    }}
                     onConfirmSelection={(selection) => {
                       setChangingCurriculum(false);
                       onChangeCurriculum(selection);

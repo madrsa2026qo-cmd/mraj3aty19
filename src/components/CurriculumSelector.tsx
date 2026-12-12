@@ -21,6 +21,7 @@ interface CurriculumSelectorProps {
   selectedSchool: SchoolRecord | null;
   selectedCurriculum: CurriculumRecord | null;
   onConfirmSelection: (selection: CurriculumSelectionState) => void;
+  onSelectGeneral?: () => void;
   onCancel?: () => void;
   actionLabel?: string;
   heading?: string;
@@ -33,6 +34,7 @@ export const CurriculumSelector: React.FC<CurriculumSelectorProps> = ({
   selectedSchool,
   selectedCurriculum,
   onConfirmSelection,
+  onSelectGeneral,
   onCancel,
   actionLabel = 'تأكيد والدخول إلى المنهج ←',
   heading = 'اختيار المنهج',
@@ -134,26 +136,33 @@ export const CurriculumSelector: React.FC<CurriculumSelectorProps> = ({
               <button
                 key={opt.id}
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="text-right rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-4 opacity-70 cursor-not-allowed flex flex-col justify-between gap-3"
+                onClick={() => {
+                  setShowCodeForm(false);
+                  setErrorMsg(null);
+                  setVerifiedSchool(null);
+                  onSelectGeneral?.();
+                }}
+                className="text-right rounded-2xl border-2 border-amber-400/50 dark:border-amber-500/35 bg-white dark:bg-slate-900 hover:border-amber-500 hover:bg-amber-50/40 dark:hover:bg-amber-950/25 p-4 flex flex-col justify-between gap-3 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
-                    <Lock className="w-4 h-4" />
+                  <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-black">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-black">
                     <Clock className="w-3 h-3" />
                     <span>{opt.statusLabel || 'قريبًا'}</span>
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <div className="text-sm sm:text-base font-black text-slate-700 dark:text-slate-300">
+                  <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                     {opt.title}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold leading-relaxed">
                     {opt.subtitle}
                   </p>
+                </div>
+                <div className="text-xs font-black text-amber-700 dark:text-amber-400">
+                  الدخول إلى المنهج العام ←
                 </div>
               </button>
             );
