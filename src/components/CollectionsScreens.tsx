@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ACHIEVEMENTS_CATALOG, GLOSSARY_TERMS, SUBJECT_META } from '../data/curriculum';
+import { ACHIEVEMENTS_CATALOG, GLOSSARY_TERMS, LESSONS_DATA, SUBJECT_META } from '../data/curriculum';
 import {
   AchievementMetrics,
   AchievementTier,
@@ -224,6 +224,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
       chemistry: 0,
       english: 0,
       critical_thinking: 0,
+      quran: 0,
     };
     GLOSSARY_TERMS.forEach((t) => {
       counts[t.subject] = (counts[t.subject] || 0) + 1;
@@ -372,10 +373,11 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
   const subjectTabs: { key: 'all' | SubjectKey; label: string; emoji?: string }[] = [
     { key: 'all', label: 'جميع المواد' },
     { key: 'biology', label: 'الأحياء 1', emoji: '🧬' },
-    { key: 'kifayat', label: 'الكفايات', emoji: '📖' },
+    { key: 'kifayat', label: 'الكفايات 1-1', emoji: '📖' },
     { key: 'chemistry', label: 'الكيمياء 1', emoji: '🧪' },
     { key: 'english', label: 'الإنجليزية' },
     { key: 'critical_thinking', label: 'التفكير الناقد', emoji: '🧠' },
+    { key: 'quran', label: 'القرآن وتفسيره', emoji: '🕌' },
   ];
 
   const subjectAccentText: Record<SubjectKey, string> = {
@@ -384,6 +386,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
     chemistry: 'text-violet-700 dark:text-violet-400',
     english: 'text-rose-700 dark:text-rose-400',
     critical_thinking: 'text-teal-700 dark:text-teal-400',
+    quran: 'text-amber-700 dark:text-amber-400',
   };
 
   return (
@@ -901,10 +904,11 @@ function getAchievementProgressInfo(
     case 'gen_hard_conqueror':
       return { current: Math.min(1, metrics.hardExamsPassedCount), target: 1, unit: 'اختبار صعب' };
     case 'gen_polymath': {
-      const done = (['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking'] as SubjectKey[]).filter(
-        (s) => (metrics.examsCompleted[s] || 0) > 0,
-      ).length;
-      return { current: done, target: 5, unit: 'مواد' };
+      const populatedSubjects = (
+        ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'] as SubjectKey[]
+      ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
+      const done = populatedSubjects.filter((s) => (metrics.examsCompleted[s] || 0) > 0).length;
+      return { current: done, target: populatedSubjects.length, unit: 'مواد' };
     }
     default:
       return null;
@@ -941,10 +945,11 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
   const groups: { key: SubjectKey | 'general'; name: string }[] = [
     { key: 'biology', name: '🧬 الأحياء 1' },
-    { key: 'kifayat', name: '📖 الكفايات اللغوية 1' },
+    { key: 'kifayat', name: '📖 الكفايات اللغوية 1-1' },
     { key: 'chemistry', name: '🧪 الكيمياء 1' },
     { key: 'english', name: 'اللغة الإنجليزية' },
     { key: 'critical_thinking', name: '🧠 التفكير الناقد' },
+    { key: 'quran', name: '🕌 القرآن الكريم وتفسيره' },
     { key: 'general', name: '🌟 الإنجازات العامة' },
   ];
 
@@ -1040,10 +1045,11 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
             >
               <option value="all">جميع المواد والمنصة</option>
               <option value="biology">الأحياء 1</option>
-              <option value="kifayat">الكفايات اللغوية 1</option>
+              <option value="kifayat">الكفايات اللغوية 1-1</option>
               <option value="chemistry">الكيمياء 1</option>
               <option value="english">اللغة الإنجليزية (Mega Goal 1)</option>
               <option value="critical_thinking">التفكير الناقد</option>
+              <option value="quran">القرآن الكريم وتفسيره</option>
               <option value="general">إنجازات المنصة العامة</option>
             </select>
           </div>
@@ -1088,7 +1094,9 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
         {filtered.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
             <div className="text-4xl">🏅</div>
-            <div className="font-black text-slate-800 dark:text-slate-100">لا توجد أوسمة مطابقة للتصفية الحالية</div>
+            <div className="font-black text-slate-800 dark:text-slate-100">
+              لا توجد أوسمة مطابقة للتصفية الحالية
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

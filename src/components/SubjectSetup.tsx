@@ -81,10 +81,16 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
     .reduce((acc, l) => acc + l.questions.length, 0);
   const totalScopedQuestions = dedupeQuestions(visibleLessons.flatMap((l) => l.questions)).length;
 
+  const isContinuous = Boolean(meta.continuousAssessment);
+
   let periodDescription = 'نطاق الفترة الأولى المعتمد';
   let periodSubText = meta.p1Sub;
   let periodRangeLabel = meta.p1Range;
-  if (currentPeriodTab === 'comprehensive') {
+  if (isContinuous) {
+    periodDescription = `الاختبار الشامل للمنهج — ${meta.name}`;
+    periodSubText = meta.comprehensiveSub || 'مادة تقويم مستمر بدون فترات — يشمل كامل المنهج المعتمد تلقائياً';
+    periodRangeLabel = meta.comprehensiveRange || 'المنهج كاملاً';
+  } else if (currentPeriodTab === 'comprehensive') {
     periodDescription = `نطاق الفترة الشاملة — ${meta.name}`;
     periodSubText = meta.comprehensiveSub || 'يشمل كامل محتوى المنهج والوحدات تلقائياً';
     periodRangeLabel = meta.comprehensiveRange || 'شامل المنهج';
@@ -111,12 +117,18 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           <div>
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 mb-1">{meta.badge}</div>
             <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">
-              {currentPeriodTab === 'custom'
-                ? 'التحديد الخاص للدروس وإعداد الاختبار'
-                : 'تحديد الفترة وإعداد الاختبار'}
+              {isContinuous
+                ? 'إعداد الاختبار الشامل للمنهج'
+                : currentPeriodTab === 'custom'
+                  ? 'التحديد الخاص للدروس وإعداد الاختبار'
+                  : 'تحديد الفترة وإعداد الاختبار'}
             </h1>
           </div>
-          {currentPeriodTab === 'custom' ? (
+          {isContinuous ? (
+            <div className="text-xs font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl tabular-nums">
+              بنك المادة: <span className="text-emerald-700 dark:text-emerald-400 font-black">{totalScopedQuestions}</span> سؤال
+            </div>
+          ) : currentPeriodTab === 'custom' ? (
             <div className="text-xs font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl tabular-nums">
               الدروس المختارة: <span className="text-emerald-700 dark:text-emerald-400 font-black">{selectedLessonIds.size}</span>
             </div>
@@ -127,7 +139,28 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           )}
         </div>
 
-        {meta.twoModeOnly ? (
+        {isContinuous ? (
+          <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/35 border-2 border-amber-400/50 dark:border-amber-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100">
+                  🕌 نظام التقويم المستمر — {periodDescription}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200 text-[11px] font-extrabold">
+                  بدون فترات دراسية
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
+                {visibleLessons.length === 0 || totalScopedQuestions === 0
+                  ? 'لم تُضف دروس أو أسئلة معتمدة لهذه المادة بعد؛ تعتمد المادة نظام التقويم المستمر بدون فترات، وسيتاح الاختبار الشامل للمنهج كاملاً هنا تلقائياً فور إضافة المحتوى المعتمد.'
+                  : `${periodSubText} — تم شمول جميع الدروس (${visibleLessons.length} درساً) تلقائياً في الاختبار الشامل للمنهج.`}
+              </p>
+            </div>
+            <div className="text-xs font-black text-amber-800 dark:text-amber-300 bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/80 px-3.5 py-2 rounded-xl tabular-nums">
+              {totalScopedQuestions} سؤال معتمد
+            </div>
+          </div>
+        ) : meta.twoModeOnly ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
@@ -317,7 +350,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           </div>
         )}
 
-        {currentPeriodTab === 'custom' ? (
+        {isContinuous ? null : currentPeriodTab === 'custom' ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="text-sm font-extrabold text-slate-800 dark:text-slate-200">{periodDescription}</div>
@@ -431,6 +464,12 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
             <span className="font-black">{questionCount}</span> سؤال
           </div>
         </div>
+
+        {isContinuous && totalScopedQuestions === 0 && (
+          <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
+            لا توجد دروس أو أسئلة معتمدة في بنك «{meta.name}» حالياً. فور إضافة المحتوى المعتمد للمادة سيتفعل زر بدء الاختبار تلقائياً.
+          </div>
+        )}
 
         {showDifficultyNotice && (
           <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 leading-relaxed">

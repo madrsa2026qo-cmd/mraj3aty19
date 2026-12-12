@@ -10,7 +10,7 @@ import {
   SiteSettings,
   ThemeMode,
 } from '../types';
-import { QuranReciterId, SiteBackupPayload } from '../utils/storage';
+import { QURAN_RECITERS, QuranReciterId, SiteBackupPayload } from '../utils/storage';
 import { CurriculumSelector } from './CurriculumSelector';
 
 type SettingsSectionKey = 'appearance' | 'curriculum' | 'exams' | 'audio' | 'data';
@@ -541,12 +541,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {(
-                      [
-                        { id: 'luhaidan' as QuranReciterId, name: 'الشيخ محمد اللحيدان', riwaya: 'رواية حفص عن عاصم' },
-                        { id: 'dosari' as QuranReciterId, name: 'الشيخ ياسر الدوسري', riwaya: 'رواية حفص عن عاصم' },
-                      ] as const
-                    ).map((rec) => {
+                    {QURAN_RECITERS.map((rec) => {
                       const active = quranReciter === rec.id;
                       return (
                         <button

@@ -962,10 +962,11 @@ export const AchievementUnlockModal: React.FC<AchievementUnlockModalProps> = ({
   };
   const subjNames = {
     biology: 'مادة الأحياء 1',
-    kifayat: 'مادة الكفايات اللغوية 1',
+    kifayat: 'مادة الكفايات اللغوية 1-1',
     chemistry: 'مادة الكيمياء 1',
     english: 'مادة اللغة الإنجليزية (Mega Goal 1)',
     critical_thinking: 'مادة التفكير الناقد',
+    quran: 'مادة القرآن الكريم وتفسيره',
     general: 'إنجازات المنصة العامة',
   };
 

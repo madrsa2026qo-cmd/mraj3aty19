@@ -35,7 +35,7 @@ const SECONDARY_GRADES: SecondaryGradeOption[] = [
     label: 'الصف الأول الثانوي',
     shortNum: '١',
     unlocked: true,
-    subtitle: 'الفصل الدراسي الأول (1-1) متاح · 5 مواد رئيسية',
+    subtitle: 'الفصل الدراسي الأول (1-1) متاح · 6 مواد رئيسية',
   },
   { id: 'sec-2', label: 'الصف الثاني الثانوي', shortNum: '٢', unlocked: false },
   { id: 'sec-3', label: 'الصف الثالث الثانوي', shortNum: '٣', unlocked: false },
@@ -104,7 +104,7 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ select
           </div>
 
           <div className="pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-emerald-100/90">
-            <span>إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن</span>
+            <span>إعداد الطلاب: نبراس قاسم-YE - عبدالغفار نضال-PS - إبراهيم محسن-YE</span>
             <span className="text-emerald-200/80">المرحلة الثانوية</span>
           </div>
         </div>
@@ -392,7 +392,7 @@ export const PortalTermsScreen: React.FC<PortalTermsScreenProps> = ({
             </div>
 
             <div className="pt-2 text-xs font-extrabold text-slate-700 dark:text-slate-300">
-              المواد المتوفرة: الأحياء 1 · الكفايات اللغوية 1 · الكيمياء 1 · اللغة الإنجليزية · التفكير الناقد
+              المواد المتوفرة: الأحياء 1 · الكفايات اللغوية 1-1 · الكيمياء 1 · اللغة الإنجليزية · التفكير الناقد · القرآن الكريم وتفسيره
             </div>
           </div>
 

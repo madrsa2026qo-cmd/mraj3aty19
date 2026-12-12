@@ -3,48 +3,24 @@ import { QURAN_SURAHS } from '../data/curriculum';
 import {
   formatSecondsTime,
   getPreferredQuranReciter,
+  getQuranReciterConfig,
+  QURAN_RECITERS,
   QuranReciterId,
   savePreferredQuranReciter,
 } from '../utils/storage';
 
-interface QuranReciterConfig {
-  id: QuranReciterId;
-  name: string;
-  shortName: string;
-  riwaya: string;
-  baseUrl: string;
-}
-
-const QURAN_RECITERS: QuranReciterConfig[] = [
-  {
-    id: 'luhaidan',
-    name: 'الشيخ محمد اللحيدان',
-    shortName: 'محمد اللحيدان',
-    riwaya: 'حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1',
-  },
-  {
-    id: 'dosari',
-    name: 'الشيخ ياسر الدوسري',
-    shortName: 'ياسر الدوسري',
-    riwaya: 'حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1',
-  },
-];
-
-function getReciterConfig(id: QuranReciterId): QuranReciterConfig {
-  return QURAN_RECITERS.find((r) => r.id === id) || QURAN_RECITERS[0];
-}
-
 function getQuranAudioUrl(reciterId: QuranReciterId, surahNum: number): string {
   const padded = String(surahNum).padStart(3, '0');
-  const reciter = getReciterConfig(reciterId);
+  const reciter = getQuranReciterConfig(reciterId);
   return `${reciter.baseUrl}/${padded}.mp3`;
 }
 
 export const QuranPlayer: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const loadedUrlRef = useRef<string>('');
+  const playRequestIdRef = useRef<number>(0);
   const [reciterId, setReciterId] = useState<QuranReciterId>(() => getPreferredQuranReciter());
+  const reciterIdRef = useRef<QuranReciterId>(reciterId);
   const [surahNum, setSurahNum] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [viewMode, setViewMode] = useState<'fab' | 'panel' | 'mini'>('fab');
@@ -53,30 +29,55 @@ export const QuranPlayer: React.FC = () => {
   const [volume, setVolume] = useState(0.85);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const activeReciter = getReciterConfig(reciterId);
+  const activeReciter = getQuranReciterConfig(reciterId);
   const surahName = `سورة ${QURAN_SURAHS[surahNum - 1]}`;
 
-  const playAudio = (targetReciterId = reciterId, targetSurah = surahNum) => {
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio && !loadedUrlRef.current) {
+      const initialUrl = getQuranAudioUrl(reciterIdRef.current, surahNum);
+      audio.src = initialUrl;
+      loadedUrlRef.current = initialUrl;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const playAudio = (targetReciterId = reciterIdRef.current, targetSurah = surahNum) => {
     const audio = audioRef.current;
     if (!audio) return;
     const expectedUrl = getQuranAudioUrl(targetReciterId, targetSurah);
-    if (audio.src !== expectedUrl) {
+    if (loadedUrlRef.current !== expectedUrl) {
       audio.src = expectedUrl;
+      loadedUrlRef.current = expectedUrl;
+      audio.load();
     }
     audio.volume = volume;
+    const reqId = ++playRequestIdRef.current;
     const p = audio.play();
     if (p !== undefined) {
       p.then(() => {
+        if (reqId !== playRequestIdRef.current) return;
         setIsPlaying(true);
         setErrorMsg(null);
-      }).catch(() => {
+      }).catch((err: unknown) => {
+        if (reqId !== playRequestIdRef.current) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         setIsPlaying(false);
-        setErrorMsg('تعذّر بدء التشغيل التلقائي. اضغط على زر تشغيل التلاوة مجدداً.');
+        const rec = getQuranReciterConfig(targetReciterId);
+        const sName = `سورة ${QURAN_SURAHS[targetSurah - 1] || ''}`;
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          setErrorMsg('تعذّر بدء التشغيل التلقائي. اضغط على زر تشغيل التلاوة مجدداً.');
+        } else {
+          setErrorMsg(`تعذّر تحميل أو تشغيل تلاوة ${rec.name} لـ${sName}. تحقق من اتصال الإنترنت أو جرّب سورة أو قارئاً آخر.`);
+        }
       });
+    } else {
+      setIsPlaying(true);
+      setErrorMsg(null);
     }
   };
 
-  const selectSurah = (numVal: number, autoPlay = true, targetReciterId = reciterId) => {
+  const selectSurah = (numVal: number, autoPlay = true, targetReciterId = reciterIdRef.current) => {
     const clamped = Math.min(114, Math.max(1, numVal || 1));
     setSurahNum(clamped);
     setErrorMsg(null);
@@ -84,11 +85,16 @@ export const QuranPlayer: React.FC = () => {
     setDuration(0);
     const audio = audioRef.current;
     if (audio) {
-      audio.src = getQuranAudioUrl(targetReciterId, clamped);
+      const nextUrl = getQuranAudioUrl(targetReciterId, clamped);
+      audio.pause();
+      audio.src = nextUrl;
+      loadedUrlRef.current = nextUrl;
+      audio.load();
       audio.volume = volume;
       if (autoPlay) {
         playAudio(targetReciterId, clamped);
       } else {
+        playRequestIdRef.current++;
         setIsPlaying(false);
       }
     }
@@ -98,8 +104,9 @@ export const QuranPlayer: React.FC = () => {
     const onReciterUpdated = (e: Event) => {
       const custom = e as CustomEvent<QuranReciterId>;
       const next = custom.detail || getPreferredQuranReciter();
-      if (next !== reciterId) {
-        const wasPlaying = isPlaying;
+      if (next !== reciterIdRef.current) {
+        const wasPlaying = Boolean(audioRef.current && !audioRef.current.paused) || isPlaying;
+        reciterIdRef.current = next;
         setReciterId(next);
         selectSurah(surahNum, wasPlaying, next);
       }
@@ -107,11 +114,12 @@ export const QuranPlayer: React.FC = () => {
     window.addEventListener('mraj3aty:quran-reciter-updated', onReciterUpdated);
     return () => window.removeEventListener('mraj3aty:quran-reciter-updated', onReciterUpdated);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reciterId, surahNum, isPlaying]);
+  }, [surahNum, isPlaying]);
 
   const selectReciter = (nextReciterId: QuranReciterId) => {
-    if (nextReciterId === reciterId) return;
-    const wasPlaying = isPlaying;
+    if (nextReciterId === reciterIdRef.current) return;
+    const wasPlaying = Boolean(audioRef.current && !audioRef.current.paused) || isPlaying;
+    reciterIdRef.current = nextReciterId;
     setReciterId(nextReciterId);
     savePreferredQuranReciter(nextReciterId);
     window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: nextReciterId }));
@@ -124,6 +132,7 @@ export const QuranPlayer: React.FC = () => {
     if (audio.paused) {
       playAudio();
     } else {
+      playRequestIdRef.current++;
       audio.pause();
       setIsPlaying(false);
     }
@@ -163,17 +172,21 @@ export const QuranPlayer: React.FC = () => {
       <audio
         ref={audioRef}
         preload="none"
-        src={getQuranAudioUrl(reciterId, surahNum)}
         onTimeUpdate={() => {
           if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
         }}
         onLoadedMetadata={() => {
-          if (audioRef.current) setDuration(audioRef.current.duration);
+          if (audioRef.current) {
+            setDuration(audioRef.current.duration);
+            setErrorMsg(null);
+          }
         }}
         onEnded={playNext}
         onError={() => {
           setIsPlaying(false);
-          setErrorMsg('تعذّر تحميل ملف الصوت حالياً. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.');
+          setErrorMsg(
+            `تعذّر تحميل ملف التلاوة (${activeReciter.name} - ${surahName}). تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.`,
+          );
         }}
       />
 
@@ -266,6 +279,8 @@ export const QuranPlayer: React.FC = () => {
                       type="button"
                       onClick={() => selectReciter(reciter.id)}
                       className={`px-2.5 py-2 rounded-xl text-xs font-black transition truncate ${
+                        QURAN_RECITERS.length % 2 === 1 ? 'last:col-span-2' : ''
+                      } ${
                         isActive
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'

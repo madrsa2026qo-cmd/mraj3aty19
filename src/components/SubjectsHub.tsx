@@ -56,7 +56,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           منصتك الذكية للمراجعة والاختبارات للصف الأول الثانوي (الفصل الدراسي الأول)، طوّر مستواك، اختبر معرفتك، واجمع الإنجازات والأوسمة في رحلتك نحو التفوق.
         </p>
         <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-emerald-50">
-          <span>إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن</span>
+          <span>إعداد الطلاب: نبراس قاسم-YE - عبدالغفار نضال-PS - إبراهيم محسن-YE</span>
           <span className="text-emerald-200">الصف الأول الثانوي · الفصل الدراسي الأول</span>
         </div>
       </div>
@@ -172,7 +172,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </p>
         </div>
         <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
-          5 مواد دراسية متاحة
+          6 مواد دراسية متاحة
         </span>
       </div>
 
@@ -218,7 +218,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
                 3 فترات · نحو وإملاء وقراءة
               </span>
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الكفايات اللغوية 1</h2>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الكفايات اللغوية 1-1</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               أتقن مهارات اللغة العربية الأساسية نحواً وإملاءً وقراءةً وتواصلاً كتابياً؛ يغطي الجملة العربية والنواسخ، قواعد الهمزات والألف المتطرفة والترقيم، واستراتيجيات القراءة المتعمقة وبناء النصوص.
             </p>
@@ -227,7 +227,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
             </div>
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-sky-700 dark:text-sky-400">
-            <span>دخول قسم الكفايات اللغوية</span>
+            <span>دخول قسم الكفايات اللغوية 1-1</span>
             <span>←</span>
           </div>
         </div>
@@ -288,7 +288,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
 
         <div
           onClick={() => onOpenSubject('critical_thinking')}
-          className="card-hover cursor-pointer md:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border-2 border-teal-500/40 dark:border-teal-500/30 hover:border-teal-500 p-6 flex flex-col justify-between gap-4"
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-teal-500/40 dark:border-teal-500/30 hover:border-teal-500 p-6 flex flex-col justify-between gap-4"
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -309,6 +309,33 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-teal-700 dark:text-teal-400">
             <span>دخول قسم التفكير الناقد</span>
+            <span>←</span>
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('quran')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-amber-500/40 dark:border-amber-500/30 hover:border-amber-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 flex items-center justify-center text-2xl">
+                🕌
+              </span>
+              <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+                25 درساً · 10 وحدات · تقويم مستمر
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">القرآن الكريم وتفسيره</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              تعلّم أصول التفسير وضوابطه ومفاهيم التجويد وتفسير السور المقررة من الفاتحة ويونس وهود ويوسف والرعد وإبراهيم والحجر والنحل والإسراء؛ عبر 25 درساً معتمداً في بنك أسئلة شامل بلا فترات دراسية.
+            </p>
+            <div className="text-xs font-bold text-amber-700 dark:text-amber-400 pt-0.5">
+              تقويم مستمر · اختبار شامل للمنهج كاملاً (25 درساً / بدون فترات)
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-amber-700 dark:text-amber-400">
+            <span>دخول قسم القرآن الكريم وتفسيره</span>
             <span>←</span>
           </div>
         </div>

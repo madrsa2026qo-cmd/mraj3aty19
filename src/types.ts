@@ -1,4 +1,4 @@
-export type SubjectKey = 'biology' | 'kifayat' | 'chemistry' | 'english' | 'critical_thinking';
+export type SubjectKey = 'biology' | 'kifayat' | 'chemistry' | 'english' | 'critical_thinking' | 'quran';
 export type PeriodKey = 'period1' | 'period2' | 'custom' | 'final' | 'comprehensive';
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 export type ExamDifficultyChoice = DifficultyLevel | 'random';
@@ -136,6 +136,7 @@ export interface SubjectMeta {
   badge: string;
   hasFinalPeriod: boolean;
   twoModeOnly?: boolean;
+  continuousAssessment?: boolean;
   p1Range: string;
   p1Sub: string;
   p2Range: string;

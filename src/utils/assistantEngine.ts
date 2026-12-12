@@ -26,7 +26,7 @@ import {
 
 const ALL_QUESTIONS: NormalizedQuestion[] = LESSONS_DATA.flatMap((l) => l.questions);
 
-const SUBJECT_ORDER: SubjectKey[] = ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking'];
+const SUBJECT_ORDER: SubjectKey[] = ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'];
 
 const SUBJECT_EMOJI: Record<SubjectKey, string> = {
   biology: '🧬',
@@ -34,6 +34,7 @@ const SUBJECT_EMOJI: Record<SubjectKey, string> = {
   chemistry: '🧪',
   english: '🔤',
   critical_thinking: '🧠',
+  quran: '🕌',
 };
 
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'];
@@ -311,11 +312,12 @@ function buildLocalProgressDiagnosis(): string {
     }
   }
 
-  // Unpracticed subjects
-  const untouchedSubjects = SUBJECT_ORDER.filter(
+  // Unpracticed populated subjects
+  const populatedSubjects = SUBJECT_ORDER.filter((s) => ALL_QUESTIONS.some((q) => q.subject === s));
+  const untouchedSubjects = populatedSubjects.filter(
     (s) => (metrics.examsCompleted[s] || 0) === 0 && (metrics.challengesCompleted[s] || 0) === 0,
   );
-  if (untouchedSubjects.length > 0 && untouchedSubjects.length < SUBJECT_ORDER.length) {
+  if (untouchedSubjects.length > 0 && untouchedSubjects.length < populatedSubjects.length) {
     const names = untouchedSubjects.map((s) => SUBJECT_META[s].name).join('، ');
     lines.push(`- **مواد لم تكمل فيها اختباراً بعد:** ${names}.`);
   }
@@ -825,7 +827,7 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
           variant: 'accent',
         });
       }
-      if (current.subject) {
+      if (current.subject && ALL_QUESTIONS.some((q) => q.subject === current.subject)) {
         opts.push({
           id: 'imp_subj_train',
           label: `📝 تدرب على سؤال في ${SUBJECT_META[current.subject].name}`,
@@ -834,7 +836,7 @@ export function getOptionsForState(state: AssistantEngineState): AssistantAction
           payload: current.subject,
           variant: 'primary',
         });
-      } else {
+      } else if (!current.subject) {
         opts.push({
           id: 'imp_go_train',
           label: '📝 التدريب على سؤال سريع الآن',
@@ -1047,6 +1049,21 @@ export function processAssistantAction(
 
     if (current.step === 'review_subject') {
       const subj = payload as SubjectKey;
+      if (SUBJECT_META[subj].continuousAssessment) {
+        const lessons = getLessonsForSubjectAndPeriod(subj, 'all');
+        if (lessons.length === 0) {
+          return {
+            nextState: state,
+            userBubbleText: option.userText,
+            botReplyText: `مادة **${SUBJECT_META[subj].name}** تتبع نظام **التقويم المستمر الشامل** دون تقسيم إلى فترات، ولم تُضف بعد دروس أو أسئلة معتمدة لهذه المادة في بنك المنهج الحالي. يمكنك اختيار مادة أخرى أو الاستفادة من نصائح المذاكرة العامة.`,
+          };
+        }
+        return {
+          nextState: pushNext({ step: 'review_lesson', subject: subj, periodKey: 'comprehensive' }),
+          userBubbleText: option.userText,
+          botReplyText: `تتبع مادة **${SUBJECT_META[subj].name}** نظام التقويم المستمر الشامل. اختر الدرس الذي تريد مراجعته (${lessons.length} دروس متاحة):`,
+        };
+      }
       return {
         nextState: pushNext({ step: 'review_period', subject: subj }),
         userBubbleText: option.userText,
@@ -1059,6 +1076,14 @@ export function processAssistantAction(
 
     if (current.step === 'hard_q_menu') {
       const subj = payload as SubjectKey;
+      const lessons = LESSONS_DATA.filter((l) => l.subject === subj);
+      if (lessons.length === 0) {
+        return {
+          nextState: state,
+          userBubbleText: option.userText,
+          botReplyText: `لا تتوفر دروس أو أسئلة معتمدة مضافة حالياً لمادة **${SUBJECT_META[subj].name}**؛ فور إضافة الأسئلة المعتمدة ستظهر هنا مباشرة.`,
+        };
+      }
       return {
         nextState: pushNext({ step: 'hard_q_lesson', subject: subj }),
         userBubbleText: option.userText,
@@ -1072,6 +1097,14 @@ export function processAssistantAction(
           payload === 'any'
             ? ALL_QUESTIONS
             : ALL_QUESTIONS.filter((q) => q.subject === (payload as SubjectKey));
+        if (payload !== 'any' && pool.length === 0) {
+          const subjName = SUBJECT_META[payload as SubjectKey]?.name || payload;
+          return {
+            nextState: state,
+            userBubbleText: option.userText,
+            botReplyText: `لا توجد أسئلة معتمدة مضافة لمادة **${subjName}** حتى الآن للتدريب عليها. يمكنك اختيار مادة أخرى أو اختيار «🎲 سؤال متنوع من جميع المواد».`,
+          };
+        }
         const safePool = pool.length > 0 ? pool : ALL_QUESTIONS;
         const poolKey = `quiz_${payload}`;
         const { index, nextLastMap } = pickNonRepeatingIndex(poolKey, safePool.length, lastVariantByKey);
@@ -1499,6 +1532,13 @@ export function processAssistantAction(
     let pool: NormalizedQuestion[] = [];
     if (target && SUBJECT_ORDER.includes(target as SubjectKey)) {
       pool = ALL_QUESTIONS.filter((q) => q.subject === (target as SubjectKey));
+      if (pool.length === 0) {
+        return {
+          nextState: state,
+          userBubbleText: option.userText,
+          botReplyText: `لا توجد أسئلة معتمدة مضافة لمادة **${SUBJECT_META[target as SubjectKey].name}** حتى الآن.`,
+        };
+      }
     } else if (target) {
       pool = ALL_QUESTIONS.filter((q) => q.lessonId === target);
     }

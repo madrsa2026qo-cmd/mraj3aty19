@@ -78,12 +78,14 @@ import {
   getDailyStorageState,
   getMasteredGlossaryTerms,
   getPreferredQuranReciter,
+  getQuranReciterConfig,
   getSavedAssistantMessages,
   getSavedExams,
   getSavedQuestions,
   getSiteSettings,
   getTodayKey,
   getUnlockedAchievements,
+  isQuranReciterId,
   prepareBalancedExamQuestions,
   QuranReciterId,
   resetStageSettings,
@@ -336,10 +338,12 @@ export default function App() {
 
   const openSubject = (subject: SubjectKey) => {
     setCurrentSubject(subject);
-    const isTwoMode = Boolean(SUBJECT_META[subject]?.twoModeOnly);
-    const initialTab: PeriodKey = isTwoMode ? 'comprehensive' : 'period1';
+    const isWholeSyllabus = Boolean(
+      SUBJECT_META[subject]?.twoModeOnly || SUBJECT_META[subject]?.continuousAssessment,
+    );
+    const initialTab: PeriodKey = isWholeSyllabus ? 'comprehensive' : 'period1';
     setCurrentPeriodTab(initialTab);
-    const initialLessons = isTwoMode
+    const initialLessons = isWholeSyllabus
       ? LESSONS_DATA.filter((l) => l.subject === subject)
       : LESSONS_DATA.filter((l) => l.subject === subject && l.period === 'period1');
     setSelectedLessonIds(new Set(initialLessons.map((l) => l.id)));
@@ -457,17 +461,21 @@ export default function App() {
       if (passedSubjectExam) toUnlock.push('ct_first_step');
       if (pct >= 80 && total >= 8) toUnlock.push('ct_high_score');
       if (pct === 100 && total >= 10) toUnlock.push('ct_master');
+    } else if (currentSubject === 'quran') {
+      if (passedSubjectExam) toUnlock.push('quran_first_step');
+      if (pct >= 80 && total >= 8) toUnlock.push('quran_high_score');
+      if (pct === 100 && total >= 10) toUnlock.push('quran_master');
     }
 
     if (passedHardExam) toUnlock.push('gen_hard_conqueror');
     if (nextMetrics.totalCorrectAnswers >= 50) toUnlock.push('gen_answers_50');
     if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
+    const populatedSubjects = (
+      ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran'] as SubjectKey[]
+    ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
     if (
-      nextMetrics.examsCompleted.biology > 0 &&
-      nextMetrics.examsCompleted.kifayat > 0 &&
-      nextMetrics.examsCompleted.chemistry > 0 &&
-      nextMetrics.examsCompleted.english > 0 &&
-      nextMetrics.examsCompleted.critical_thinking > 0
+      populatedSubjects.length > 0 &&
+      populatedSubjects.every((s) => (nextMetrics.examsCompleted[s] || 0) > 0)
     ) {
       toUnlock.push('gen_polymath');
     }
@@ -662,7 +670,7 @@ export default function App() {
 
   const handleSelectChallengeSubject = (subj: SubjectKey) => {
     setChallengeSubject(subj);
-    if (SUBJECT_META[subj].twoModeOnly) {
+    if (SUBJECT_META[subj].twoModeOnly || SUBJECT_META[subj].continuousAssessment) {
       setChallengePeriod('full');
     } else if (!SUBJECT_META[subj].hasFinalPeriod && challengePeriod === 'final') {
       setChallengePeriod('full');
@@ -713,17 +721,16 @@ export default function App() {
 
     const toUnlock: string[] = [];
     if (total >= 10 && score100 >= 90) {
-      const legendId =
-        challengeSubject === 'biology'
-          ? 'bio_challenge_legend'
-          : challengeSubject === 'kifayat'
-            ? 'kif_challenge_legend'
-            : challengeSubject === 'chemistry'
-              ? 'chem_challenge_legend'
-              : challengeSubject === 'critical_thinking'
-                ? 'ct_challenge_legend'
-                : 'eng_challenge_legend';
-      toUnlock.push(legendId);
+      const challengeLegendMap: Partial<Record<SubjectKey, string>> = {
+        biology: 'bio_challenge_legend',
+        kifayat: 'kif_challenge_legend',
+        chemistry: 'chem_challenge_legend',
+        english: 'eng_challenge_legend',
+        critical_thinking: 'ct_challenge_legend',
+        quran: 'quran_challenge_legend',
+      };
+      const legendId = challengeLegendMap[challengeSubject];
+      if (legendId) toUnlock.push(legendId);
     }
     if (nextMetrics.totalCorrectAnswers >= 50) toUnlock.push('gen_answers_50');
     if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
@@ -934,7 +941,7 @@ export default function App() {
       setQuranReciter(id);
       savePreferredQuranReciter(id);
       window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: id }));
-      showToast(`تم اختيار القارئ ${id === 'dosari' ? 'الشيخ ياسر الدوسري' : 'الشيخ محمد اللحيدان'} افتراضياً.`);
+      showToast(`تم اختيار القارئ ${getQuranReciterConfig(id).name} افتراضياً.`);
     },
     [showToast],
   );
@@ -968,7 +975,7 @@ export default function App() {
       setSiteSettings(mergedSettings);
       saveSiteSettings(mergedSettings);
 
-      const nextReciter: QuranReciterId = payload.quranReciter === 'dosari' ? 'dosari' : 'luhaidan';
+      const nextReciter: QuranReciterId = isQuranReciterId(payload.quranReciter) ? payload.quranReciter : 'luhaidan';
       setQuranReciter(nextReciter);
       savePreferredQuranReciter(nextReciter);
       window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: nextReciter }));
@@ -1033,8 +1040,8 @@ export default function App() {
 
   const handleResetAllData = useCallback(() => {
     const emptyMetrics: AchievementMetrics = {
-      examsCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0 },
-      challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0 },
+      examsCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
+      challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
       totalCorrectAnswers: 0,
       totalQuestionsAnswered: 0,
       hardExamsPassedCount: 0,

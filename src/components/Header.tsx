@@ -89,10 +89,10 @@ export const Header: React.FC<HeaderProps> = ({
                   <span className="sm:hidden text-emerald-700 dark:text-emerald-400 font-extrabold">
                     {stageBadgeLabel} ·{' '}
                   </span>
-                  <span>إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن</span>
+                  <span>إعداد الطلاب: نبراس قاسم-YE - عبدالغفار نضال-PS - إبراهيم محسن-YE</span>
                 </>
               ) : (
-                'إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن'
+                'إعداد الطلاب: نبراس قاسم-YE - عبدالغفار نضال-PS - إبراهيم محسن-YE'
               )}
             </div>
           </div>

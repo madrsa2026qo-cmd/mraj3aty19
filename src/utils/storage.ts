@@ -319,9 +319,10 @@ export function getSubjectStats(): Record<SubjectKey, number> {
       chemistry: Number(parsed?.chemistry) || 0,
       english: Number(parsed?.english) || 0,
       critical_thinking: Number(parsed?.critical_thinking) || 0,
+      quran: Number(parsed?.quran) || 0,
     };
   } catch {
-    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0 };
+    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 };
   }
 }
 
@@ -345,6 +346,7 @@ export function getAchievementMetrics(): AchievementMetrics {
             Number(parsed.examsCompleted?.critical_thinking) || 0,
             legacyStats.critical_thinking,
           ),
+          quran: Math.max(Number(parsed.examsCompleted?.quran) || 0, legacyStats.quran),
         },
         challengesCompleted: {
           biology: Number(parsed.challengesCompleted?.biology) || 0,
@@ -352,6 +354,7 @@ export function getAchievementMetrics(): AchievementMetrics {
           chemistry: Number(parsed.challengesCompleted?.chemistry) || 0,
           english: Number(parsed.challengesCompleted?.english) || 0,
           critical_thinking: Number(parsed.challengesCompleted?.critical_thinking) || 0,
+          quran: Number(parsed.challengesCompleted?.quran) || 0,
         },
         totalCorrectAnswers: Number(parsed.totalCorrectAnswers) || 0,
         totalQuestionsAnswered: Number(parsed.totalQuestionsAnswered) || 0,
@@ -364,7 +367,7 @@ export function getAchievementMetrics(): AchievementMetrics {
   }
   return {
     examsCompleted: legacyStats,
-    challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0 },
+    challengesCompleted: { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0 },
     totalCorrectAnswers: 0,
     totalQuestionsAnswered: 0,
     hardExamsPassedCount: 0,
@@ -407,12 +410,66 @@ export function saveMasteredGlossaryTerms(ids: string[]): void {
   localStorage.setItem(STORAGE_KEYS.GLOSSARY_MASTERED, JSON.stringify(ids));
 }
 
-export type QuranReciterId = 'luhaidan' | 'dosari';
+export type QuranReciterId = 'luhaidan' | 'dosari' | 'sudais' | 'muaiqly' | 'minshawi';
+
+export interface QuranReciterConfig {
+  id: QuranReciterId;
+  name: string;
+  shortName: string;
+  riwaya: string;
+  baseUrl: string;
+}
+
+export const QURAN_RECITERS: QuranReciterConfig[] = [
+  {
+    id: 'luhaidan',
+    name: 'الشيخ محمد اللحيدان',
+    shortName: 'محمد اللحيدان',
+    riwaya: 'رواية حفص عن عاصم',
+    baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1',
+  },
+  {
+    id: 'dosari',
+    name: 'الشيخ ياسر الدوسري',
+    shortName: 'ياسر الدوسري',
+    riwaya: 'رواية حفص عن عاصم',
+    baseUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1',
+  },
+  {
+    id: 'sudais',
+    name: 'الشيخ عبدالرحمن السديس',
+    shortName: 'عبدالرحمن السديس',
+    riwaya: 'رواية حفص عن عاصم',
+    baseUrl: 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1',
+  },
+  {
+    id: 'muaiqly',
+    name: 'الشيخ ماهر المعيقلي',
+    shortName: 'ماهر المعيقلي',
+    riwaya: 'رواية حفص عن عاصم',
+    baseUrl: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1',
+  },
+  {
+    id: 'minshawi',
+    name: 'الشيخ محمد صديق المنشاوي',
+    shortName: 'محمد صديق المنشاوي',
+    riwaya: 'رواية حفص عن عاصم',
+    baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1',
+  },
+];
+
+export function isQuranReciterId(val: unknown): val is QuranReciterId {
+  return QURAN_RECITERS.some((r) => r.id === val);
+}
+
+export function getQuranReciterConfig(id: QuranReciterId): QuranReciterConfig {
+  return QURAN_RECITERS.find((r) => r.id === id) || QURAN_RECITERS[0];
+}
 
 export function getPreferredQuranReciter(): QuranReciterId {
   try {
     const val = localStorage.getItem(STORAGE_KEYS.QURAN_RECITER);
-    return val === 'dosari' ? 'dosari' : 'luhaidan';
+    return isQuranReciterId(val) ? val : 'luhaidan';
   } catch {
     return 'luhaidan';
   }

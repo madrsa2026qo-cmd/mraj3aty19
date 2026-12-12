@@ -3,6 +3,7 @@ import { KIFAYAT_LESSONS } from './kifayat';
 import { CHEMISTRY_LESSONS } from './chemistry';
 import { ENGLISH_LESSONS } from './english';
 import { CRITICAL_THINKING_LESSONS } from './critical_thinking';
+import { QURAN_LESSONS } from './quran';
 import {
   AchievementItem,
   GlossaryTerm,
@@ -85,6 +86,7 @@ export const LESSONS_DATA: LessonData[] = buildBalancedLessonsData([
   ...CHEMISTRY_LESSONS,
   ...ENGLISH_LESSONS,
   ...CRITICAL_THINKING_LESSONS,
+  ...QURAN_LESSONS,
 ]);
 
 export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
@@ -102,8 +104,8 @@ export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
     accent: 'emerald',
   },
   kifayat: {
-    name: 'الكفايات اللغوية 1',
-    badge: 'مادة الكفايات اللغوية 1 (الفترات + الفترة النهائية المعتمدة)',
+    name: 'الكفايات اللغوية 1-1',
+    badge: 'مادة الكفايات اللغوية 1-1 (الفترات + الفترة النهائية المعتمدة)',
     hasFinalPeriod: true,
     p1Range: 'ص 1 - 5',
     p1Sub: 'الكفاية النحوية وأسلوب الشرط',
@@ -156,6 +158,23 @@ export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
     comprehensiveSub: 'يشمل كامل منهج التفكير الناقد تلقائياً دون تحديد يدوي',
     accent: 'teal',
   },
+  quran: {
+    name: 'القرآن الكريم وتفسيره',
+    badge: 'مادة القرآن الكريم وتفسيره · تقويم مستمر (بدون فترات)',
+    hasFinalPeriod: false,
+    twoModeOnly: false,
+    continuousAssessment: true,
+    p1Range: '',
+    p1Sub: '',
+    p2Range: '',
+    p2Sub: '',
+    finalAvailable: false,
+    finalBadge: '',
+    finalSub: '',
+    comprehensiveRange: 'المنهج كاملاً',
+    comprehensiveSub: 'مادة تقويم مستمر بدون فترات — يشمل كامل المنهج المعتمد تلقائياً',
+    accent: 'amber',
+  },
 };
 
 export const GLOSSARY_TERMS: GlossaryTerm[] = [
@@ -177,7 +196,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   { subject: 'biology', unit: 'الفترة النهائية', lesson: 'الدرس 22: المفصليات وخصائصها وتراكيبها', ar: 'أنابيب ملبيجي', en: 'Malpighian Tubules', def: 'تراكيب إخراجية في معظم المفصليات تستخلص الفضلات الأيضية من الدم وتحافظ على الاتزان المائي.' },
   { subject: 'biology', unit: 'الفترة النهائية', lesson: 'الدرس 23: تنوع المفصليات', ar: 'يرقة نوبليوس', en: 'Nauplius Larva', def: 'طور يرقي حر السباحة في القشريات غير مكتمل النمو يمتلك ثلاثة أزواج من الزوائد.' },
 
-  // الكفايات اللغوية 1
+  // الكفايات اللغوية 1-1
   { subject: 'kifayat', unit: 'الفترة الأولى', lesson: 'صفحة 1: علامات الإعراب', ar: 'الممنوع من الصرف', en: 'Diptote Noun', def: 'اسم معرب لا يقبل التنوين ويُرفع بالضمة ويُنصب ويُجر بالفتحة نيابة عن الكسرة ما لم يُضف أو يقترن بـ (أل).' },
   { subject: 'kifayat', unit: 'الفترة الأولى', lesson: 'صفحة 2: نواسخ الجملة الاسمية', ar: 'الأفعال الناسخة', en: 'Kana & Sisters', def: 'أفعال تدخل على الجملة الاسمية فترفع المبتدأ ويُسمى اسمها وتنصب الخبر ويُسمى خبرها.' },
   { subject: 'kifayat', unit: 'الفترة الأولى', lesson: 'صفحة 2: نواسخ الجملة الاسمية', ar: 'الحروف الناسخة', en: 'Inna & Sisters', def: 'حروف تدخل على الجملة الاسمية فتنصب المبتدأ ويُسمى اسمها وترفع الخبر ويُسمى خبرها.' },
@@ -238,6 +257,23 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   { subject: 'critical_thinking', unit: 'الوحدة الثانية', lesson: 'الدرس 5: المنهج التجريبي', ar: 'الاستقراء والاستنتاج', en: 'Induction & Deduction', def: 'الاستقراء انتقال من الجزئيات إلى الكليات اعتماداً على الملاحظة والتجربة، بينما الاستنتاج انتقال من الكليات إلى الجزئيات.' },
   { subject: 'critical_thinking', unit: 'الوحدة الثانية', lesson: 'الدرس 6: الذكاء الاصطناعي', ar: 'الذكاء الاصطناعي والروبوت', en: 'Artificial Intelligence', def: 'فرع من علوم الحاسوب يبني أنظمة تحاكي التعلم والاستنتاج البشري، بينما ينفرد العقل البشري بالشعور بالذات والوعي والعواطف.' },
   { subject: 'critical_thinking', unit: 'الوحدة الثانية', lesson: 'الدرس 7: الحقيقة العلمية', ar: 'روح العلم والحقيقة العلمية', en: 'Scientific Spirit', def: 'روح العلم هي الشك المنهجي والموضوعية، وتنتج عنها حقيقة علمية دقيقة وموضوعية قابلة للتعديل والتصحيح مع ظهور أدلة جديدة.' },
+
+  // القرآن الكريم وتفسيره
+  { subject: 'quran', unit: 'الوحدة 1', lesson: 'الدرس 1: التعريف بعلم التفسير ونشأته', ar: 'التفسير بالمأثور والتفسير بالرأي', en: 'Tafsir Methods', def: 'التفسير بالمأثور هو تفسير القرآن بالقرآن أو بالسنة أو بأقوال الصحابة والتابعين، والتفسير بالرأي المحمود هو الاجتهاد الموافق للغة العربية وقواعد الشرع.' },
+  { subject: 'quran', unit: 'الوحدة 1', lesson: 'الدرس 2: فضل التفسير وضوابطه', ar: 'ضوابط التفسير الصحيح', en: 'Rules of Tafsir', def: 'الالتزام بتفسير السلف، والعلم باللغة العربية وأسباب النزول، والابتعاد عن البدع والتقليد المذموم والقول على الله بغير علم.' },
+  { subject: 'quran', unit: 'الوحدة 2', lesson: 'الدرس 5: تفسير سورة الفاتحة (1–7)', ar: 'المغضوب عليهم والضالون', en: 'Al-Fatihah 1-7', def: 'المغضوب عليهم هم من علموا الحق ولم يعملوا به كاليهود، والضالون هم من عبدوا الله على جهل وضلال كالنصارى، وهدانا الله الصراط المستقيم: الإسلام.' },
+  { subject: 'quran', unit: 'الوحدة 3', lesson: 'الدرس 6: تفسير سورة يونس (3–10)', ar: 'الضياء والنور', en: 'Sun Light & Moon Light', def: 'الضياء نور ذاتي قوي مصحوب بحرارة وإشعاع كالشمس، بينما النور ضوء لطيف منعكس ومستفاد كالقمر في وصفه تعالى ﴿الشمس ضياءً والقمر نوراً﴾.' },
+  { subject: 'quran', unit: 'الوحدة 3', lesson: 'الدرس 6: تفسير سورة يونس (3–10)', ar: 'الإظهار الحلقي', en: 'Izhar Halqi', def: 'إخراج النون الساكنة أو التنوين من مخرجهما بغير غنة زائدة إذا أتى بعدهما أحد حروف الحلق الستة: الهمزة والهاء والعين والحاء والغين والخاء.' },
+  { subject: 'quran', unit: 'الوحدة 3', lesson: 'الدرس 7: تفسير سورة يونس (26–33)', ar: 'الحسنى والزيادة', en: 'Al-Husna & Ziyadah', def: 'الحسنى هي الجنة التي وعد الله بها المحسنين، والزيادة هي أعظم نعيمها وهو النظر إلى وجه الله الكريم يوم القيامة كما صح عن النبي ﷺ.' },
+  { subject: 'quran', unit: 'الوحدة 3', lesson: 'الدرس 7–8: سورة يونس', ar: 'الإدغام بغنة وبغير غنة', en: 'Idgham Rules', def: 'إدخال النون الساكنة أو التنوين في أحد حروف «يرملون»؛ فيكون بغنة حركتين عند حروف «ينمو» وبغير غنة عند اللام والراء.' },
+  { subject: 'quran', unit: 'الوحدة 4', lesson: 'الدرس 9: تفسير سورة هود (96–108)', ar: 'الإقلاب', en: 'Iqlab Rule', def: 'قلب النون الساكنة أو التنوين ميماً مخفاة عند ملاقاتها حرف الباء مع بقاء الغنة مقدار حركتين بتلامس لطيف للشفتين.' },
+  { subject: 'quran', unit: 'الوحدة 4', lesson: 'الدرس 10: تفسير سورة هود (112–123)', ar: 'الإخفاء الحقيقي', en: 'Ikhfa Haqiqi', def: 'النطق بالنون الساكنة أو التنوين بصفة متوسطة بين الإظهار والإدغام مع بقاء الغنة عند الحروف الخمسة عشر المجموعة في أوائل بيت «صف ذا ثنا...».' },
+  { subject: 'quran', unit: 'الوحدة 5–6', lesson: 'الدروس 11–13: أحكام الميم الساكنة', ar: 'أحكام الميم الساكنة', en: 'Meem Sakinah Rules', def: 'ثلاثة أحكام: الإخفاء الشفوي عند الباء، والإدغام الصغير عند الميم بغنة حركتين، والإظهار الشفوي عند سائر الحروف الستة والعشرين بلا غنة زائدة.' },
+  { subject: 'quran', unit: 'الوحدة 6', lesson: 'الدرس 14: تفسير سورة الرعد (19–29)', ar: 'القلقلة', en: 'Qalqalah', def: 'اضطراب المخرج عند النطق بأحد حروف «قطب جد» (ق، ط، ب، ج، د) حال سكونه حتى يُسمع له نبرة قوية واضحة وصلاً ووقفاً.' },
+  { subject: 'quran', unit: 'الوحدة 7–8', lesson: 'الدروس 16–18: تفخيم وترقيق الراء واللام', ar: 'أحكام الراء ولفظ الجلالة', en: 'Tafkhim & Tarqiq', def: 'تفخم الراء مفتوحة ومضمومة أو ساكنة بعد فتح أو ضم وترقق مكسورة أو ساكنة بعد كسر بلا استعلاء؛ وتفخم لام «الله» بعد فتح أو ضم وترقق بعد كسر.' },
+  { subject: 'quran', unit: 'الوحدة 9', lesson: 'الدرس 19–20: سورة النحل', ar: 'المد المتصل والمد المنفصل', en: 'Madd Muttasil & Munfasil', def: 'المتصل واجب (4–5 حركات) لاجتماع المد والهمز في كلمة واحدة؛ والمنفصل جائز (2 أو 4 حركات في المنهج) لكون المد آخر كلمة والهمز أول الكلمة التالية.' },
+  { subject: 'quran', unit: 'الوحدة 9', lesson: 'الدرس 21: تفسير سورة النحل (120–128)', ar: 'المد العارض للسكون والمعية', en: 'Madd Arid Lil-Sukoon', def: 'مد عارض للسكون يجوز فيه 2 أو 4 أو 6 حركات عند الوقف؛ ومعية الله الخاصة لأهل التقوى والإحسان بالنصر والتأييد مقابل المعية العامة بالعلم والإحاطة.' },
+  { subject: 'quran', unit: 'الوحدة 10', lesson: 'الدرس 22–25: سورة الإسراء', ar: 'مد البدل والوحي المنجّم', en: 'Madd Badal', def: 'مد البدل حركتان لتقدم الهمز على حرف المد نحو ﴿آمنوا﴾ و﴿أوتوا﴾؛ ونزل القرآن مفرقاً على 23 سنة لتيسير تلاوته وتثبيت الفؤاد والتدرج بالتشريع.' },
 ];
 
 export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
@@ -247,11 +283,11 @@ export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
   { id: 'bio_king', subject: 'biology', tier: 'gold', icon: '👑', title: 'ملك الأحياء', desc: 'حقق العلامة الكاملة 100% في اختبار أحياء مكون من 10 أسئلة على الأقل.', points: 100 },
   { id: 'bio_challenge_legend', subject: 'biology', tier: 'legendary', icon: '🏆', title: 'أسطورة تحدي الأحياء', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة الأحياء (10 أسئلة على الأقل).', points: 200 },
 
-  // الكفايات اللغوية 1
-  { id: 'kif_first_step', subject: 'kifayat', tier: 'bronze', icon: '📖', title: 'طالب البيان', desc: 'أكمل اختباراً في الكفايات اللغوية 1 (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
+  // الكفايات اللغوية 1-1
+  { id: 'kif_first_step', subject: 'kifayat', tier: 'bronze', icon: '📖', title: 'طالب البيان', desc: 'أكمل اختباراً في الكفايات اللغوية 1-1 (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
   { id: 'kif_high_score', subject: 'kifayat', tier: 'silver', icon: '✍️', title: 'فصيح اللسان', desc: 'حقق 80% أو أكثر في اختبار كفايات مكون من 8 أسئلة على الأقل.', points: 50 },
   { id: 'kif_master', subject: 'kifayat', tier: 'gold', icon: '📜', title: 'سيد الكفايات اللغوية', desc: 'حقق العلامة الكاملة 100% في اختبار كفايات مكون من 10 أسئلة على الأقل.', points: 100 },
-  { id: 'kif_challenge_legend', subject: 'kifayat', tier: 'legendary', icon: '🌟', title: 'أسطورة تحدي الكفايات', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي للكفايات اللغوية (10 أسئلة على الأقل).', points: 200 },
+  { id: 'kif_challenge_legend', subject: 'kifayat', tier: 'legendary', icon: '🌟', title: 'أسطورة تحدي الكفايات', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي للكفايات اللغوية 1-1 (10 أسئلة على الأقل).', points: 200 },
 
   // الكيمياء 1
   { id: 'chem_first_step', subject: 'chemistry', tier: 'bronze', icon: '🧪', title: 'مكتشف المختبر', desc: 'أكمل اختباراً في الكيمياء 1 (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
@@ -271,6 +307,12 @@ export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
   { id: 'ct_master', subject: 'critical_thinking', tier: 'gold', icon: '🦉', title: 'سيد التفكير الناقد', desc: 'حقق العلامة الكاملة 100% في اختبار التفكير الناقد مكون من 10 أسئلة على الأقل.', points: 100 },
   { id: 'ct_challenge_legend', subject: 'critical_thinking', tier: 'legendary', icon: '💠', title: 'أسطورة تحدي التفكير الناقد', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي للتفكير الناقد (10 أسئلة على الأقل).', points: 200 },
 
+  // القرآن الكريم وتفسيره
+  { id: 'quran_first_step', subject: 'quran', tier: 'bronze', icon: '🕌', title: 'قارئ مثابر', desc: 'أكمل اختباراً في القرآن الكريم وتفسيره (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
+  { id: 'quran_high_score', subject: 'quran', tier: 'silver', icon: '📖', title: 'متدبر الآيات', desc: 'حقق 80% أو أكثر في اختبار القرآن الكريم وتفسيره مكون من 8 أسئلة على الأقل.', points: 50 },
+  { id: 'quran_master', subject: 'quran', tier: 'gold', icon: '🌟', title: 'حافظ التفسير والتجويد', desc: 'حقق العلامة الكاملة 100% في اختبار القرآن الكريم وتفسيره مكون من 10 أسئلة على الأقل.', points: 100 },
+  { id: 'quran_challenge_legend', subject: 'quran', tier: 'legendary', icon: '🏆', title: 'أسطورة تحدي القرآن وتفسيره', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة القرآن الكريم وتفسيره (10 أسئلة على الأقل).', points: 200 },
+
   // الإنجازات العامة والمهارات التراكمية
   { id: 'gen_daily_1', subject: 'general', tier: 'bronze', icon: '☀️', title: 'انطلاقة اليوم', desc: 'أجب إجابة صحيحة على سؤال اليوم.', points: 25 },
   { id: 'gen_answers_50', subject: 'general', tier: 'bronze', icon: '🎯', title: 'نصف مئة دقيقة', desc: 'اجمع 50 إجابة صحيحة تراكمية عبر اختبارات المواد والتحدي.', points: 25 },
@@ -279,7 +321,7 @@ export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
   { id: 'gen_answers_150', subject: 'general', tier: 'silver', icon: '🚀', title: 'بنك التفوق', desc: 'اجمع 150 إجابة صحيحة تراكمية عبر اختباراتك وتحدياتك.', points: 75 },
   { id: 'gen_daily_7', subject: 'general', tier: 'gold', icon: '🥇', title: 'بطل الأسبوع المتواصل', desc: 'حافظ على سلسلة إجابات صحيحة في سؤال اليوم لمدة 7 أيام متتالية.', points: 100 },
   { id: 'gen_hard_conqueror', subject: 'general', tier: 'gold', icon: '🛡️', title: 'قاهر الصعاب', desc: 'اجتز اختباراً بمستوى «صعب» (8 أسئلة فأكثر) بنسبة 80% على الأقل.', points: 120 },
-  { id: 'gen_polymath', subject: 'general', tier: 'legendary', icon: '🎓', title: 'المتفوق الشامل', desc: 'أكمل اختباراً ناجحاً واحداً على الأقل في كل من المواد الخمس.', points: 200 },
+  { id: 'gen_polymath', subject: 'general', tier: 'legendary', icon: '🎓', title: 'المتفوق الشامل', desc: 'أكمل اختباراً ناجحاً واحداً على الأقل في جميع المواد المتاحة باختبارات في المنصة.', points: 200 },
 ];
 
 export const QURAN_SURAHS: string[] = [

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SUBJECT_META } from '../data/curriculum';
+import { LESSONS_DATA, SUBJECT_META } from '../data/curriculum';
 import {
   ChallengeDifficultyChoice,
   ChallengePeriodKey,
@@ -76,7 +76,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 },
                 {
                   key: 'kifayat',
-                  title: '📖 الكفايات اللغوية 1',
+                  title: '📖 الكفايات اللغوية 1-1',
                   sub: 'الأولى (1–5) والثانية (6–14) والنهائية الشاملة',
                   badgeCls: 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300',
                 },
@@ -98,9 +98,18 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                   sub: 'الفترة الشاملة (الوحدتان الأولى والثانية · 16 درساً)',
                   badgeCls: 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300',
                 },
+                {
+                  key: 'quran',
+                  title: '🕌 القرآن الكريم وتفسيره',
+                  sub: 'تقويم مستمر · شامل للمنهج كاملاً (بدون فترات)',
+                  badgeCls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
+                },
               ] as const
             ).map((item) => {
               const active = challengeSubject === item.key;
+              const hasSubjQuestions = LESSONS_DATA.some(
+                (l) => l.subject === item.key && l.questions.length > 0,
+              );
               return (
                 <button
                   key={item.key}
@@ -124,7 +133,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                       active ? 'bg-white/20 text-white' : item.badgeCls
                     }`}
                   >
-                    متاحة
+                    {hasSubjQuestions ? 'متاحة' : 'بانتظار الأسئلة'}
                   </span>
                 </button>
               );
@@ -133,8 +142,25 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
         </div>
 
         <div className="space-y-2.5">
-          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">2. اختر النطاق الزمني في المنهج:</label>
-          {meta.twoModeOnly ? (
+          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+            {meta.continuousAssessment ? '2. نظام التحدي في هذه المادة:' : '2. اختر النطاق الزمني في المنهج:'}
+          </label>
+          {meta.continuousAssessment ? (
+            <div className="grid grid-cols-1 gap-3">
+              <button
+                type="button"
+                onClick={() => onSelectPeriod('full')}
+                className="p-4 rounded-2xl border-2 text-right transition bg-indigo-600 text-white border-indigo-600"
+              >
+                <div className="font-black text-xs sm:text-sm">
+                  🕌 تقويم مستمر — الاختبار الشامل للمنهج كاملاً (بدون فترات)
+                </div>
+                <div className="text-[11px] font-semibold mt-0.5 opacity-90">
+                  {meta.comprehensiveSub || 'مادة تقويم مستمر بدون فترات — يشمل كامل المنهج المعتمد تلقائياً'}
+                </div>
+              </button>
+            </div>
+          ) : meta.twoModeOnly ? (
             <div className="grid grid-cols-1 gap-3">
               <button
                 type="button"
@@ -320,7 +346,9 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
             {availableCount === 0 ? (
               <span className="text-amber-700 dark:text-amber-300">
-                لا توجد أسئلة مطابقة لمستوى الصعوبة المختار في هذا النطاق حالياً.
+                {meta.continuousAssessment && !LESSONS_DATA.some((l) => l.subject === challengeSubject && l.questions.length > 0)
+                  ? `لم تُضف أسئلة معتمدة لمادة ${meta.name} بعد؛ سيتاح التحدي تلقائياً فور اعتماد المحتوى.`
+                  : 'لا توجد أسئلة مطابقة لمستوى الصعوبة المختار في هذا النطاق حالياً.'}
               </span>
             ) : typeof availableCount === 'number' ? (
               <span>

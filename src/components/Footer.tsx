@@ -15,7 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ selectedSchool }) => {
         منصتك الذكية للمراجعة والاختبارات، طوّر مستواك، اختبر معرفتك، واجمع الإنجازات والأوسمة في رحلتك نحو التفوق.
       </div>
       <div className="text-sm font-black text-slate-800 dark:text-slate-200 pt-1">
-        إعداد الطلاب: نبراس قاسم - عبدالغفار نضال - إبراهيم محسن
+        إعداد الطلاب: نبراس قاسم-YE - عبدالغفار نضال-PS - إبراهيم محسن-YE
       </div>
       <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-400">
         {selectedSchool
