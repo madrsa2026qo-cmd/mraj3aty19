@@ -26,6 +26,7 @@ import {
 } from './components/Modals';
 import {
   ENABLE_GRADE_PORTAL,
+  PortalCurriculumScreen,
   PortalGradesScreen,
   PortalTermsScreen,
   PortalWelcomeScreen,
@@ -817,10 +818,18 @@ export default function App() {
       if (changed) {
         resetStageWorkspace();
       }
-      navigateTo('portal-terms-screen');
+      navigateTo('subjects-screen');
     },
     [curriculumSelection, navigateTo, resetStageWorkspace],
   );
+
+  const handleSelectTermOne = useCallback(() => {
+    if (selectedSchool && selectedCurriculum) {
+      navigateTo('subjects-screen');
+      return;
+    }
+    navigateTo('portal-curriculum-screen');
+  }, [navigateTo, selectedCurriculum, selectedSchool]);
 
   const handleChangeCurriculumFromSettings = useCallback(
     (selection: CurriculumSelectionState) => {
@@ -851,6 +860,8 @@ export default function App() {
       navigateTo('challenge-setup-screen');
     } else if (currentScreen === 'results-screen') {
       navigateTo('setup-screen');
+    } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-curriculum-screen') {
+      navigateTo('portal-terms-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen') {
       navigateTo('portal-grades-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen') {
@@ -1109,7 +1120,6 @@ export default function App() {
           <PortalGradesScreen
             selectedSchool={selectedSchool}
             selectedCurriculum={selectedCurriculum}
-            onSelectCurriculum={handleSelectCurriculumFromPortal}
             onSelectFirstSecondary={() => navigateTo('portal-terms-screen')}
             onBackToWelcome={() => navigateTo('portal-welcome-screen')}
           />
@@ -1118,8 +1128,18 @@ export default function App() {
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen' && (
           <PortalTermsScreen
             selectedSchool={selectedSchool}
-            onSelectTermOne={() => navigateTo('subjects-screen')}
+            onSelectTermOne={handleSelectTermOne}
+            onOpenCurriculumScreen={() => navigateTo('portal-curriculum-screen')}
             onBackToGrades={() => navigateTo('portal-grades-screen')}
+          />
+        )}
+
+        {ENABLE_GRADE_PORTAL && currentScreen === 'portal-curriculum-screen' && (
+          <PortalCurriculumScreen
+            selectedSchool={selectedSchool}
+            selectedCurriculum={selectedCurriculum}
+            onSelectCurriculum={handleSelectCurriculumFromPortal}
+            onBackToTerms={() => navigateTo('portal-terms-screen')}
           />
         )}
 

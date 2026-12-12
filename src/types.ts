@@ -10,6 +10,7 @@ export type ScreenId =
   | 'portal-welcome-screen'
   | 'portal-grades-screen'
   | 'portal-terms-screen'
+  | 'portal-curriculum-screen'
   | 'subjects-screen'
   | 'setup-screen'
   | 'exam-screen'
