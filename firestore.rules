@@ -1,0 +1,863 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== Shared Primitives ====================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameId(name) {
+      return name is string && name.size() >= 3 && name.size() <= 20
+        && name.matches('^[a-z0-9_]+$')
+        && !name.matches('^(admin|administrator|moderator|mod|developer|dev|support|mraj3aty|system|root|staff|official)$');
+    }
+
+    function isBoundedList(maxLimit) {
+      return request.query.limit != null && request.query.limit <= maxLimit;
+    }
+
+    function isValidSubjectKey(subj) {
+      return subj in ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'];
+    }
+
+    // ==================== Account Status & Role Helpers ====================
+
+    function userProfileExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function userProfileData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerifiedUser()
+        && userProfileExists(request.auth.uid)
+        && userProfileData(request.auth.uid).accountStatus == 'active';
+    }
+
+    function isBootstrappedDeveloper() {
+      return isVerifiedUser()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'mraj3aty@gmail.com';
+    }
+
+    function isTargetBootstrappedDeveloper(uid) {
+      return exists(/databases/$(database)/documents/userPrivate/$(uid))
+        && get(/databases/$(database)/documents/userPrivate/$(uid)).data.email is string
+        && get(/databases/$(database)/documents/userPrivate/$(uid)).data.email.lower() == 'mraj3aty@gmail.com';
+    }
+
+    function hasRoleDoc(uid) {
+      return exists(/databases/$(database)/documents/roles/$(uid));
+    }
+
+    function roleDocData(uid) {
+      return get(/databases/$(database)/documents/roles/$(uid)).data;
+    }
+
+    function targetHasAdminOrDevRole(uid) {
+      return isTargetBootstrappedDeveloper(uid)
+        || (hasRoleDoc(uid) && roleDocData(uid).role in ['admin', 'developer']);
+    }
+
+    function isDeveloper() {
+      return isBootstrappedDeveloper()
+        || (isActiveUser() && hasRoleDoc(request.auth.uid) && roleDocData(request.auth.uid).role == 'developer');
+    }
+
+    function isAdmin() {
+      return isActiveUser() && hasRoleDoc(request.auth.uid) && roleDocData(request.auth.uid).role == 'admin';
+    }
+
+    function isModerator() {
+      return isActiveUser() && hasRoleDoc(request.auth.uid) && roleDocData(request.auth.uid).role == 'moderator';
+    }
+
+    function isStaff() {
+      return isDeveloper() || isAdmin() || isModerator();
+    }
+
+    function staffRoleLabel() {
+      return isDeveloper() ? 'developer' : (isAdmin() ? 'admin' : 'moderator');
+    }
+
+    // ==================== Validation Blueprints ====================
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'normalizedUsername', 'displayName',
+          'curriculumId', 'accountStatus', 'schemaVersion', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'normalizedUsername', 'displayName',
+          'curriculumId', 'schoolId', 'avatarPreset', 'accountStatus',
+          'schemaVersion', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 20
+        && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.normalizedUsername is string && isValidUsernameId(data.normalizedUsername)
+        && data.normalizedUsername == data.username.lower()
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 30
+        && data.curriculumId is string && data.curriculumId.size() >= 1 && data.curriculumId.size() <= 40
+        && (!('schoolId' in data) || data.schoolId == null || (data.schoolId is string && data.schoolId.size() <= 40))
+        && (!('avatarPreset' in data) || data.avatarPreset == null || (data.avatarPreset is string && data.avatarPreset.size() <= 32))
+        && data.accountStatus in ['active', 'suspended']
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'authProvider', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'authProvider', 'migratedFromLocalAt',
+          'activeCurriculumSelection', 'schemaVersion', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.authProvider in ['google.com']
+        && (!('migratedFromLocalAt' in data) || data.migratedFromLocalAt == null || data.migratedFromLocalAt is timestamp)
+        && (!('activeCurriculumSelection' in data) || data.activeCurriculumSelection == null || (
+          data.activeCurriculumSelection is map
+          && data.activeCurriculumSelection.keys().hasAll(['mode', 'curriculumId'])
+          && data.activeCurriculumSelection.keys().hasOnly(['mode', 'schoolId', 'curriculumId', 'verifiedAt'])
+          && data.activeCurriculumSelection.mode in ['general', 'school']
+          && data.activeCurriculumSelection.curriculumId is string
+          && data.activeCurriculumSelection.curriculumId.size() <= 40
+        ))
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll([
+          'uid', 'globalSettings', 'stageSettings', 'quranReciter',
+          'achievementSoundEnabled', 'schemaVersion', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'globalSettings', 'stageSettings', 'quranReciter',
+          'achievementSoundEnabled', 'schemaVersion', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.globalSettings is map
+        && data.globalSettings.keys().hasAll(['themeMode', 'fontSize', 'reducedMotion'])
+        && data.globalSettings.keys().hasOnly(['themeMode', 'fontSize', 'reducedMotion'])
+        && data.globalSettings.themeMode in ['light', 'dark']
+        && data.globalSettings.fontSize in ['normal', 'large', 'xlarge']
+        && data.globalSettings.reducedMotion is bool
+        && data.stageSettings is map
+        && data.stageSettings.keys().hasAll([
+          'defaultInstantFeedback', 'defaultQuestionCount', 'defaultDurationMinutes',
+          'defaultNoTimer', 'showDifficultyBadge', 'englishAudioSpeed', 'autoPlayEnglishAudio'
+        ])
+        && data.stageSettings.keys().hasOnly([
+          'defaultInstantFeedback', 'defaultQuestionCount', 'defaultDurationMinutes',
+          'defaultNoTimer', 'showDifficultyBadge', 'englishAudioSpeed', 'autoPlayEnglishAudio'
+        ])
+        && data.stageSettings.defaultInstantFeedback is bool
+        && data.stageSettings.defaultQuestionCount in [5, 10, 15, 20]
+        && data.stageSettings.defaultDurationMinutes in [15, 30, 45, 60]
+        && data.stageSettings.defaultNoTimer is bool
+        && data.stageSettings.showDifficultyBadge is bool
+        && data.stageSettings.englishAudioSpeed in ['normal', 'slow']
+        && data.stageSettings.autoPlayEnglishAudio is bool
+        && data.quranReciter in ['luhaidan', 'dosari', 'sudais', 'muaiqly', 'minshawi']
+        && data.achievementSoundEnabled is bool
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameDoc(data) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 20
+        && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoleDoc(data) {
+      return data.keys().hasAll(['uid', 'role', 'assignedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'assignedBy', 'note', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.role in ['moderator', 'admin', 'developer']
+        && data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubjectCounterMap(m) {
+      return m is map
+        && m.keys().hasAll(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'])
+        && m.keys().hasOnly(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'])
+        && m.biology is int && m.biology >= 0 && m.biology <= 100000
+        && m.kifayat is int && m.kifayat >= 0 && m.kifayat <= 100000
+        && m.chemistry is int && m.chemistry >= 0 && m.chemistry <= 100000
+        && m.english is int && m.english >= 0 && m.english <= 100000
+        && m.critical_thinking is int && m.critical_thinking >= 0 && m.critical_thinking <= 100000
+        && m.quran is int && m.quran >= 0 && m.quran <= 100000
+        && m.digital_tech is int && m.digital_tech >= 0 && m.digital_tech <= 100000;
+    }
+
+    function isValidUserProgress(data) {
+      return data.keys().hasAll([
+          'uid', 'schemaVersion', 'dailyState', 'metrics',
+          'unlockedAchievements', 'source', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'schemaVersion', 'dailyState', 'metrics',
+          'unlockedAchievements', 'lastDailyServerAt', 'source', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.source == 'client_spark_unverified'
+        && data.dailyState is map
+        && data.dailyState.keys().hasAll(['streak', 'lastAnsweredDate', 'todayAnswer', 'todayQuestionId', 'todayPeriod'])
+        && data.dailyState.keys().hasOnly(['streak', 'lastAnsweredDate', 'todayAnswer', 'todayQuestionId', 'todayPeriod'])
+        && data.dailyState.streak is int && data.dailyState.streak >= 0 && data.dailyState.streak <= 3650
+        && (data.dailyState.lastAnsweredDate == null || (data.dailyState.lastAnsweredDate is string && data.dailyState.lastAnsweredDate.size() <= 20))
+        && (data.dailyState.todayAnswer == null || (data.dailyState.todayAnswer is int && data.dailyState.todayAnswer >= 0 && data.dailyState.todayAnswer <= 5))
+        && (data.dailyState.todayQuestionId == null || (data.dailyState.todayQuestionId is string && data.dailyState.todayQuestionId.size() <= 80))
+        && data.dailyState.todayPeriod in ['period1', 'period2', 'custom']
+        && data.metrics is map
+        && data.metrics.keys().hasAll([
+          'examsCompleted', 'challengesCompleted', 'totalCorrectAnswers',
+          'totalQuestionsAnswered', 'hardExamsPassedCount', 'glossaryMasteredCount'
+        ])
+        && data.metrics.keys().hasOnly([
+          'examsCompleted', 'challengesCompleted', 'totalCorrectAnswers',
+          'totalQuestionsAnswered', 'hardExamsPassedCount', 'glossaryMasteredCount'
+        ])
+        && isValidSubjectCounterMap(data.metrics.examsCompleted)
+        && isValidSubjectCounterMap(data.metrics.challengesCompleted)
+        && data.metrics.totalCorrectAnswers is int && data.metrics.totalCorrectAnswers >= 0 && data.metrics.totalCorrectAnswers <= 500000
+        && data.metrics.totalQuestionsAnswered is int && data.metrics.totalQuestionsAnswered >= 0 && data.metrics.totalQuestionsAnswered <= 500000
+        && data.metrics.totalCorrectAnswers <= data.metrics.totalQuestionsAnswered
+        && data.metrics.hardExamsPassedCount is int && data.metrics.hardExamsPassedCount >= 0 && data.metrics.hardExamsPassedCount <= 100000
+        && data.metrics.glossaryMasteredCount is int && data.metrics.glossaryMasteredCount >= 0 && data.metrics.glossaryMasteredCount <= 500
+        && data.unlockedAchievements is map
+        && data.unlockedAchievements.keys().size() <= 60
+        && (!('lastDailyServerAt' in data) || data.lastDailyServerAt == null || data.lastDailyServerAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGlossaryProgress(data) {
+      return data.keys().hasAll(['uid', 'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.savedKeys is list && data.savedKeys.size() <= 500
+        && (data.savedKeys.size() == 0 || (
+          data.savedKeys[0] is string && data.savedKeys[0].size() <= 160
+          && data.savedKeys[data.savedKeys.size() - 1] is string && data.savedKeys[data.savedKeys.size() - 1].size() <= 160
+        ))
+        && data.masteredKeys is list && data.masteredKeys.size() <= 500
+        && (data.masteredKeys.size() == 0 || (
+          data.masteredKeys[0] is string && data.masteredKeys[0].size() <= 160
+          && data.masteredKeys[data.masteredKeys.size() - 1] is string && data.masteredKeys[data.masteredKeys.size() - 1].size() <= 160
+        ))
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedQuestion(data) {
+      return data.keys().hasAll(['id', 'subject', 'subjectName', 'lessonTitle', 'q', 'correctOption', 'explanation', 'savedAt'])
+        && data.keys().hasOnly(['id', 'subject', 'subjectName', 'lessonTitle', 'q', 'correctOption', 'explanation', 'savedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 80
+        && isValidSubjectKey(data.subject)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80
+        && data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 180
+        && data.q is string && data.q.size() >= 1 && data.q.size() <= 1000
+        && data.correctOption is string && data.correctOption.size() >= 1 && data.correctOption.size() <= 500
+        && data.explanation is string && data.explanation.size() <= 1500
+        && data.savedAt is timestamp;
+    }
+
+    function isValidSavedExam(data) {
+      return data.keys().hasAll(['id', 'date', 'subject', 'subjectName', 'correct', 'total', 'percentage', 'savedAt'])
+        && data.keys().hasOnly(['id', 'date', 'subject', 'subjectName', 'correct', 'total', 'percentage', 'savedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && isValidSubjectKey(data.subject)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80
+        && data.total is int && data.total >= 1 && data.total <= 200
+        && data.correct is int && data.correct >= 0 && data.correct <= data.total
+        && data.percentage is int && data.percentage >= 0 && data.percentage <= 100
+        && data.savedAt is timestamp;
+    }
+
+    function isValidSchoolDoc(data) {
+      return data.keys().hasAll(['id', 'name', 'identitySubtitle', 'curriculumId', 'routingCode', 'available', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'identitySubtitle', 'curriculumId', 'routingCode', 'available', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.identitySubtitle is string && data.identitySubtitle.size() >= 2 && data.identitySubtitle.size() <= 120
+        && data.curriculumId is string && data.curriculumId.size() >= 1 && data.curriculumId.size() <= 40
+        && data.routingCode is string && data.routingCode.size() >= 4 && data.routingCode.size() <= 16
+        && data.available is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorUsername', 'category', 'title', 'description',
+          'status', 'priority', 'schemaVersion', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'authorUsername', 'category', 'subjectId', 'title', 'description',
+          'status', 'priority', 'assignedToUid', 'schemaVersion', 'createdAt', 'updatedAt', 'closedAt'
+        ])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUsername is string && data.authorUsername.size() >= 3 && data.authorUsername.size() <= 20
+        && data.category in ['bug', 'content_error', 'account', 'suggestion']
+        && (!('subjectId' in data) || data.subjectId == null || (data.subjectId is string && data.subjectId.size() <= 40))
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 2000
+        && data.status in ['open', 'in_progress', 'resolved', 'closed']
+        && data.priority in ['low', 'normal', 'high']
+        && (!('assignedToUid' in data) || data.assignedToUid == null || (data.assignedToUid is string && data.assignedToUid.size() <= 128))
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('closedAt' in data) || data.closedAt == null || data.closedAt is timestamp);
+    }
+
+    function ticketData(ticketId) {
+      return get(/databases/$(database)/documents/supportTickets/$(ticketId)).data;
+    }
+
+    function isValidTicketMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderRole', 'senderUsername', 'body', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'senderRole', 'senderUsername', 'body', 'createdAt'])
+        && data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128
+        && data.senderRole in ['student', 'moderator', 'admin', 'developer']
+        && data.senderUsername is string && data.senderUsername.size() >= 3 && data.senderUsername.size() <= 20
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInternalNote(data) {
+      return data.keys().hasAll(['authorUid', 'authorUsername', 'body', 'createdAt'])
+        && data.keys().hasOnly(['authorUid', 'authorUsername', 'body', 'createdAt'])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUsername is string && data.authorUsername.size() >= 3 && data.authorUsername.size() <= 20
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFeedbackItem(data) {
+      return data.keys().hasAll(['authorUid', 'authorUsername', 'title', 'description', 'category', 'status', 'voteCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'authorUsername', 'title', 'description', 'category', 'status', 'voteCount', 'createdAt', 'updatedAt'])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorUsername is string && data.authorUsername.size() >= 3 && data.authorUsername.size() <= 20
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1500
+        && data.category in ['feature', 'content', 'ui', 'other']
+        && data.status in ['under_review', 'planned', 'in_progress', 'done', 'declined']
+        && data.voteCount is int && data.voteCount >= 0 && data.voteCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'body', 'type', 'active', 'createdBy', 'publishedAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'body', 'type', 'active', 'createdBy', 'publishedAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 1000
+        && data.type in ['info', 'warning', 'update']
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.publishedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorRole', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorRole', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+        && data.actorRole in ['moderator', 'admin', 'developer']
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 60
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchemaMeta(data) {
+      return data.keys().hasAll(['currentSchemaVersion', 'minSupportedAppVersion', 'updatedAt'])
+        && data.keys().hasOnly(['currentSchemaVersion', 'minSupportedAppVersion', 'updatedAt'])
+        && data.currentSchemaVersion is int && data.currentSchemaVersion >= 1
+        && data.minSupportedAppVersion is string && data.minSupportedAppVersion.size() >= 1 && data.minSupportedAppVersion.size() <= 24
+        && data.updatedAt is timestamp;
+    }
+
+    // ==================== Collection Rules ====================
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (
+        isOwner(uid)
+        || isAdmin()
+        || isDeveloper()
+      );
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == uid
+        && incoming().accountStatus == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/usernames/$(incoming().normalizedUsername))
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().normalizedUsername)).data.uid == uid;
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid)
+            && existing().accountStatus == 'active'
+            && incoming().username == existing().username
+            && incoming().normalizedUsername == existing().normalizedUsername
+            && incoming().accountStatus == existing().accountStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'curriculumId', 'schoolId', 'avatarPreset', 'schemaVersion', 'updatedAt'
+            ]))
+          || (isOwner(uid)
+            && existing().accountStatus == 'active'
+            && incoming().accountStatus == existing().accountStatus
+            && incoming().normalizedUsername != existing().normalizedUsername
+            && existsAfter(/databases/$(database)/documents/usernames/$(incoming().normalizedUsername))
+            && getAfter(/databases/$(database)/documents/usernames/$(incoming().normalizedUsername)).data.uid == uid
+            && !existsAfter(/databases/$(database)/documents/usernames/$(existing().normalizedUsername))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'normalizedUsername', 'updatedAt'
+            ]))
+          || (isBootstrappedDeveloper()
+            && isOwner(uid)
+            && incoming().accountStatus == 'active'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+          || (isDeveloper()
+            && uid != request.auth.uid
+            && !isTargetBootstrappedDeveloper(uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+          || (isAdmin()
+            && uid != request.auth.uid
+            && !targetHasAdminOrDevRole(uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && (
+        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+      );
+    }
+
+    match /userPrivate/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper());
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isActiveUser()
+        && isOwner(uid)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().authProvider == existing().authProvider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'migratedFromLocalAt', 'activeCurriculumSelection', 'schemaVersion', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && (
+        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+      );
+    }
+
+    match /userSettings/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserSettings(incoming())
+        && incoming().uid == uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isActiveUser()
+        && isOwner(uid)
+        && isValidUserSettings(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'globalSettings', 'stageSettings', 'quranReciter',
+          'achievementSoundEnabled', 'schemaVersion', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && (
+        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+      );
+    }
+
+    match /usernames/{normalizedUsername} {
+      allow get: if isVerifiedUser() && isValidUsernameId(normalizedUsername);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidUsernameId(normalizedUsername)
+        && !exists(/databases/$(database)/documents/usernames/$(normalizedUsername))
+        && isValidUsernameDoc(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().username.lower() == normalizedUsername
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (!userProfileExists(request.auth.uid) || userProfileData(request.auth.uid).accountStatus == 'active');
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidUsernameId(normalizedUsername)
+        && (
+          (existing().uid == request.auth.uid && (
+            !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+            || (existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.normalizedUsername != normalizedUsername
+              && existsAfter(/databases/$(database)/documents/usernames/$(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.normalizedUsername)))
+          ))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(existing().uid))
+        );
+    }
+
+    match /roles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper());
+      allow list: if (isAdmin() || isDeveloper()) && isBoundedList(50);
+      allow create: if isValidId(uid)
+        && isValidRoleDoc(incoming())
+        && incoming().uid == uid
+        && incoming().assignedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedDeveloper() && isOwner(uid) && incoming().role == 'developer')
+          || (uid != request.auth.uid && !isTargetBootstrappedDeveloper(uid) && isDeveloper() && incoming().role in ['moderator', 'admin', 'developer'])
+          || (uid != request.auth.uid && !isTargetBootstrappedDeveloper(uid) && isAdmin() && incoming().role == 'moderator')
+        );
+      allow update: if isValidId(uid)
+        && uid != request.auth.uid
+        && !isTargetBootstrappedDeveloper(uid)
+        && isValidRoleDoc(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().assignedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'note', 'updatedAt'])
+        && (
+          (isBootstrappedDeveloper() && incoming().role in ['moderator', 'admin', 'developer'])
+          || (isDeveloper() && existing().role in ['moderator', 'admin'] && incoming().role in ['moderator', 'admin'])
+          || (isAdmin() && existing().role == 'moderator' && incoming().role == 'moderator')
+        );
+      allow delete: if isValidId(uid)
+        && uid != request.auth.uid
+        && !isTargetBootstrappedDeveloper(uid)
+        && (
+          isBootstrappedDeveloper()
+          || (isDeveloper() && existing().role in ['moderator', 'admin'])
+          || (isAdmin() && existing().role == 'moderator')
+        );
+    }
+
+    match /userProgress/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper());
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isActiveUser()
+        && isOwner(uid)
+        && isValidUserProgress(incoming())
+        && incoming().uid == uid
+        && incoming().updatedAt == request.time
+        && (incoming().dailyState.streak == 0 || incoming().lastDailyServerAt == request.time);
+      allow update: if isValidId(uid)
+        && isActiveUser()
+        && isOwner(uid)
+        && isValidUserProgress(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().dailyState.streak <= existing().dailyState.streak + 1
+        && (
+          !('lastDailyServerAt' in existing())
+          || existing().lastDailyServerAt == null
+          || (incoming().lastDailyServerAt != null && incoming().lastDailyServerAt >= existing().lastDailyServerAt)
+        )
+        && (
+          incoming().dailyState.streak <= existing().dailyState.streak
+          || (
+            incoming().lastDailyServerAt == request.time
+            && (!('lastDailyServerAt' in existing()) || existing().lastDailyServerAt == null || request.time >= existing().lastDailyServerAt + duration.value(12, 'h'))
+          )
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schemaVersion', 'dailyState', 'metrics', 'unlockedAchievements',
+          'lastDailyServerAt', 'source', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && (
+        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+      );
+
+      match /preferences/{prefId} {
+        allow get: if isValidId(uid) && prefId == 'glossary' && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow list: if false;
+        allow create: if isValidId(uid) && prefId == 'glossary'
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidGlossaryProgress(incoming())
+          && incoming().uid == uid
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && prefId == 'glossary'
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidGlossaryProgress(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'
+          ]);
+        allow delete: if isValidId(uid) && prefId == 'glossary' && (
+          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        );
+      }
+
+      match /savedQuestions/{questionId} {
+        allow get: if isValidId(uid) && isValidId(questionId) && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow list: if isValidId(uid) && isOwner(uid) && isBoundedList(100);
+        allow create: if isValidId(uid) && isValidId(questionId)
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidSavedQuestion(incoming())
+          && incoming().savedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(questionId) && (
+          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        );
+      }
+
+      match /savedExams/{examId} {
+        allow get: if isValidId(uid) && isValidId(examId) && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow list: if isValidId(uid) && isOwner(uid) && isBoundedList(100);
+        allow create: if isValidId(uid) && isValidId(examId)
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidSavedExam(incoming())
+          && incoming().savedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(examId) && (
+          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        );
+      }
+    }
+
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId);
+      allow list: if isBoundedList(50);
+      allow create: if isValidId(schoolId)
+        && (isAdmin() || isDeveloper())
+        && isValidSchoolDoc(incoming())
+        && incoming().id == schoolId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(schoolId)
+        && (isAdmin() || isDeveloper())
+        && isValidSchoolDoc(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(schoolId) && (isAdmin() || isDeveloper());
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (
+        isStaff() || (isActiveUser() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isBoundedList(50) && (
+        isStaff() || (isActiveUser() && existing().authorUid == request.auth.uid)
+      );
+      allow create: if isValidId(ticketId)
+        && isActiveUser()
+        && isValidSupportTicket(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().authorUsername == userProfileData(request.auth.uid).username
+        && incoming().status == 'open'
+        && incoming().priority == 'normal'
+        && (!('assignedToUid' in incoming()) || incoming().assignedToUid == null)
+        && (!('closedAt' in incoming()) || incoming().closedAt == null)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorUsername == existing().authorUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isActiveUser()
+            && existing().authorUid == request.auth.uid
+            && existing().status == 'open'
+            && incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'updatedAt']))
+          || (isActiveUser()
+            && existing().authorUid == request.auth.uid
+            && existing().status in ['open', 'in_progress']
+            && incoming().status == 'closed'
+            && incoming().closedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedAt', 'updatedAt']))
+          || (isStaff()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedToUid', 'priority', 'closedAt', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(ticketId) && (isAdmin() || isDeveloper());
+
+      match /messages/{messageId} {
+        allow get: if isValidId(ticketId) && isValidId(messageId) && (
+          isStaff() || (isActiveUser() && ticketData(ticketId).authorUid == request.auth.uid)
+        );
+        allow list: if isValidId(ticketId) && isBoundedList(100) && (
+          isStaff() || (isActiveUser() && ticketData(ticketId).authorUid == request.auth.uid)
+        );
+        allow create: if isValidId(ticketId) && isValidId(messageId)
+          && isActiveUser()
+          && exists(/databases/$(database)/documents/supportTickets/$(ticketId))
+          && isValidTicketMessage(incoming())
+          && incoming().senderUid == request.auth.uid
+          && incoming().senderUsername == userProfileData(request.auth.uid).username
+          && incoming().createdAt == request.time
+          && (
+            (ticketData(ticketId).authorUid == request.auth.uid
+              && ticketData(ticketId).status in ['open', 'in_progress']
+              && incoming().senderRole == 'student')
+            || (isStaff() && incoming().senderRole == staffRoleLabel())
+          );
+        allow update: if false;
+        allow delete: if isValidId(ticketId) && isValidId(messageId) && (isAdmin() || isDeveloper());
+      }
+
+      match /internalNotes/{noteId} {
+        allow get: if isValidId(ticketId) && isValidId(noteId) && isStaff();
+        allow list: if isValidId(ticketId) && isStaff() && isBoundedList(50);
+        allow create: if isValidId(ticketId) && isValidId(noteId)
+          && isStaff()
+          && exists(/databases/$(database)/documents/supportTickets/$(ticketId))
+          && isValidInternalNote(incoming())
+          && incoming().authorUid == request.auth.uid
+          && incoming().authorUsername == userProfileData(request.auth.uid).username
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(ticketId) && isValidId(noteId) && (isAdmin() || isDeveloper());
+      }
+    }
+
+    match /feedbackItems/{itemId} {
+      allow get: if isValidId(itemId) && (
+        isAdmin() || isDeveloper() || (isActiveUser() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isBoundedList(30) && (
+        isAdmin() || isDeveloper() || (isActiveUser() && existing().authorUid == request.auth.uid)
+      );
+      allow create: if isValidId(itemId)
+        && isActiveUser()
+        && isValidFeedbackItem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().authorUsername == userProfileData(request.auth.uid).username
+        && incoming().status == 'under_review'
+        && incoming().voteCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && (isAdmin() || isDeveloper())
+        && isValidFeedbackItem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorUsername == existing().authorUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(itemId) && (isAdmin() || isDeveloper());
+
+      match /votes/{voteId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (
+        isAdmin() || isDeveloper() || existing().active == true
+      );
+      allow list: if isBoundedList(10) && (
+        isAdmin() || isDeveloper() || existing().active == true
+      );
+      allow create: if isValidId(announcementId)
+        && (isAdmin() || isDeveloper())
+        && isValidAnnouncement(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().publishedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId)
+        && (isAdmin() || isDeveloper())
+        && isValidAnnouncement(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().publishedAt == existing().publishedAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(announcementId) && (isAdmin() || isDeveloper());
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || isDeveloper());
+      allow list: if (isAdmin() || isDeveloper()) && isBoundedList(50);
+      allow create: if isValidId(logId)
+        && isStaff()
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorRole == staffRoleLabel()
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /_meta/{docId} {
+      allow get: if docId == 'schema';
+      allow list: if false;
+      allow create, update: if docId == 'schema'
+        && isDeveloper()
+        && isValidSchemaMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if docId == 'schema' && isDeveloper();
+    }
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "entities": {
+    "PublicUserProfile": {
+      "title": "PublicUserProfile",
+      "description": "User profile without PII such as email or phone, readable only by owner, admin, and developer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 20, "pattern": "^[a-zA-Z0-9_]+$" },
+        "normalizedUsername": { "type": "string", "minLength": 3, "maxLength": 20, "pattern": "^[a-z0-9_]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "curriculumId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "schoolId": { "type": "string", "maxLength": 40 },
+        "avatarPreset": { "type": "string", "maxLength": 32 },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "schemaVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "normalizedUsername",
+        "displayName",
+        "curriculumId",
+        "accountStatus",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateUserIdentity": {
+      "title": "PrivateUserIdentity",
+      "description": "Strictly isolated PII and private account metadata for owner and admin only.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "authProvider": { "type": "string", "enum": ["google.com"] },
+        "migratedFromLocalAt": { "type": "string", "format": "date-time" },
+        "activeCurriculumSelection": { "type": "object" },
+        "schemaVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "authProvider", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User UI, stage, and audio preferences synchronized across devices.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "globalSettings": { "type": "object" },
+        "stageSettings": { "type": "object" },
+        "quranReciter": { "type": "string", "enum": ["luhaidan", "dosari", "sudais", "muaiqly", "minshawi"] },
+        "achievementSoundEnabled": { "type": "boolean" },
+        "schemaVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "globalSettings",
+        "stageSettings",
+        "quranReciter",
+        "achievementSoundEnabled",
+        "schemaVersion",
+        "updatedAt"
+      ]
+    },
+    "UsernameLock": {
+      "title": "UsernameLock",
+      "description": "Unique index reservation guaranteeing username uniqueness.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 20, "pattern": "^[a-zA-Z0-9_]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "createdAt"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Tamper-proof RBAC assignment for moderator, admin, and developer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["moderator", "admin", "developer"] },
+        "assignedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "assignedBy", "createdAt", "updatedAt"]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Compact self-reported learning progress (not authoritative for competitive leaderboards).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schemaVersion": { "type": "integer" },
+        "dailyState": { "type": "object" },
+        "metrics": { "type": "object" },
+        "unlockedAchievements": { "type": "object" },
+        "lastDailyServerAt": { "type": "string", "format": "date-time" },
+        "source": { "type": "string", "enum": ["client_spark_unverified"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "schemaVersion",
+        "dailyState",
+        "metrics",
+        "unlockedAchievements",
+        "source",
+        "updatedAt"
+      ]
+    },
+    "GlossaryProgress": {
+      "title": "GlossaryProgress",
+      "description": "Bounded saved and mastered glossary term keys for a student.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "savedKeys": { "type": "array" },
+        "masteredKeys": { "type": "array" },
+        "schemaVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "savedKeys", "masteredKeys", "schemaVersion", "updatedAt"]
+    },
+    "SavedQuestion": {
+      "title": "SavedQuestion",
+      "description": "Bookmarked study question matching SavedQuestionItem.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": {
+          "type": "string",
+          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech"]
+        },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "lessonTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "q": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "correctOption": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "explanation": { "type": "string", "maxLength": 1500 },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "subject", "subjectName", "lessonTitle", "q", "correctOption", "explanation", "savedAt"]
+    },
+    "SavedExam": {
+      "title": "SavedExam",
+      "description": "Bookmarked exam summary matching SavedExamSummary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subject": {
+          "type": "string",
+          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech"]
+        },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "correct": { "type": "integer" },
+        "total": { "type": "integer" },
+        "percentage": { "type": "integer" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "subject", "subjectName", "correct", "total", "percentage", "savedAt"]
+    },
+    "SchoolRecordDoc": {
+      "title": "SchoolRecordDoc",
+      "description": "Public curriculum routing directory entry managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "identitySubtitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "curriculumId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "routingCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "available": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "identitySubtitle", "curriculumId", "routingCode", "available", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Student support or content error report ticket.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorUsername": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "category": { "type": "string", "enum": ["bug", "content_error", "account", "suggestion"] },
+        "subjectId": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "priority": { "type": "string", "enum": ["low", "normal", "high"] },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "schemaVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "closedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorUsername",
+        "category",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "schemaVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TicketMessage": {
+      "title": "TicketMessage",
+      "description": "Public reply message between ticket owner and staff.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderRole": { "type": "string", "enum": ["student", "moderator", "admin", "developer"] },
+        "senderUsername": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderRole", "senderUsername", "body", "createdAt"]
+    },
+    "TicketInternalNote": {
+      "title": "TicketInternalNote",
+      "description": "Staff-only internal note isolated in a separate subcollection.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorUsername": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorUsername", "body", "createdAt"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "Private suggestion and feature request readable only by its author, admin, and developer.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorUsername": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "title": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "category": { "type": "string", "enum": ["feature", "content", "ui", "other"] },
+        "status": { "type": "string", "enum": ["under_review", "planned", "in_progress", "done", "declined"] },
+        "voteCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorUsername", "title", "description", "category", "status", "voteCount", "createdAt", "updatedAt"]
+    },
+    "FeedbackVote": {
+      "title": "FeedbackVote",
+      "description": "Deprecated vote subcollection disabled in Firestore security rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform-wide announcement managed by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "type": { "type": "string", "enum": ["info", "warning", "update"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "active", "createdBy", "publishedAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable staff action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorRole": { "type": "string", "enum": ["moderator", "admin", "developer"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetCollection": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorRole", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "SchemaMeta": {
+      "title": "SchemaMeta",
+      "description": "Global schema version and client compatibility metadata.",
+      "type": "object",
+      "properties": {
+        "currentSchemaVersion": { "type": "integer" },
+        "minSupportedAppVersion": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["currentSchemaVersion", "minSupportedAppVersion", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/PublicUserProfile" },
+      "description": "User profile without PII, readable only by owner, admin, and developer."
+    },
+    "/userPrivate/{uid}": {
+      "schema": { "$ref": "#/entities/PrivateUserIdentity" },
+      "description": "Private user identity and PII isolated from public reads."
+    },
+    "/userSettings/{uid}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User appearance, stage, and audio preferences."
+    },
+    "/usernames/{normalizedUsername}": {
+      "schema": { "$ref": "#/entities/UsernameLock" },
+      "description": "Unique username reservation lock."
+    },
+    "/roles/{uid}": {
+      "schema": { "$ref": "#/entities/StaffRole" },
+      "description": "Isolated staff RBAC roles (absence means student)."
+    },
+    "/userProgress/{uid}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Compact user study progress, daily state, and unlocked achievements."
+    },
+    "/userProgress/{uid}/preferences/glossary": {
+      "schema": { "$ref": "#/entities/GlossaryProgress" },
+      "description": "Saved and mastered glossary keys for the user."
+    },
+    "/userProgress/{uid}/savedQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/SavedQuestion" },
+      "description": "User bookmarked questions."
+    },
+    "/userProgress/{uid}/savedExams/{examId}": {
+      "schema": { "$ref": "#/entities/SavedExam" },
+      "description": "User saved exam summaries."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "School curriculum routing records."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support tickets."
+    },
+    "/supportTickets/{ticketId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TicketMessage" },
+      "description": "Conversation messages on a support ticket."
+    },
+    "/supportTickets/{ticketId}/internalNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/TicketInternalNote" },
+      "description": "Staff-only internal notes on a support ticket."
+    },
+    "/feedbackItems/{itemId}": {
+      "schema": { "$ref": "#/entities/FeedbackItem" },
+      "description": "Private user suggestions and feature requests visible only to author, admin, and developer."
+    },
+    "/feedbackItems/{itemId}/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/FeedbackVote" },
+      "description": "Disabled public voting subcollection (denied by rules)."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable staff audit log."
+    },
+    "/_meta/schema": {
+      "schema": { "$ref": "#/entities/SchemaMeta" },
+      "description": "Schema version metadata."
+    }
+  }
+}

@@ -1,12 +1,15 @@
 import { getCurriculumById, getSchoolById } from '../data/curricula';
 import {
   AchievementMetrics,
+  AuthSyncMeta,
   ChallengeDifficultyChoice,
   CurriculumSelectionState,
   DailyState,
   ExamDifficultyChoice,
   GlobalSettings,
   NormalizedQuestion,
+  QuranReciterConfig,
+  QuranReciterId,
   SavedExamSummary,
   SavedQuestionItem,
   ShuffledQuestion,
@@ -14,6 +17,29 @@ import {
   StageSettings,
   SubjectKey,
 } from '../types';
+import {
+  DEFAULT_GLOBAL_SETTINGS,
+  DEFAULT_SITE_SETTINGS,
+  DEFAULT_STAGE_SETTINGS,
+  getQuranReciterConfig,
+  isQuranReciterId,
+  QURAN_RECITERS,
+  sanitizeGlobalSettings,
+  sanitizeStageSettings,
+  SiteBackupPayload,
+} from './storageValidation';
+
+export type { QuranReciterConfig, QuranReciterId, SiteBackupPayload };
+export {
+  DEFAULT_GLOBAL_SETTINGS,
+  DEFAULT_SITE_SETTINGS,
+  DEFAULT_STAGE_SETTINGS,
+  getQuranReciterConfig,
+  isQuranReciterId,
+  QURAN_RECITERS,
+  sanitizeGlobalSettings,
+  sanitizeStageSettings,
+};
 
 export const STORAGE_KEYS = {
   SAVED_QUESTIONS: 'mraj3aty_saved_questions_v1',
@@ -26,10 +52,12 @@ export const STORAGE_KEYS = {
   QURAN_RECITER: 'mraj3aty_quran_reciter_v1',
   ASSISTANT_HISTORY: 'mraj3aty_assistant_history_v1',
   ACHIEVEMENT_METRICS: 'mraj3aty_achievement_metrics_v1',
+  ACHIEVEMENT_SOUND: 'mraj3aty_achievement_sound_v1',
   SITE_SETTINGS: 'mraj3aty_site_settings_v1',
   GLOBAL_SETTINGS: 'mraj3aty_global_settings_v1',
   STAGE_SETTINGS: 'mraj3aty_stage_settings_v1',
   CURRICULUM_SELECTION: 'mraj3aty_curriculum_selection_v1',
+  AUTH_SYNC_META: 'mraj3aty_auth_sync_meta_v1',
 } as const;
 
 export function shuffleArray<T>(arr: T[]): T[] {
@@ -421,61 +449,7 @@ export function saveMasteredGlossaryTerms(ids: string[]): void {
   localStorage.setItem(STORAGE_KEYS.GLOSSARY_MASTERED, JSON.stringify(ids));
 }
 
-export type QuranReciterId = 'luhaidan' | 'dosari' | 'sudais' | 'muaiqly' | 'minshawi';
-
-export interface QuranReciterConfig {
-  id: QuranReciterId;
-  name: string;
-  shortName: string;
-  riwaya: string;
-  baseUrl: string;
-}
-
-export const QURAN_RECITERS: QuranReciterConfig[] = [
-  {
-    id: 'luhaidan',
-    name: 'الشيخ محمد اللحيدان',
-    shortName: 'محمد اللحيدان',
-    riwaya: 'رواية حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1',
-  },
-  {
-    id: 'dosari',
-    name: 'الشيخ ياسر الدوسري',
-    shortName: 'ياسر الدوسري',
-    riwaya: 'رواية حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1',
-  },
-  {
-    id: 'sudais',
-    name: 'الشيخ عبدالرحمن السديس',
-    shortName: 'عبدالرحمن السديس',
-    riwaya: 'رواية حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1',
-  },
-  {
-    id: 'muaiqly',
-    name: 'الشيخ ماهر المعيقلي',
-    shortName: 'ماهر المعيقلي',
-    riwaya: 'رواية حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1',
-  },
-  {
-    id: 'minshawi',
-    name: 'الشيخ محمد صديق المنشاوي',
-    shortName: 'محمد صديق المنشاوي',
-    riwaya: 'رواية حفص عن عاصم',
-    baseUrl: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1',
-  },
-];
-
-export function isQuranReciterId(val: unknown): val is QuranReciterId {
-  return QURAN_RECITERS.some((r) => r.id === val);
-}
-
-export function getQuranReciterConfig(id: QuranReciterId): QuranReciterConfig {
-  return QURAN_RECITERS.find((r) => r.id === id) || QURAN_RECITERS[0];
-}
+// Quran reciters & validation live in storageValidation.ts and are re-exported above.
 
 export function getPreferredQuranReciter(): QuranReciterId {
   try {
@@ -517,54 +491,7 @@ export function saveAssistantMessages(messages: { id: string; sender: 'bot' | 'u
   }
 }
 
-export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
-  themeMode: 'light',
-  fontSize: 'normal',
-  reducedMotion: false,
-};
-
-export const DEFAULT_STAGE_SETTINGS: StageSettings = {
-  defaultInstantFeedback: true,
-  defaultQuestionCount: 10,
-  defaultDurationMinutes: 30,
-  defaultNoTimer: false,
-  showDifficultyBadge: true,
-  englishAudioSpeed: 'normal',
-  autoPlayEnglishAudio: false,
-};
-
-export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  ...DEFAULT_GLOBAL_SETTINGS,
-  ...DEFAULT_STAGE_SETTINGS,
-};
-
-function sanitizeGlobalSettings(rawObj: unknown): GlobalSettings {
-  if (!rawObj || typeof rawObj !== 'object') return DEFAULT_GLOBAL_SETTINGS;
-  const p = rawObj as Record<string, unknown>;
-  return {
-    themeMode: p.themeMode === 'dark' ? 'dark' : 'light',
-    fontSize: p.fontSize === 'large' || p.fontSize === 'xlarge' ? p.fontSize : 'normal',
-    reducedMotion: Boolean(p.reducedMotion),
-  };
-}
-
-function sanitizeStageSettings(rawObj: unknown): StageSettings {
-  if (!rawObj || typeof rawObj !== 'object') return DEFAULT_STAGE_SETTINGS;
-  const p = rawObj as Record<string, unknown>;
-  return {
-    defaultInstantFeedback: p.defaultInstantFeedback !== false,
-    defaultQuestionCount: [5, 10, 15, 20].includes(Number(p.defaultQuestionCount))
-      ? Number(p.defaultQuestionCount)
-      : 10,
-    defaultDurationMinutes: [15, 30, 45, 60].includes(Number(p.defaultDurationMinutes))
-      ? Number(p.defaultDurationMinutes)
-      : 30,
-    defaultNoTimer: Boolean(p.defaultNoTimer),
-    showDifficultyBadge: p.showDifficultyBadge !== false,
-    englishAudioSpeed: p.englishAudioSpeed === 'slow' ? 'slow' : 'normal',
-    autoPlayEnglishAudio: Boolean(p.autoPlayEnglishAudio),
-  };
-}
+// Settings defaults & sanitizers live in storageValidation.ts and are re-exported above.
 
 export function getGlobalSettings(): GlobalSettings {
   try {
@@ -713,22 +640,6 @@ export function applySiteSettingsToDom(settings: Pick<GlobalSettings, 'themeMode
     settings.fontSize === 'xlarge' ? '18.5px' : settings.fontSize === 'large' ? '17.25px' : '16px';
 }
 
-export interface SiteBackupPayload {
-  app: 'mraj3aty';
-  version: number;
-  exportedAt: string;
-  settings: SiteSettings;
-  quranReciter: QuranReciterId;
-  achievementSoundEnabled: boolean;
-  savedQuestions: SavedQuestionItem[];
-  savedExams: SavedExamSummary[];
-  dailyState: DailyState;
-  unlockedAchievements: Record<string, { unlockedAt: string }>;
-  achievementMetrics: AchievementMetrics;
-  glossarySaved: string[];
-  glossaryMastered: string[];
-}
-
 export function buildSiteBackupPayload(achievementSoundEnabled: boolean): SiteBackupPayload {
   return {
     app: 'mraj3aty',
@@ -757,4 +668,77 @@ export function clearAssistantHistory(): void {
     // ignore
   }
 }
+
+export function getAuthSyncMeta(): AuthSyncMeta | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.AUTH_SYNC_META);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthSyncMeta>;
+    if (!parsed || typeof parsed.lastSyncedUid !== 'string' || !parsed.lastSyncedUid) return null;
+    return {
+      lastSyncedUid: parsed.lastSyncedUid,
+      lastSyncedAt: typeof parsed.lastSyncedAt === 'string' ? parsed.lastSyncedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthSyncMeta(uid: string): void {
+  try {
+    const meta: AuthSyncMeta = {
+      lastSyncedUid: uid,
+      lastSyncedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORAGE_KEYS.AUTH_SYNC_META, JSON.stringify(meta));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthSyncMeta(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.AUTH_SYNC_META);
+  } catch {
+    // ignore
+  }
+}
+
+export function hasGuestLocalStudyData(): boolean {
+  const savedQ = getSavedQuestions().length;
+  const savedE = getSavedExams().length;
+  const unlocked = Object.keys(getUnlockedAchievements()).length;
+  const daily = getDailyStorageState();
+  const metrics = getAchievementMetrics();
+  const glossarySaved = getSavedGlossaryTerms().length;
+  const glossaryMastered = getMasteredGlossaryTerms().length;
+
+  return (
+    savedQ > 0 ||
+    savedE > 0 ||
+    unlocked > 0 ||
+    daily.streak > 0 ||
+    Boolean(daily.lastAnsweredDate) ||
+    metrics.totalQuestionsAnswered > 0 ||
+    metrics.hardExamsPassedCount > 0 ||
+    glossarySaved > 0 ||
+    glossaryMastered > 0
+  );
+}
+
+export function clearGuestLocalStudyData(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.SAVED_QUESTIONS);
+    localStorage.removeItem(STORAGE_KEYS.SAVED_EXAMS);
+    localStorage.removeItem(STORAGE_KEYS.DAILY_STATE);
+    localStorage.removeItem(STORAGE_KEYS.ACHIEVEMENTS);
+    localStorage.removeItem(STORAGE_KEYS.STATS);
+    localStorage.removeItem(STORAGE_KEYS.ACHIEVEMENT_METRICS);
+    localStorage.removeItem(STORAGE_KEYS.GLOSSARY_SAVED);
+    localStorage.removeItem(STORAGE_KEYS.GLOSSARY_MASTERED);
+  } catch {
+    // ignore
+  }
+}
+
 

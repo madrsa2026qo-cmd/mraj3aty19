@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { AccountModal, GuestMigrationModal, OnboardingUsernameModal } from './components/AuthModals';
 import {
   ChallengeExamScreen,
   ChallengeResultsScreen,
@@ -13,6 +15,7 @@ import {
   SavedExamsScreen,
   SavedQuestionsScreen,
 } from './components/CollectionsScreens';
+import { CommunityHubScreen } from './components/CommunityHubScreen';
 import { ExamScreen } from './components/ExamScreen';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -36,6 +39,7 @@ import {
 import { QuranPlayer } from './components/QuranPlayer';
 import { ResultsScreen } from './components/ResultsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { StaffPortalScreen } from './components/StaffPortalScreen';
 import { SubjectSetup } from './components/SubjectSetup';
 import { SubjectsHub } from './components/SubjectsHub';
 import {
@@ -45,17 +49,48 @@ import {
   SUBJECT_META,
 } from './data/curriculum';
 import { getCurriculumById, getSchoolById } from './data/curricula';
+import { auth } from './services/firebase';
+import {
+  changeUsernameAtomic,
+  createAccountAtomic,
+  deleteAccountSafely,
+  loadUserSessionData,
+  signInWithGoogle,
+  signOutAndResetSession,
+  updateAccountProfile,
+} from './services/authService';
+import {
+  addSavedExamCloud,
+  addSavedQuestionCloud,
+  clearSavedExamsCloud,
+  clearSavedQuestionsCloud,
+  CloudLearningSnapshot,
+  createEmptyCloudProgress,
+  loadCloudLearningSnapshot,
+  mergeGuestDataIntoCloud,
+  removeSavedExamCloud,
+  removeSavedQuestionCloud,
+  saveGlossaryToCloud,
+  saveSettingsToCloud,
+  syncProgressToCloud,
+} from './services/cloudSyncService';
+import { formatFirestoreUserError } from './services/firestoreErrors';
 import {
   AchievementItem,
   AchievementMetrics,
   AssistantContextQuestion,
+  AuthSessionStatus,
   ChallengeDifficultyChoice,
   ChallengePeriodKey,
+  CloudUserProgressDoc,
   CurriculumSelectionState,
   DailyState,
   ExamDifficultyChoice,
+  MigrationConflictState,
   NormalizedQuestion,
   PeriodKey,
+  PrivateUserIdentity,
+  PublicUserProfile,
   SavedExamSummary,
   SavedQuestionItem,
   ScreenId,
@@ -63,19 +98,23 @@ import {
   ShuffledQuestion,
   SiteSettings,
   SubjectKey,
+  UserRole,
 } from './types';
 import {
   getAchievementSoundEnabled,
   setAchievementSoundEnabled as persistAchievementSoundEnabled,
 } from './utils/sound';
+import { sanitizeBackupPayload } from './utils/backupSanitizer';
 import { resolveLessonRange } from './utils/lessonRange';
 import {
   applySiteSettingsToDom,
   buildSiteBackupPayload,
   clearAssistantHistory,
+  clearGuestLocalStudyData,
   dedupeQuestions,
   DEFAULT_SITE_SETTINGS,
   getAchievementMetrics,
+  getAuthSyncMeta,
   getCurriculumSelection,
   getDailyStorageState,
   getMasteredGlossaryTerms,
@@ -83,15 +122,18 @@ import {
   getQuranReciterConfig,
   getSavedAssistantMessages,
   getSavedExams,
+  getSavedGlossaryTerms,
   getSavedQuestions,
   getSiteSettings,
   getTodayKey,
   getUnlockedAchievements,
+  hasGuestLocalStudyData,
   isQuranReciterId,
   prepareBalancedExamQuestions,
   QuranReciterId,
   resetStageSettings,
   saveAchievementMetrics,
+  saveAuthSyncMeta,
   saveCurriculumSelection,
   saveDailyStorageState,
   saveGlossaryTerms,
@@ -155,10 +197,34 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  // Firebase Auth & Cloud Sync states
+  const [authStatus, setAuthStatus] = useState<AuthSessionStatus>('loading');
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<PublicUserProfile | null>(null);
+  const [privateIdentity, setPrivateIdentity] = useState<PrivateUserIdentity | null>(null);
+  const [userRole, setUserRole] = useState<UserRole>('student');
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [migrationBusy, setMigrationBusy] = useState(false);
+  const [migrationConflict, setMigrationConflict] = useState<MigrationConflictState | null>(null);
+  const [communityReturnScreen, setCommunityReturnScreen] = useState<ScreenId>(
+    ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen',
+  );
+
+  const authStatusRef = useRef<AuthSessionStatus>('loading');
+  authStatusRef.current = authStatus;
+  const userProfileRef = useRef<PublicUserProfile | null>(null);
+  userProfileRef.current = userProfile;
+  const pendingCloudSnapshotRef = useRef<CloudLearningSnapshot | null>(null);
+  const cloudProgressRef = useRef<CloudUserProgressDoc | null>(null);
+  const hasCloudProgressDocRef = useRef<boolean>(false);
+
   // Persistent states
   const [savedQuestions, setSavedQuestionsState] = useState<SavedQuestionItem[]>(() => getSavedQuestions());
   const [savedExams, setSavedExamsState] = useState<SavedExamSummary[]>(() => getSavedExams());
   const [dailyState, setDailyState] = useState<DailyState>(() => getDailyStorageState());
+  const dailyRef = useRef(dailyState);
+  dailyRef.current = dailyState;
   const [unlockedAchievements, setUnlockedAchievements] = useState<Record<string, { unlockedAt: string }>>(() =>
     getUnlockedAchievements(),
   );
@@ -169,14 +235,23 @@ export default function App() {
   const metricsRef = useRef(achievementMetrics);
   metricsRef.current = achievementMetrics;
 
+  const [glossarySavedState, setGlossarySavedState] = useState<string[]>(() => getSavedGlossaryTerms());
+  const [glossaryMasteredState, setGlossaryMasteredState] = useState<string[]>(() => getMasteredGlossaryTerms());
+
   // Achievement unlock modal queue
   const [unlockQueue, setUnlockQueue] = useState<AchievementItem[]>([]);
 
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => getSiteSettings());
+  const siteSettingsRef = useRef(siteSettings);
+  siteSettingsRef.current = siteSettings;
   const [quranReciter, setQuranReciter] = useState<QuranReciterId>(() => getPreferredQuranReciter());
+  const quranReciterRef = useRef(quranReciter);
+  quranReciterRef.current = quranReciter;
   const [achievementSoundEnabled, setAchievementSoundEnabled] = useState<boolean>(() =>
     getAchievementSoundEnabled(),
   );
+  const achievementSoundRef = useRef(achievementSoundEnabled);
+  achievementSoundRef.current = achievementSoundEnabled;
 
   useEffect(() => {
     applySiteSettingsToDom(siteSettings);
@@ -262,30 +337,168 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const unlockAchievementsBatch = useCallback((badgeIds: string[]) => {
-    if (badgeIds.length === 0) return;
-    const current = unlockedRef.current;
-    const next = { ...current };
-    const newlyUnlocked: AchievementItem[] = [];
-    const todayStr = getTodayKey();
+  const applyCloudSnapshotToState = useCallback((snap: CloudLearningSnapshot, uid: string) => {
+    cloudProgressRef.current = snap.progress;
+    hasCloudProgressDocRef.current = snap.progressExists;
 
-    badgeIds.forEach((id) => {
-      if (!next[id]) {
-        const item = ACHIEVEMENTS_CATALOG.find((a) => a.id === id);
-        if (item) {
-          next[id] = { unlockedAt: todayStr };
-          newlyUnlocked.push(item);
+    setSavedQuestionsState(snap.savedQuestions);
+    setSavedQuestions(snap.savedQuestions);
+
+    setSavedExamsState(snap.savedExams);
+    setSavedExams(snap.savedExams);
+
+    setDailyState(snap.progress.dailyState);
+    saveDailyStorageState(snap.progress.dailyState);
+    const today = getTodayKey();
+    setDailySelectedOption(
+      snap.progress.dailyState.lastAnsweredDate === today ? snap.progress.dailyState.todayAnswer : null,
+    );
+
+    unlockedRef.current = snap.progress.unlockedAchievements;
+    setUnlockedAchievements(snap.progress.unlockedAchievements);
+    saveUnlockedAchievements(snap.progress.unlockedAchievements);
+
+    metricsRef.current = snap.progress.metrics;
+    setAchievementMetrics(snap.progress.metrics);
+    saveAchievementMetrics(snap.progress.metrics);
+
+    setGlossarySavedState(snap.glossarySaved);
+    saveGlossaryTerms(snap.glossarySaved);
+    setGlossaryMasteredState(snap.glossaryMastered);
+    saveMasteredGlossaryTerms(snap.glossaryMastered);
+
+    saveAuthSyncMeta(uid);
+  }, []);
+
+  const pushProgressIfAuthenticated = useCallback(
+    (nextDaily: DailyState, nextMetrics: AchievementMetrics, nextUnlocked: Record<string, { unlockedAt: string }>) => {
+      const profile = userProfileRef.current;
+      if (authStatusRef.current !== 'authenticated' || !profile || profile.accountStatus === 'suspended') return;
+      void syncProgressToCloud({
+        uid: profile.uid,
+        dailyState: nextDaily,
+        metrics: nextMetrics,
+        unlockedAchievements: nextUnlocked,
+        prevCloudProgress: cloudProgressRef.current,
+        hasExistingProgressDoc: hasCloudProgressDocRef.current,
+      })
+        .then((saved) => {
+          cloudProgressRef.current = saved;
+          hasCloudProgressDocRef.current = true;
+          saveAuthSyncMeta(profile.uid);
+        })
+        .catch(() => {
+          showToast('تعذّر مزامنة التقدم مع السحابة حالياً؛ تم حفظه محلياً.');
+        });
+    },
+    [showToast],
+  );
+
+  // Firebase Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setFirebaseUser(null);
+        setUserProfile(null);
+        setPrivateIdentity(null);
+        setUserRole('student');
+        setAuthStatus('guest');
+        setMigrationConflict(null);
+        pendingCloudSnapshotRef.current = null;
+        cloudProgressRef.current = null;
+        hasCloudProgressDocRef.current = false;
+        return;
+      }
+
+      setFirebaseUser(fbUser);
+      try {
+        const session = await loadUserSessionData(fbUser);
+        if (!session.exists || !session.profile) {
+          setUserProfile(null);
+          setPrivateIdentity(null);
+          setUserRole(session.role);
+          setAuthStatus('onboarding');
+          return;
         }
+
+        setUserProfile(session.profile);
+        setPrivateIdentity(session.privateIdentity);
+        setUserRole(session.role);
+        setAuthStatus('authenticated');
+
+        if (session.cloudSettings) {
+          const mergedSettings: SiteSettings = {
+            ...session.cloudSettings.globalSettings,
+            ...session.cloudSettings.stageSettings,
+          };
+          setSiteSettings(mergedSettings);
+          saveSiteSettings(mergedSettings);
+          setQuranReciter(session.cloudSettings.quranReciter);
+          savePreferredQuranReciter(session.cloudSettings.quranReciter);
+          window.dispatchEvent(
+            new CustomEvent('mraj3aty:quran-reciter-updated', { detail: session.cloudSettings.quranReciter }),
+          );
+          setAchievementSoundEnabled(session.cloudSettings.achievementSoundEnabled);
+          persistAchievementSoundEnabled(session.cloudSettings.achievementSoundEnabled);
+        }
+
+        if (session.privateIdentity?.activeCurriculumSelection) {
+          saveCurriculumSelection(session.privateIdentity.activeCurriculumSelection);
+          setCurriculumSelection(session.privateIdentity.activeCurriculumSelection);
+        }
+
+        const cloudSnap = await loadCloudLearningSnapshot(fbUser.uid);
+        const lastSyncedUid = getAuthSyncMeta()?.lastSyncedUid;
+        if (hasGuestLocalStudyData() && lastSyncedUid !== fbUser.uid) {
+          pendingCloudSnapshotRef.current = cloudSnap;
+          setMigrationConflict({
+            uid: fbUser.uid,
+            localSavedQuestionsCount: getSavedQuestions().length,
+            localSavedExamsCount: getSavedExams().length,
+            localUnlockedCount: Object.keys(getUnlockedAchievements()).length,
+            localDailyStreak: getDailyStorageState().streak || 0,
+          });
+        } else {
+          applyCloudSnapshotToState(cloudSnap, fbUser.uid);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('تعذّر تحميل بيانات الحساب السحابي. يمكنك المتابعة مؤقتاً بوضع الضيف.');
+        setAuthStatus('guest');
       }
     });
 
-    if (newlyUnlocked.length > 0) {
-      unlockedRef.current = next;
-      setUnlockedAchievements(next);
-      saveUnlockedAchievements(next);
-      setUnlockQueue((q) => [...q, ...newlyUnlocked]);
-    }
-  }, []);
+    return () => unsub();
+  }, [applyCloudSnapshotToState, showToast]);
+
+  const unlockAchievementsBatch = useCallback(
+    (badgeIds: string[]) => {
+      if (badgeIds.length === 0) return;
+      const current = unlockedRef.current;
+      const next = { ...current };
+      const newlyUnlocked: AchievementItem[] = [];
+      const todayStr = getTodayKey();
+
+      badgeIds.forEach((id) => {
+        if (!next[id]) {
+          const item = ACHIEVEMENTS_CATALOG.find((a) => a.id === id);
+          if (item) {
+            next[id] = { unlockedAt: todayStr };
+            newlyUnlocked.push(item);
+          }
+        }
+      });
+
+      if (newlyUnlocked.length > 0) {
+        unlockedRef.current = next;
+        setUnlockedAchievements(next);
+        saveUnlockedAchievements(next);
+        setUnlockQueue((q) => [...q, ...newlyUnlocked]);
+        pushProgressIfAuthenticated(dailyRef.current, metricsRef.current, next);
+      }
+    },
+    [pushProgressIfAuthenticated],
+  );
 
   // Subject Setup derived values
   const visibleLessons = useMemo(() => {
@@ -515,9 +728,10 @@ export default function App() {
       toUnlock.push('gen_polymath');
     }
     unlockAchievementsBatch(toUnlock);
+    pushProgressIfAuthenticated(dailyRef.current, nextMetrics, unlockedRef.current);
 
     navigateTo('results-screen');
-  }, [currentSubject, examDifficulty, examQuestions, navigateTo, unlockAchievementsBatch, userAnswers]);
+  }, [currentSubject, examDifficulty, examQuestions, navigateTo, pushProgressIfAuthenticated, unlockAchievementsBatch, userAnswers]);
 
   // Exam timer effect
   useEffect(() => {
@@ -581,6 +795,9 @@ export default function App() {
       const next = savedQuestions.filter((item) => item.id !== q.id);
       setSavedQuestionsState(next);
       setSavedQuestions(next);
+      if (authStatus === 'authenticated' && userProfile && userProfile.accountStatus === 'active') {
+        void removeSavedQuestionCloud(userProfile.uid, q.id).catch(() => {});
+      }
       showToast('تمت إزالة السؤال من المحفوظات.');
     } else {
       const subjName = (SUBJECT_META[q.subject] || SUBJECT_META.biology).name;
@@ -596,6 +813,9 @@ export default function App() {
       const next = [newItem, ...savedQuestions];
       setSavedQuestionsState(next);
       setSavedQuestions(next);
+      if (authStatus === 'authenticated' && userProfile && userProfile.accountStatus === 'active') {
+        void addSavedQuestionCloud(userProfile.uid, newItem).catch(() => {});
+      }
       showToast('تم حفظ السؤال في «الأسئلة المحفوظة».');
     }
   };
@@ -620,6 +840,9 @@ export default function App() {
     const next = [summary, ...savedExams];
     setSavedExamsState(next);
     setSavedExams(next);
+    if (authStatus === 'authenticated' && userProfile && userProfile.accountStatus === 'active') {
+      void addSavedExamCloud(userProfile.uid, summary).catch(() => {});
+    }
     setCurrentExamResultSaved(true);
     showToast('تم حفظ نتيجة الاختبار بنجاح!');
   };
@@ -668,6 +891,7 @@ export default function App() {
       todayQuestionId: dailyQuestion.id,
       todayPeriod: dailyPeriod,
     };
+    dailyRef.current = updated;
     setDailyState(updated);
     saveDailyStorageState(updated);
 
@@ -689,6 +913,7 @@ export default function App() {
       if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
       unlockAchievementsBatch(toUnlock);
     }
+    pushProgressIfAuthenticated(updated, nextMetrics, unlockedRef.current);
   };
 
   // Challenge flow handlers
@@ -771,9 +996,10 @@ export default function App() {
     if (nextMetrics.totalCorrectAnswers >= 50) toUnlock.push('gen_answers_50');
     if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
     unlockAchievementsBatch(toUnlock);
+    pushProgressIfAuthenticated(dailyRef.current, nextMetrics, unlockedRef.current);
 
     navigateTo('challenge-results-screen');
-  }, [challengeAnswers, challengeQuestions, challengeSubject, navigateTo, unlockAchievementsBatch]);
+  }, [challengeAnswers, challengeQuestions, challengeSubject, navigateTo, pushProgressIfAuthenticated, unlockAchievementsBatch]);
 
   // Challenge timer effect
   useEffect(() => {
@@ -865,6 +1091,20 @@ export default function App() {
       if (changed) {
         resetStageWorkspace();
       }
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+        const activeProfile = userProfileRef.current;
+        void updateAccountProfile({
+          uid: activeProfile.uid,
+          currentProfile: activeProfile,
+          curriculumSelection: selection,
+        })
+          .then((updated) => {
+            setUserProfile(updated);
+          })
+          .catch(() => {
+            // non-fatal background profile sync
+          });
+      }
       navigateTo('subjects-screen');
     },
     [curriculumSelection, navigateTo, resetStageWorkspace],
@@ -887,6 +1127,28 @@ export default function App() {
       saveCurriculumSelection(selection);
       setCurriculumSelection(selection);
       resetStageWorkspace();
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+        const activeProfile = userProfileRef.current;
+        void updateAccountProfile({
+          uid: activeProfile.uid,
+          currentProfile: activeProfile,
+          curriculumSelection: selection,
+        })
+          .then((updated) => {
+            setUserProfile(updated);
+          })
+          .catch(() => {
+            // non-fatal
+          });
+        void saveSettingsToCloud(
+          activeProfile.uid,
+          siteSettingsRef.current,
+          quranReciterRef.current,
+          achievementSoundRef.current,
+        ).catch(() => {
+          // non-fatal
+        });
+      }
       const nextSchool = getSchoolById(selection.schoolId);
       showToast(
         nextSchool
@@ -904,9 +1166,29 @@ export default function App() {
     navigateTo('portal-general-soon-screen');
   }, [currentScreen, navigateTo]);
 
+  const handleOpenCommunity = useCallback(() => {
+    if (currentScreen !== 'community-screen' && currentScreen !== 'staff-screen') {
+      setCommunityReturnScreen(currentScreen);
+    }
+    navigateTo('community-screen');
+  }, [currentScreen, navigateTo]);
+
+  const handleOpenStaffPortal = useCallback(() => {
+    if (userRole === 'student') {
+      showToast('هذه البوابة مخصصة لفريق الإشراف والإدارة فقط.');
+      return;
+    }
+    if (currentScreen !== 'community-screen' && currentScreen !== 'staff-screen') {
+      setCommunityReturnScreen(currentScreen);
+    }
+    navigateTo('staff-screen');
+  }, [currentScreen, navigateTo, showToast, userRole]);
+
   const handleGoBack = () => {
     if (currentScreen === 'settings-screen') {
       navigateTo(settingsReturnScreen);
+    } else if (currentScreen === 'community-screen' || currentScreen === 'staff-screen') {
+      navigateTo(communityReturnScreen);
     } else if (currentScreen === 'exam-screen') {
       setPendingLeaveTarget('setup-screen');
       setBackConfirmOpen(true);
@@ -961,24 +1243,44 @@ export default function App() {
 
   const handleUpdateSettings = useCallback(
     (patch: Partial<SiteSettings>) => {
-      setSiteSettings((prev) => {
-        const next: SiteSettings = { ...prev, ...patch };
-        saveSiteSettings(next);
-        if (patch.defaultInstantFeedback !== undefined) setInstantFeedback(next.defaultInstantFeedback);
-        if (patch.defaultDurationMinutes !== undefined) setDurationMinutes(next.defaultDurationMinutes);
-        if (patch.defaultNoTimer !== undefined) setNoTimer(next.defaultNoTimer);
-        if (patch.defaultQuestionCount !== undefined) setQuestionCount(next.defaultQuestionCount);
-        return next;
-      });
+      const next: SiteSettings = { ...siteSettingsRef.current, ...patch };
+      siteSettingsRef.current = next;
+      setSiteSettings(next);
+      saveSiteSettings(next);
+      if (patch.defaultInstantFeedback !== undefined) setInstantFeedback(next.defaultInstantFeedback);
+      if (patch.defaultDurationMinutes !== undefined) setDurationMinutes(next.defaultDurationMinutes);
+      if (patch.defaultNoTimer !== undefined) setNoTimer(next.defaultNoTimer);
+      if (patch.defaultQuestionCount !== undefined) setQuestionCount(next.defaultQuestionCount);
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+        void saveSettingsToCloud(
+          userProfileRef.current.uid,
+          next,
+          quranReciterRef.current,
+          achievementSoundRef.current,
+        ).catch(() => {
+          showToast('تعذّر مزامنة الإعدادات مع السحابة حالياً.');
+        });
+      }
     },
-    [],
+    [showToast],
   );
 
   const handleChangeQuranReciter = useCallback(
     (id: QuranReciterId) => {
+      quranReciterRef.current = id;
       setQuranReciter(id);
       savePreferredQuranReciter(id);
       window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: id }));
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+        void saveSettingsToCloud(
+          userProfileRef.current.uid,
+          siteSettingsRef.current,
+          id,
+          achievementSoundRef.current,
+        ).catch(() => {
+          // non-fatal
+        });
+      }
       showToast(`تم اختيار القارئ ${getQuranReciterConfig(id).name} افتراضياً.`);
     },
     [showToast],
@@ -986,8 +1288,19 @@ export default function App() {
 
   const handleToggleAchievementSound = useCallback(
     (enabled: boolean) => {
+      achievementSoundRef.current = enabled;
       setAchievementSoundEnabled(enabled);
       persistAchievementSoundEnabled(enabled);
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+        void saveSettingsToCloud(
+          userProfileRef.current.uid,
+          siteSettingsRef.current,
+          quranReciterRef.current,
+          enabled,
+        ).catch(() => {
+          // non-fatal
+        });
+      }
       showToast(enabled ? 'تم تفعيل مؤثرات صوت الأوسمة.' : 'تم كتم صوت الأوسمة.');
     },
     [showToast],
@@ -1008,67 +1321,70 @@ export default function App() {
   }, [achievementSoundEnabled, showToast]);
 
   const handleImportBackup = useCallback(
-    (payload: SiteBackupPayload) => {
-      const mergedSettings: SiteSettings = { ...DEFAULT_SITE_SETTINGS, ...(payload.settings || {}) };
+    (rawPayload: SiteBackupPayload) => {
+      const sanitized = sanitizeBackupPayload(rawPayload);
+      if (!sanitized) {
+        showToast('ملف النسخة الاحتياطية غير صالح أو تالف.');
+        return;
+      }
+
+      const mergedSettings: SiteSettings = { ...DEFAULT_SITE_SETTINGS, ...(sanitized.settings || {}) };
+      siteSettingsRef.current = mergedSettings;
       setSiteSettings(mergedSettings);
       saveSiteSettings(mergedSettings);
 
-      const nextReciter: QuranReciterId = isQuranReciterId(payload.quranReciter) ? payload.quranReciter : 'luhaidan';
+      const nextReciter: QuranReciterId = isQuranReciterId(sanitized.quranReciter) ? sanitized.quranReciter : 'luhaidan';
+      quranReciterRef.current = nextReciter;
       setQuranReciter(nextReciter);
       savePreferredQuranReciter(nextReciter);
       window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: nextReciter }));
 
-      const nextSound = payload.achievementSoundEnabled !== false;
+      const nextSound = sanitized.achievementSoundEnabled !== false;
+      achievementSoundRef.current = nextSound;
       setAchievementSoundEnabled(nextSound);
       persistAchievementSoundEnabled(nextSound);
 
-      if (Array.isArray(payload.savedQuestions)) {
-        setSavedQuestionsState(payload.savedQuestions);
-        setSavedQuestions(payload.savedQuestions);
+      if (authStatusRef.current === 'authenticated' && userProfileRef.current) {
+        if (userProfileRef.current.accountStatus === 'active') {
+          void saveSettingsToCloud(userProfileRef.current.uid, mergedSettings, nextReciter, nextSound).catch(() => {
+            showToast('تعذّر مزامنة الإعدادات المستوردة مع السحابة.');
+          });
+        }
+        showToast('تم استيراد تفضيلات المظهر والصوت لحسابك السحابي (تُحفظ النتائج والأوسمة في السحابة فقط).');
+        return;
       }
-      if (Array.isArray(payload.savedExams)) {
-        setSavedExamsState(payload.savedExams);
-        setSavedExams(payload.savedExams);
+
+      if (Array.isArray(sanitized.savedQuestions)) {
+        setSavedQuestionsState(sanitized.savedQuestions);
+        setSavedQuestions(sanitized.savedQuestions);
       }
-      if (payload.dailyState && typeof payload.dailyState === 'object') {
-        setDailyState(payload.dailyState);
-        saveDailyStorageState(payload.dailyState);
+      if (Array.isArray(sanitized.savedExams)) {
+        setSavedExamsState(sanitized.savedExams);
+        setSavedExams(sanitized.savedExams);
       }
-      if (payload.unlockedAchievements && typeof payload.unlockedAchievements === 'object') {
-        unlockedRef.current = payload.unlockedAchievements;
-        setUnlockedAchievements(payload.unlockedAchievements);
-        saveUnlockedAchievements(payload.unlockedAchievements);
+      if (sanitized.dailyState && typeof sanitized.dailyState === 'object') {
+        setDailyState(sanitized.dailyState);
+        saveDailyStorageState(sanitized.dailyState);
       }
-      if (Array.isArray(payload.glossarySaved)) {
-        saveGlossaryTerms(payload.glossarySaved);
+      if (sanitized.unlockedAchievements && typeof sanitized.unlockedAchievements === 'object') {
+        unlockedRef.current = sanitized.unlockedAchievements;
+        setUnlockedAchievements(sanitized.unlockedAchievements);
+        saveUnlockedAchievements(sanitized.unlockedAchievements);
       }
-      if (Array.isArray(payload.glossaryMastered)) {
-        saveMasteredGlossaryTerms(payload.glossaryMastered);
+      if (Array.isArray(sanitized.glossarySaved)) {
+        setGlossarySavedState(sanitized.glossarySaved);
+        saveGlossaryTerms(sanitized.glossarySaved);
       }
-      if (payload.achievementMetrics && typeof payload.achievementMetrics === 'object') {
+      if (Array.isArray(sanitized.glossaryMastered)) {
+        setGlossaryMasteredState(sanitized.glossaryMastered);
+        saveMasteredGlossaryTerms(sanitized.glossaryMastered);
+      }
+      if (sanitized.achievementMetrics && typeof sanitized.achievementMetrics === 'object') {
         const reconciledMetrics: AchievementMetrics = {
-          ...payload.achievementMetrics,
-          examsCompleted: {
-            biology: Number(payload.achievementMetrics.examsCompleted?.biology) || 0,
-            kifayat: Number(payload.achievementMetrics.examsCompleted?.kifayat) || 0,
-            chemistry: Number(payload.achievementMetrics.examsCompleted?.chemistry) || 0,
-            english: Number(payload.achievementMetrics.examsCompleted?.english) || 0,
-            critical_thinking: Number(payload.achievementMetrics.examsCompleted?.critical_thinking) || 0,
-            quran: Number(payload.achievementMetrics.examsCompleted?.quran) || 0,
-            digital_tech: Number(payload.achievementMetrics.examsCompleted?.digital_tech) || 0,
-          },
-          challengesCompleted: {
-            biology: Number(payload.achievementMetrics.challengesCompleted?.biology) || 0,
-            kifayat: Number(payload.achievementMetrics.challengesCompleted?.kifayat) || 0,
-            chemistry: Number(payload.achievementMetrics.challengesCompleted?.chemistry) || 0,
-            english: Number(payload.achievementMetrics.challengesCompleted?.english) || 0,
-            critical_thinking: Number(payload.achievementMetrics.challengesCompleted?.critical_thinking) || 0,
-            quran: Number(payload.achievementMetrics.challengesCompleted?.quran) || 0,
-            digital_tech: Number(payload.achievementMetrics.challengesCompleted?.digital_tech) || 0,
-          },
+          ...sanitized.achievementMetrics,
           glossaryMasteredCount: Math.max(
-            Number(payload.achievementMetrics.glossaryMasteredCount) || 0,
-            Array.isArray(payload.glossaryMastered) ? payload.glossaryMastered.length : 0,
+            Number(sanitized.achievementMetrics.glossaryMasteredCount) || 0,
+            Array.isArray(sanitized.glossaryMastered) ? sanitized.glossaryMastered.length : 0,
           ),
         };
         metricsRef.current = reconciledMetrics;
@@ -1087,14 +1403,23 @@ export default function App() {
   }, [showToast]);
 
   const handleClearSavedCollections = useCallback(() => {
+    const prevQ = savedQuestions;
+    const prevE = savedExams;
     setSavedQuestionsState([]);
     setSavedQuestions([]);
     setSavedExamsState([]);
     setSavedExams([]);
+    if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+      const uid = userProfileRef.current.uid;
+      void clearSavedQuestionsCloud(uid, prevQ).catch(() => {});
+      void clearSavedExamsCloud(uid, prevE).catch(() => {});
+    }
     showToast('تم مسح الأسئلة والاختبارات المحفوظة.');
-  }, [showToast]);
+  }, [savedExams, savedQuestions, showToast]);
 
   const handleResetAllData = useCallback(() => {
+    const prevQ = savedQuestions;
+    const prevE = savedExams;
     const emptyMetrics: AchievementMetrics = {
       examsCompleted: {
         biology: 0,
@@ -1140,19 +1465,253 @@ export default function App() {
     setAchievementMetrics(emptyMetrics);
     saveAchievementMetrics(emptyMetrics);
     setUnlockQueue([]);
+    setGlossarySavedState([]);
     saveGlossaryTerms([]);
+    setGlossaryMasteredState([]);
     saveMasteredGlossaryTerms([]);
     clearAssistantHistory();
     setAssistantContextQuestion(null);
+    siteSettingsRef.current = DEFAULT_SITE_SETTINGS;
     setSiteSettings(DEFAULT_SITE_SETTINGS);
     saveSiteSettings(DEFAULT_SITE_SETTINGS);
+    quranReciterRef.current = 'luhaidan';
     setQuranReciter('luhaidan');
     savePreferredQuranReciter('luhaidan');
     window.dispatchEvent(new CustomEvent('mraj3aty:quran-reciter-updated', { detail: 'luhaidan' }));
+    achievementSoundRef.current = true;
     setAchievementSoundEnabled(true);
     persistAchievementSoundEnabled(true);
+
+    if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+      const uid = userProfileRef.current.uid;
+      void clearSavedQuestionsCloud(uid, prevQ).catch(() => {});
+      void clearSavedExamsCloud(uid, prevE).catch(() => {});
+      void saveGlossaryToCloud(uid, [], []).catch(() => {});
+      void saveSettingsToCloud(uid, DEFAULT_SITE_SETTINGS, 'luhaidan', true).catch(() => {});
+      pushProgressIfAuthenticated(emptyDaily, emptyMetrics, {});
+    }
+
     showToast('تم تصفير كافة السجلات وإعادة ضبط الإعدادات للوضع الافتراضي.');
+  }, [pushProgressIfAuthenticated, savedExams, savedQuestions, showToast]);
+
+  const clearLocalSessionStudyState = useCallback(() => {
+    const emptyMetrics: AchievementMetrics = {
+      examsCompleted: {
+        biology: 0,
+        kifayat: 0,
+        chemistry: 0,
+        english: 0,
+        critical_thinking: 0,
+        quran: 0,
+        digital_tech: 0,
+      },
+      challengesCompleted: {
+        biology: 0,
+        kifayat: 0,
+        chemistry: 0,
+        english: 0,
+        critical_thinking: 0,
+        quran: 0,
+        digital_tech: 0,
+      },
+      totalCorrectAnswers: 0,
+      totalQuestionsAnswered: 0,
+      hardExamsPassedCount: 0,
+      glossaryMasteredCount: 0,
+    };
+    const emptyDaily: DailyState = {
+      streak: 0,
+      lastAnsweredDate: null,
+      todayAnswer: null,
+      todayQuestionId: null,
+      todayPeriod: 'period1',
+    };
+    clearGuestLocalStudyData();
+    setSavedQuestionsState([]);
+    setSavedExamsState([]);
+    setDailyState(emptyDaily);
+    setDailySelectedOption(null);
+    unlockedRef.current = {};
+    setUnlockedAchievements({});
+    metricsRef.current = emptyMetrics;
+    setAchievementMetrics(emptyMetrics);
+    setUnlockQueue([]);
+    setGlossarySavedState([]);
+    setGlossaryMasteredState([]);
+    pendingCloudSnapshotRef.current = null;
+    cloudProgressRef.current = null;
+    hasCloudProgressDocRef.current = false;
+  }, []);
+
+  const handleSignInGoogle = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      await signInWithGoogle();
+      setAccountModalOpen(false);
+    } catch (err) {
+      showToast(formatFirestoreUserError(err, 'تعذّر تسجيل الدخول عبر Google.'));
+    } finally {
+      setAuthBusy(false);
+    }
   }, [showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthBusy(true);
+    try {
+      await signOutAndResetSession();
+      clearLocalSessionStudyState();
+      resetStageWorkspace();
+      setAccountModalOpen(false);
+      if (currentScreen === 'staff-screen') {
+        navigateTo(ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen');
+      }
+      showToast('تم تسجيل الخروج بنجاح وتأمين الجلسة.');
+    } catch (err) {
+      showToast(formatFirestoreUserError(err, 'تعذّر تسجيل الخروج حالياً.'));
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [clearLocalSessionStudyState, currentScreen, navigateTo, resetStageWorkspace, showToast]);
+
+  const handleCompleteOnboarding = useCallback(
+    async ({ username, displayName }: { username: string; displayName: string }) => {
+      if (!firebaseUser) return;
+      setAuthBusy(true);
+      try {
+        const session = await createAccountAtomic({
+          firebaseUser,
+          username,
+          displayName,
+          curriculumSelection,
+          initialSettings: siteSettingsRef.current,
+          initialReciter: quranReciterRef.current,
+          initialAchievementSound: achievementSoundRef.current,
+        });
+
+        setUserProfile(session.profile);
+        setPrivateIdentity(session.privateIdentity);
+        setUserRole(session.role);
+        setAuthStatus('authenticated');
+
+        const uid = firebaseUser.uid;
+        const emptySnapshot: CloudLearningSnapshot = {
+          progressExists: false,
+          progress: createEmptyCloudProgress(uid),
+          glossarySaved: [],
+          glossaryMastered: [],
+          savedQuestions: [],
+          savedExams: [],
+        };
+
+        if (hasGuestLocalStudyData()) {
+          pendingCloudSnapshotRef.current = emptySnapshot;
+          setMigrationConflict({
+            uid,
+            localSavedQuestionsCount: getSavedQuestions().length,
+            localSavedExamsCount: getSavedExams().length,
+            localUnlockedCount: Object.keys(getUnlockedAchievements()).length,
+            localDailyStreak: getDailyStorageState().streak || 0,
+          });
+        } else {
+          applyCloudSnapshotToState(emptySnapshot, uid);
+        }
+
+        showToast(`أهلاً بك ${session.profile?.displayName || ''} في مراجعاتي!`);
+      } finally {
+        setAuthBusy(false);
+      }
+    },
+    [applyCloudSnapshotToState, curriculumSelection, firebaseUser, showToast],
+  );
+
+  const handleMergeGuestIntoCloud = useCallback(async () => {
+    if (!userProfileRef.current || !pendingCloudSnapshotRef.current) return;
+    setMigrationBusy(true);
+    try {
+      const uid = userProfileRef.current.uid;
+      const merged = await mergeGuestDataIntoCloud({
+        uid,
+        cloud: pendingCloudSnapshotRef.current,
+        guestSavedQuestions: getSavedQuestions(),
+        guestSavedExams: getSavedExams(),
+        guestDaily: getDailyStorageState(),
+        guestMetrics: getAchievementMetrics(),
+        guestUnlocked: getUnlockedAchievements(),
+        guestGlossarySaved: getSavedGlossaryTerms(),
+        guestGlossaryMastered: getMasteredGlossaryTerms(),
+      });
+      pendingCloudSnapshotRef.current = null;
+      applyCloudSnapshotToState(merged, uid);
+      setMigrationConflict(null);
+      showToast('تم دمج محفوظاتك وإنجازاتك المحلية مع حسابك السحابي بنجاح!');
+    } catch (err) {
+      showToast(formatFirestoreUserError(err, 'تعذّر دمج البيانات المحلية مع السحابة.'));
+    } finally {
+      setMigrationBusy(false);
+    }
+  }, [applyCloudSnapshotToState, showToast]);
+
+  const handleUseCloudOnly = useCallback(async () => {
+    if (!userProfileRef.current) return;
+    const uid = userProfileRef.current.uid;
+    const snap =
+      pendingCloudSnapshotRef.current || {
+        progressExists: false,
+        progress: createEmptyCloudProgress(uid),
+        glossarySaved: [],
+        glossaryMastered: [],
+        savedQuestions: [],
+        savedExams: [],
+      };
+    pendingCloudSnapshotRef.current = null;
+    applyCloudSnapshotToState(snap, uid);
+    setMigrationConflict(null);
+    showToast('تم اعتماد بيانات حسابك السحابي بنجاح.');
+  }, [applyCloudSnapshotToState, showToast]);
+
+  const handleUpdateDisplayName = useCallback(
+    async (newName: string) => {
+      if (!userProfileRef.current) return;
+      const updated = await updateAccountProfile({
+        uid: userProfileRef.current.uid,
+        currentProfile: userProfileRef.current,
+        displayName: newName,
+      });
+      setUserProfile(updated);
+      showToast('تم تحديث الاسم الظاهر في حسابك.');
+    },
+    [showToast],
+  );
+
+  const handleChangeUsername = useCallback(
+    async (newUsername: string) => {
+      if (!userProfileRef.current) return;
+      const updated = await changeUsernameAtomic({
+        uid: userProfileRef.current.uid,
+        currentProfile: userProfileRef.current,
+        newUsername,
+      });
+      setUserProfile(updated);
+      showToast('تم تغيير اسم المستخدم بنجاح.');
+    },
+    [showToast],
+  );
+
+  const handleDeleteAccount = useCallback(async () => {
+    const normalized = userProfileRef.current?.normalizedUsername ?? null;
+    await deleteAccountSafely(normalized);
+    clearLocalSessionStudyState();
+    resetStageWorkspace();
+    setUserProfile(null);
+    setPrivateIdentity(null);
+    setUserRole('student');
+    setAuthStatus('guest');
+    setAccountModalOpen(false);
+    if (currentScreen === 'staff-screen') {
+      navigateTo(ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen');
+    }
+    showToast('تم حذف حسابك وجميع بياناته السحابية نهائياً.');
+  }, [clearLocalSessionStudyState, currentScreen, navigateTo, resetStageWorkspace, showToast]);
 
   const activeUnlockBadge = unlockQueue.length > 0 ? unlockQueue[0] : null;
   const isGlobalPortalView =
@@ -1172,6 +1731,12 @@ export default function App() {
           savedExamsCount={savedExams.length}
           glossaryCount={GLOSSARY_TERMS.length}
           selectedCurriculum={selectedCurriculum}
+          isAuthenticated={authStatus === 'authenticated'}
+          accountDisplayLabel={userProfile?.displayName || null}
+          userRole={userRole}
+          onOpenAccountModal={() => setAccountModalOpen(true)}
+          onOpenCommunity={handleOpenCommunity}
+          onOpenStaffPortal={handleOpenStaffPortal}
           onGoToSubjectsHub={handleGoToSubjectsHub}
           onGoHome={handleGoHome}
           onGoBack={handleGoBack}
@@ -1364,13 +1929,23 @@ export default function App() {
           <SavedQuestionsScreen
             savedQuestions={savedQuestions}
             onRemoveQuestion={(idx) => {
+              const target = savedQuestions[idx];
               const next = savedQuestions.filter((_, i) => i !== idx);
               setSavedQuestionsState(next);
               setSavedQuestions(next);
+              if (target && authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+                void removeSavedQuestionCloud(userProfileRef.current.uid, target.id).catch(() => {
+                  showToast('تعذّر مزامنة الحذف مع السحابة حالياً.');
+                });
+              }
             }}
             onClearAll={() => {
+              const prevQ = savedQuestions;
               setSavedQuestionsState([]);
               setSavedQuestions([]);
+              if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+                void clearSavedQuestionsCloud(userProfileRef.current.uid, prevQ).catch(() => {});
+              }
             }}
           />
         )}
@@ -1379,19 +1954,40 @@ export default function App() {
           <SavedExamsScreen
             savedExams={savedExams}
             onRemoveExam={(idx) => {
+              const target = savedExams[idx];
               const next = savedExams.filter((_, i) => i !== idx);
               setSavedExamsState(next);
               setSavedExams(next);
+              if (target && authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+                void removeSavedExamCloud(userProfileRef.current.uid, target.id).catch(() => {
+                  showToast('تعذّر مزامنة الحذف مع السحابة حالياً.');
+                });
+              }
             }}
             onClearAll={() => {
+              const prevE = savedExams;
               setSavedExamsState([]);
               setSavedExams([]);
+              if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+                void clearSavedExamsCloud(userProfileRef.current.uid, prevE).catch(() => {});
+              }
             }}
           />
         )}
 
         {currentScreen === 'glossary-screen' && (
           <GlossaryScreen
+            externalSavedKeys={glossarySavedState}
+            externalMasteredKeys={glossaryMasteredState}
+            onGlossaryChange={(savedKeys, masteredKeys) => {
+              setGlossarySavedState(savedKeys);
+              setGlossaryMasteredState(masteredKeys);
+              if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
+                void saveGlossaryToCloud(userProfileRef.current.uid, savedKeys, masteredKeys).catch(() => {
+                  // non-fatal
+                });
+              }
+            }}
             onMasteredCountChange={(count) => {
               const nextMetrics: AchievementMetrics = {
                 ...metricsRef.current,
@@ -1400,8 +1996,12 @@ export default function App() {
               metricsRef.current = nextMetrics;
               setAchievementMetrics(nextMetrics);
               saveAchievementMetrics(nextMetrics);
+              const willUnlock = count >= 10 && !unlockedRef.current['gen_glossary_10'];
               if (count >= 10) {
                 unlockAchievementsBatch(['gen_glossary_10']);
+              }
+              if (!willUnlock) {
+                pushProgressIfAuthenticated(dailyRef.current, nextMetrics, unlockedRef.current);
               }
             }}
           />
@@ -1488,6 +2088,9 @@ export default function App() {
             isExamActive={
               settingsReturnScreen === 'exam-screen' || settingsReturnScreen === 'challenge-exam-screen'
             }
+            isAuthenticated={authStatus === 'authenticated'}
+            userProfile={userProfile}
+            onOpenAccountModal={() => setAccountModalOpen(true)}
             quranReciter={quranReciter}
             achievementSoundEnabled={achievementSoundEnabled}
             statsSummary={{
@@ -1496,7 +2099,7 @@ export default function App() {
               unlockedAchievementsCount: Object.keys(unlockedAchievements).length,
               totalAchievementsCount: ACHIEVEMENTS_CATALOG.length,
               dailyStreak: dailyState.streak || 0,
-              masteredTermsCount: getMasteredGlossaryTerms().length,
+              masteredTermsCount: glossaryMasteredState.length,
               assistantMessagesCount: getSavedAssistantMessages().length,
             }}
             onUpdateSettings={handleUpdateSettings}
@@ -1509,6 +2112,24 @@ export default function App() {
             onClearAssistantHistory={handleClearAssistantHistory}
             onClearSavedCollections={handleClearSavedCollections}
             onResetAllData={handleResetAllData}
+          />
+        )}
+
+        {currentScreen === 'community-screen' && (
+          <CommunityHubScreen
+            isAuthenticated={authStatus === 'authenticated'}
+            profile={userProfile}
+            role={userRole}
+            onOpenSignIn={() => setAccountModalOpen(true)}
+            onShowToast={showToast}
+          />
+        )}
+
+        {currentScreen === 'staff-screen' && userRole !== 'student' && (
+          <StaffPortalScreen
+            profile={userProfile}
+            role={userRole}
+            onShowToast={showToast}
           />
         )}
       </main>
@@ -1607,6 +2228,39 @@ export default function App() {
           setUnlockQueue([]);
           navigateTo('achievements-screen');
         }}
+      />
+
+      <AccountModal
+        open={accountModalOpen}
+        isAuthenticated={authStatus === 'authenticated'}
+        profile={userProfile}
+        privateIdentity={privateIdentity}
+        role={userRole}
+        authBusy={authBusy}
+        onClose={() => setAccountModalOpen(false)}
+        onSignInGoogle={handleSignInGoogle}
+        onSignOut={handleSignOut}
+        onUpdateDisplayName={handleUpdateDisplayName}
+        onChangeUsername={handleChangeUsername}
+        onDeleteAccount={handleDeleteAccount}
+        onOpenCommunity={handleOpenCommunity}
+        onOpenStaffPortal={handleOpenStaffPortal}
+      />
+
+      <OnboardingUsernameModal
+        open={authStatus === 'onboarding'}
+        email={firebaseUser?.email ?? null}
+        defaultDisplayName={firebaseUser?.displayName || 'طالب مراجعاتي'}
+        busy={authBusy}
+        onSubmit={handleCompleteOnboarding}
+        onCancelSignOut={handleSignOut}
+      />
+
+      <GuestMigrationModal
+        conflict={migrationConflict}
+        busy={migrationBusy}
+        onMergeLocalIntoCloud={handleMergeGuestIntoCloud}
+        onUseCloudOnly={handleUseCloudOnly}
       />
       </div>
       <Analytics />

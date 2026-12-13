@@ -1,12 +1,11 @@
 import { AchievementTier } from '../types';
-
-const SOUND_PREF_KEY = 'mraj3aty_achievement_sound_v1';
+import { STORAGE_KEYS } from './storage';
 
 let sharedAudioCtx: AudioContext | null = null;
 
 export function getAchievementSoundEnabled(): boolean {
   try {
-    const val = localStorage.getItem(SOUND_PREF_KEY);
+    const val = localStorage.getItem(STORAGE_KEYS.ACHIEVEMENT_SOUND);
     return val !== 'false';
   } catch {
     return true;
@@ -15,7 +14,7 @@ export function getAchievementSoundEnabled(): boolean {
 
 export function setAchievementSoundEnabled(enabled: boolean): void {
   try {
-    localStorage.setItem(SOUND_PREF_KEY, enabled ? 'true' : 'false');
+    localStorage.setItem(STORAGE_KEYS.ACHIEVEMENT_SOUND, enabled ? 'true' : 'false');
   } catch {
     // ignore storage errors
   }

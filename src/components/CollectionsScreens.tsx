@@ -192,9 +192,17 @@ function renderHighlightedText(text: string, query: string): React.ReactNode {
 
 interface GlossaryScreenProps {
   onMasteredCountChange?: (count: number) => void;
+  externalSavedKeys?: string[];
+  externalMasteredKeys?: string[];
+  onGlossaryChange?: (savedKeys: string[], masteredKeys: string[]) => void;
 }
 
-export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountChange }) => {
+export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
+  onMasteredCountChange,
+  externalSavedKeys,
+  externalMasteredKeys,
+  onGlossaryChange,
+}) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectKey>('all');
   const [unitFilter, setUnitFilter] = useState('all');
@@ -203,10 +211,20 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [studyMode, setStudyMode] = useState<'browse' | 'flashcards'>('browse');
 
-  const [savedKeys, setSavedKeys] = useState<string[]>(() => getSavedGlossaryTerms());
-  const [masteredKeys, setMasteredKeys] = useState<string[]>(() => getMasteredGlossaryTerms());
+  const [savedKeys, setSavedKeys] = useState<string[]>(() => externalSavedKeys ?? getSavedGlossaryTerms());
+  const [masteredKeys, setMasteredKeys] = useState<string[]>(
+    () => externalMasteredKeys ?? getMasteredGlossaryTerms(),
+  );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (externalSavedKeys) setSavedKeys(externalSavedKeys);
+  }, [externalSavedKeys]);
+
+  React.useEffect(() => {
+    if (externalMasteredKeys) setMasteredKeys(externalMasteredKeys);
+  }, [externalMasteredKeys]);
 
   // Flashcards state
   const [cardIndex, setCardIndex] = useState(0);
@@ -317,6 +335,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
     setSavedKeys((prev) => {
       const next = prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k];
       saveGlossaryTerms(next);
+      onGlossaryChange?.(next, masteredKeys);
       return next;
     });
   };
@@ -326,6 +345,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({ onMasteredCountC
     const next = masteredKeys.includes(k) ? masteredKeys.filter((x) => x !== k) : [...masteredKeys, k];
     setMasteredKeys(next);
     saveMasteredGlossaryTerms(next);
+    onGlossaryChange?.(savedKeys, next);
     onMasteredCountChange?.(next.length);
   };
 

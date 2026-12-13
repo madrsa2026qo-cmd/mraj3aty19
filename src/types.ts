@@ -30,7 +30,9 @@ export type ScreenId =
   | 'challenge-exam-screen'
   | 'challenge-results-screen'
   | 'achievements-screen'
-  | 'settings-screen';
+  | 'settings-screen'
+  | 'community-screen'
+  | 'staff-screen';
 
 export interface QuestionSourceMeta {
   pdfPage?: number;
@@ -321,5 +323,182 @@ export interface StageSettings {
 }
 
 export interface SiteSettings extends GlobalSettings, StageSettings {}
+
+export type QuranReciterId = 'luhaidan' | 'dosari' | 'sudais' | 'muaiqly' | 'minshawi';
+
+export interface QuranReciterConfig {
+  id: QuranReciterId;
+  name: string;
+  shortName: string;
+  riwaya: string;
+  baseUrl: string;
+}
+
+export type UserRole = 'student' | 'moderator' | 'admin' | 'developer';
+export type AccountStatus = 'active' | 'suspended';
+
+export interface PublicUserProfile {
+  uid: string;
+  username: string;
+  normalizedUsername: string;
+  displayName: string;
+  curriculumId: string;
+  schoolId?: string | null;
+  avatarPreset?: string | null;
+  accountStatus: AccountStatus;
+  schemaVersion: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PrivateUserIdentity {
+  uid: string;
+  email: string;
+  authProvider: 'google.com';
+  migratedFromLocalAt?: unknown;
+  activeCurriculumSelection?: CurriculumSelectionState | null;
+  schemaVersion: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CloudUserSettingsDoc {
+  uid: string;
+  globalSettings: GlobalSettings;
+  stageSettings: StageSettings;
+  quranReciter: QuranReciterId;
+  achievementSoundEnabled: boolean;
+  schemaVersion: number;
+  updatedAt?: unknown;
+}
+
+export interface CloudUserProgressDoc {
+  uid: string;
+  schemaVersion: number;
+  dailyState: DailyState;
+  metrics: AchievementMetrics;
+  unlockedAchievements: Record<string, { unlockedAt: string }>;
+  lastDailyServerAt?: unknown;
+  source: 'client_spark_unverified';
+  updatedAt?: unknown;
+}
+
+export interface GlossaryProgressDoc {
+  uid: string;
+  savedKeys: string[];
+  masteredKeys: string[];
+  schemaVersion: number;
+  updatedAt?: unknown;
+}
+
+export interface StaffRoleDoc {
+  uid: string;
+  role: 'moderator' | 'admin' | 'developer';
+  assignedBy: string;
+  note?: string | null;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type TicketCategory = 'bug' | 'content_error' | 'account' | 'suggestion';
+export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+export type TicketPriority = 'low' | 'normal' | 'high';
+
+export interface SupportTicketDoc {
+  id: string;
+  authorUid: string;
+  authorUsername: string;
+  category: TicketCategory;
+  subjectId?: string | null;
+  title: string;
+  description: string;
+  status: TicketStatus;
+  priority: TicketPriority;
+  assignedToUid?: string | null;
+  schemaVersion: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+  closedAt?: unknown;
+}
+
+export interface TicketMessageDoc {
+  id: string;
+  senderUid: string;
+  senderRole: UserRole;
+  senderUsername: string;
+  body: string;
+  createdAt?: unknown;
+}
+
+export interface TicketInternalNoteDoc {
+  id: string;
+  authorUid: string;
+  authorUsername: string;
+  body: string;
+  createdAt?: unknown;
+}
+
+export type FeedbackCategory = 'feature' | 'content' | 'ui' | 'other';
+export type FeedbackStatus = 'under_review' | 'planned' | 'in_progress' | 'done' | 'declined';
+
+export interface FeedbackItemDoc {
+  id: string;
+  authorUid: string;
+  authorUsername: string;
+  title: string;
+  description: string;
+  category: FeedbackCategory;
+  status: FeedbackStatus;
+  voteCount: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+  viewerHasVoted?: boolean;
+}
+
+export type AnnouncementType = 'info' | 'warning' | 'update';
+
+export interface AnnouncementDoc {
+  id: string;
+  title: string;
+  body: string;
+  type: AnnouncementType;
+  active: boolean;
+  createdBy: string;
+  publishedAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AuditLogDoc {
+  id: string;
+  actorUid: string;
+  actorRole: 'moderator' | 'admin' | 'developer';
+  action: string;
+  targetCollection: string;
+  targetId: string;
+  summary: string;
+  createdAt?: unknown;
+}
+
+export interface SchemaMetaDoc {
+  currentSchemaVersion: number;
+  minSupportedAppVersion: string;
+  updatedAt?: unknown;
+}
+
+export interface AuthSyncMeta {
+  lastSyncedUid: string;
+  lastSyncedAt: string;
+}
+
+export type AuthSessionStatus = 'loading' | 'guest' | 'onboarding' | 'authenticated';
+
+export interface MigrationConflictState {
+  uid: string;
+  localSavedQuestionsCount: number;
+  localSavedExamsCount: number;
+  localUnlockedCount: number;
+  localDailyStreak: number;
+}
+
 
 

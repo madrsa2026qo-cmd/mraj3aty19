@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowRight, Home, Settings } from 'lucide-react';
-import { CurriculumRecord, ScreenId } from '../types';
+import { ArrowRight, Home, LogIn, MessageSquareHeart, Settings, Shield, User } from 'lucide-react';
+import { CurriculumRecord, ScreenId, UserRole } from '../types';
 
 interface HeaderProps {
   currentScreen: ScreenId;
@@ -12,6 +12,12 @@ interface HeaderProps {
   savedExamsCount: number;
   glossaryCount: number;
   selectedCurriculum?: CurriculumRecord | null;
+  isAuthenticated?: boolean;
+  accountDisplayLabel?: string | null;
+  userRole?: UserRole;
+  onOpenAccountModal?: () => void;
+  onOpenCommunity?: () => void;
+  onOpenStaffPortal?: () => void;
   onGoToSubjectsHub: () => void;
   onGoHome?: () => void;
   onGoBack: () => void;
@@ -36,6 +42,12 @@ export const Header: React.FC<HeaderProps> = ({
   savedExamsCount,
   glossaryCount,
   selectedCurriculum,
+  isAuthenticated = false,
+  accountDisplayLabel = null,
+  userRole = 'student',
+  onOpenAccountModal,
+  onOpenCommunity,
+  onOpenStaffPortal,
   onGoToSubjectsHub,
   onGoHome,
   onGoBack,
@@ -121,6 +133,32 @@ export const Header: React.FC<HeaderProps> = ({
               <span>الصفحة الرئيسية</span>
             </button>
           )}
+          {!showWorkspaceControls && onOpenCommunity && currentScreen !== 'community-screen' && (
+            <button
+              type="button"
+              onClick={onOpenCommunity}
+              aria-label="الإعلانات والدعم"
+              className="hidden sm:inline-flex px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-emerald-300 text-slate-700 dark:text-slate-100 font-bold text-xs sm:text-sm transition-all shadow-2xs items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <MessageSquareHeart className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+              <span>الدعم والإعلانات</span>
+            </button>
+          )}
+          {!showWorkspaceControls && onOpenAccountModal && (
+            <button
+              type="button"
+              onClick={onOpenAccountModal}
+              aria-label="الحساب السحابي"
+              className={`px-3 sm:px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                isAuthenticated
+                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:border-emerald-300 text-slate-700 dark:text-slate-100'
+              }`}
+            >
+              {isAuthenticated ? <User className="w-4 h-4 shrink-0" /> : <LogIn className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />}
+              <span className="max-w-[105px] truncate">{isAuthenticated ? accountDisplayLabel || 'حسابي' : 'دخول'}</span>
+            </button>
+          )}
           {!showWorkspaceControls && currentScreen !== 'settings-screen' && (
             <button
               type="button"
@@ -129,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="px-3 sm:px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-700 dark:text-slate-100 font-bold text-xs sm:text-sm transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Settings className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span>الإعدادات</span>
+              <span className="hidden sm:inline">الإعدادات</span>
             </button>
           )}
           {showWorkspaceControls && (
@@ -137,18 +175,33 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onGoToSubjectsHub}
-                className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm transition flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
               >
                 <span>📚</span>
                 <span>المواد</span>
               </button>
+              {onOpenAccountModal && (
+                <button
+                  type="button"
+                  onClick={onOpenAccountModal}
+                  aria-label="الحساب السحابي"
+                  className={`hidden sm:inline-flex px-3 py-2 rounded-xl border font-bold text-xs sm:text-sm transition items-center gap-1.5 cursor-pointer ${
+                    isAuthenticated
+                      ? 'border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
+                  }`}
+                >
+                  {isAuthenticated ? <User className="w-4 h-4 shrink-0" /> : <LogIn className="w-4 h-4 text-emerald-600 shrink-0" />}
+                  <span className="max-w-[100px] truncate">{isAuthenticated ? accountDisplayLabel || 'حسابي' : 'دخول'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setMenuOpen((prev) => !prev);
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-black text-sm transition flex items-center justify-center"
+                className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-black text-sm transition flex items-center justify-center cursor-pointer"
                 title="القائمة"
                 aria-label="القائمة"
                 aria-expanded={menuOpen}
@@ -158,108 +211,166 @@ export const Header: React.FC<HeaderProps> = ({
 
               {menuOpen && (
                 <div className="absolute left-0 top-12 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50">
-              <button
-                type="button"
-                onClick={onOpenAchievements}
-                className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-between"
-              >
-                <span className="flex items-center gap-2">
-                  <span>🏅</span>
-                  <span>إنجازاتي</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
-                  {achievementsUnlockedCount}/{achievementsTotalCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenSavedQuestions}
-                className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
-              >
-                <span className="flex items-center gap-2">
-                  <span>🔖</span>
-                  <span>الأسئلة المحفوظة</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-black tabular-nums">
-                  {savedQuestionsCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenSavedExams}
-                className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
-              >
-                <span className="flex items-center gap-2">
-                  <span>📁</span>
-                  <span>الاختبارات المحفوظة</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-xs font-black tabular-nums">
-                  {savedExamsCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenGlossary}
-                className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
-              >
-                <span className="flex items-center gap-2">
-                  <span>📖</span>
-                  <span>قاموس المصطلحات</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
-                  {glossaryCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenAssistant();
-                }}
-                className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
-              >
-                <span className="flex items-center gap-2">
-                  <span>🤖</span>
-                  <span>المساعد الذكي</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-black">
-                  AI
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenSettings();
-                }}
-                className={`w-full px-4 py-2.5 text-right text-sm font-bold flex items-center justify-between border-t border-slate-100 dark:border-slate-800 ${
-                  currentScreen === 'settings-screen'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                    : 'text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <span>⚙️</span>
-                  <span>الإعدادات</span>
-                </span>
-                <span className="text-xs font-extrabold text-slate-400 dark:text-slate-500">تخصيص</span>
-              </button>
-              {showHomeButton && onGoHome && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onGoHome();
-                  }}
-                  className="w-full px-4 py-2.5 text-right text-sm font-bold text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
-                >
-                  <span className="flex items-center gap-2">
-                    <Home className="w-4 h-4 shrink-0" />
-                    <span>الصفحة الرئيسية</span>
-                  </span>
-                  <span className="text-xs font-extrabold text-teal-600/80 dark:text-teal-400/80">المراحل</span>
-                </button>
-              )}
+                  <button
+                    type="button"
+                    onClick={onOpenAchievements}
+                    className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>🏅</span>
+                      <span>إنجازاتي</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
+                      {achievementsUnlockedCount}/{achievementsTotalCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenSavedQuestions}
+                    className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>🔖</span>
+                      <span>الأسئلة المحفوظة</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-black tabular-nums">
+                      {savedQuestionsCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenSavedExams}
+                    className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>📁</span>
+                      <span>الاختبارات المحفوظة</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-xs font-black tabular-nums">
+                      {savedExamsCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenGlossary}
+                    className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>📖</span>
+                      <span>قاموس المصطلحات</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
+                      {glossaryCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenAssistant();
+                    }}
+                    className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>🤖</span>
+                      <span>المساعد الذكي</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-black">
+                      AI
+                    </span>
+                  </button>
+                  {onOpenCommunity && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenCommunity();
+                      }}
+                      className={`w-full px-4 py-2.5 text-right text-sm font-bold flex items-center justify-between border-t border-slate-100 dark:border-slate-800 ${
+                        currentScreen === 'community-screen'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                          : 'text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <MessageSquareHeart className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>التذاكر والاقتراحات</span>
+                      </span>
+                      <span className="text-xs font-extrabold text-slate-400">دعم</span>
+                    </button>
+                  )}
+                  {onOpenStaffPortal && userRole !== 'student' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenStaffPortal();
+                      }}
+                      className={`w-full px-4 py-2.5 text-right text-sm font-bold flex items-center justify-between border-t border-slate-100 dark:border-slate-800 ${
+                        currentScreen === 'staff-screen'
+                          ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300'
+                          : 'text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Shield className="w-4 h-4 shrink-0" />
+                        <span>بوابة الإشراف والإدارة</span>
+                      </span>
+                      <span className="text-[11px] font-extrabold text-indigo-500">{userRole}</span>
+                    </button>
+                  )}
+                  {onOpenAccountModal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenAccountModal();
+                      }}
+                      className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                    >
+                      <span className="flex items-center gap-2">
+                        {isAuthenticated ? <User className="w-4 h-4 text-emerald-600 shrink-0" /> : <LogIn className="w-4 h-4 text-emerald-600 shrink-0" />}
+                        <span>{isAuthenticated ? 'حسابي السحابي' : 'تسجيل الدخول'}</span>
+                      </span>
+                      <span className="text-xs font-extrabold text-slate-400">
+                        {isAuthenticated ? accountDisplayLabel || 'متصل' : 'Google'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenSettings();
+                    }}
+                    className={`w-full px-4 py-2.5 text-right text-sm font-bold flex items-center justify-between border-t border-slate-100 dark:border-slate-800 ${
+                      currentScreen === 'settings-screen'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>⚙️</span>
+                      <span>الإعدادات</span>
+                    </span>
+                    <span className="text-xs font-extrabold text-slate-400 dark:text-slate-500">تخصيص</span>
+                  </button>
+                  {showHomeButton && onGoHome && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onGoHome();
+                      }}
+                      className="w-full px-4 py-2.5 text-right text-sm font-bold text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Home className="w-4 h-4 shrink-0" />
+                        <span>الصفحة الرئيسية</span>
+                      </span>
+                      <span className="text-xs font-extrabold text-teal-600/80 dark:text-teal-400/80">المراحل</span>
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -269,3 +380,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+
