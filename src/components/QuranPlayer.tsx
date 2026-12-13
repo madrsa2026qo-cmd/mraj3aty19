@@ -28,9 +28,35 @@ export const QuranPlayer: React.FC = () => {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.85);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isReciterMenuOpen, setIsReciterMenuOpen] = useState(false);
+  const reciterDropdownRef = useRef<HTMLDivElement>(null);
 
   const activeReciter = getQuranReciterConfig(reciterId);
   const surahName = `سورة ${QURAN_SURAHS[surahNum - 1]}`;
+
+  useEffect(() => {
+    if (!isReciterMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (reciterDropdownRef.current && !reciterDropdownRef.current.contains(event.target as Node)) {
+        setIsReciterMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsReciterMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isReciterMenuOpen]);
+
+  useEffect(() => {
+    if (viewMode !== 'panel' && isReciterMenuOpen) {
+      setIsReciterMenuOpen(false);
+    }
+  }, [viewMode, isReciterMenuOpen]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -236,22 +262,22 @@ export const QuranPlayer: React.FC = () => {
       )}
 
       {viewMode === 'panel' && (
-        <div className="fixed bottom-20 right-5 z-40 w-[92vw] max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden no-print">
-          <div className="bg-gradient-to-l from-emerald-800 via-teal-800 to-slate-900 text-white px-4 py-3.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0">🕌</div>
+        <div className="fixed bottom-[74px] right-4 sm:right-5 z-40 w-[86vw] max-w-[330px] max-h-[82vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl no-print">
+          <div className="bg-gradient-to-l from-emerald-800 via-teal-800 to-slate-900 text-white px-3.5 py-2.5 flex items-center justify-between gap-2 rounded-t-2xl">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-base shrink-0">🕌</div>
               <div className="min-w-0">
-                <div className="font-black text-xs sm:text-sm truncate">القرآن الكريم</div>
-                <div className="text-[11px] text-emerald-100 font-semibold truncate">
-                  القارئ: {activeReciter.name}
+                <div className="font-black text-xs sm:text-sm truncate leading-tight">القرآن الكريم</div>
+                <div className="text-[10px] text-emerald-100 font-semibold truncate">
+                  {activeReciter.shortName}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode('mini')}
-                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold transition"
+                className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-extrabold transition"
                 title="تصغير إلى شريط"
               >
                 تصغير
@@ -259,7 +285,7 @@ export const QuranPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('fab')}
-                className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+                className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
                 title="إغلاق النافذة"
               >
                 ✕
@@ -267,46 +293,77 @@ export const QuranPlayer: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 space-y-4">
-            <div className="space-y-1.5">
-              <div className="text-xs font-extrabold text-slate-700 dark:text-slate-300">اختر القارئ:</div>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
-                {QURAN_RECITERS.map((reciter) => {
-                  const isActive = reciter.id === reciterId;
-                  return (
-                    <button
-                      key={reciter.id}
-                      type="button"
-                      onClick={() => selectReciter(reciter.id)}
-                      className={`px-2.5 py-2 rounded-xl text-xs font-black transition truncate ${
-                        QURAN_RECITERS.length % 2 === 1 ? 'last:col-span-2' : ''
-                      } ${
-                        isActive
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {reciter.shortName}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="p-3 space-y-2.5">
+            <div ref={reciterDropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsReciterMenuOpen((prev) => !prev)}
+                aria-expanded={isReciterMenuOpen}
+                aria-haspopup="listbox"
+                className="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 px-3 py-2 text-right transition"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">القارئ:</span>
+                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
+                    {activeReciter.name}
+                  </span>
+                </div>
+                <span
+                  className={`text-[11px] font-black text-emerald-700 dark:text-emerald-400 transition-transform duration-150 shrink-0 ${
+                    isReciterMenuOpen ? 'rotate-180' : ''
+                  }`}
+                >
+                  ▾
+                </span>
+              </button>
+
+              {isReciterMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="اختر القارئ"
+                  className="absolute inset-x-0 top-full mt-1 z-50 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1 space-y-0.5"
+                >
+                  {QURAN_RECITERS.map((reciter) => {
+                    const isActive = reciter.id === reciterId;
+                    return (
+                      <button
+                        key={reciter.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        onClick={() => {
+                          selectReciter(reciter.id);
+                          setIsReciterMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-black text-right transition ${
+                          isActive
+                            ? 'bg-emerald-600 text-white'
+                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="truncate">{reciter.name}</span>
+                        {isActive && <span className="text-[11px] shrink-0">✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label htmlFor="quran-surah-select" className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  اختر السورة (114 سورة):
+                <label htmlFor="quran-surah-select" className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                  اختر السورة:
                 </label>
-                <span className="text-[11px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg">
-                  سورة رقم {surahNum}
+                <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+                  {surahNum} / 114
                 </span>
               </div>
               <select
                 id="quran-surah-select"
                 value={surahNum}
                 onChange={(e) => selectSurah(parseInt(e.target.value, 10), true)}
-                className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 focus:border-emerald-600 focus:outline-none px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-50/70 dark:bg-slate-800"
               >
                 {QURAN_SURAHS.map((name, idx) => (
                   <option key={name} value={idx + 1}>
@@ -316,11 +373,11 @@ export const QuranPlayer: React.FC = () => {
               </select>
             </div>
 
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 p-3.5 space-y-2">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100">{surahName}</div>
+                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 truncate">{surahName}</div>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
                     isPlaying
                       ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
@@ -329,11 +386,11 @@ export const QuranPlayer: React.FC = () => {
                   {isPlaying ? 'جاري التلاوة' : 'متوقف'}
                 </span>
               </div>
-              <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                القارئ: {activeReciter.shortName} · {activeReciter.riwaya}
+              <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 truncate">
+                {activeReciter.shortName} · {activeReciter.riwaya}
               </div>
 
-              <div className="space-y-1 pt-1">
+              <div className="space-y-0.5 pt-0.5">
                 <input
                   type="range"
                   min={0}
@@ -341,20 +398,20 @@ export const QuranPlayer: React.FC = () => {
                   step={0.1}
                   value={progressPct}
                   onChange={(e) => handleSeek(parseFloat(e.target.value))}
-                  className="w-full accent-emerald-600 cursor-pointer"
+                  className="w-full accent-emerald-600 cursor-pointer h-1.5"
                 />
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>{formatSecondsTime(currentTime)}</span>
                   <span>{formatSecondsTime(duration)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={playPrev}
-                className="py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs transition flex items-center justify-center gap-1"
+                className="py-2 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold text-[11px] transition flex items-center justify-center gap-1"
                 title="السورة السابقة"
               >
                 <span>⏮</span>
@@ -363,7 +420,7 @@ export const QuranPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={togglePlayPause}
-                className="col-span-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-xs"
+                className="col-span-2 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition flex items-center justify-center gap-1.5 shadow-xs"
               >
                 <span>{isPlaying ? '⏸' : '▶'}</span>
                 <span>{isPlaying ? 'إيقاف مؤقت' : 'تشغيل التلاوة'}</span>
@@ -371,7 +428,7 @@ export const QuranPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={playNext}
-                className="py-2.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs transition flex items-center justify-center gap-1"
+                className="py-2 px-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-extrabold text-[11px] transition flex items-center justify-center gap-1"
                 title="السورة التالية"
               >
                 <span>التالية</span>
@@ -379,18 +436,18 @@ export const QuranPlayer: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={restartSurah}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-xs transition flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-[11px] transition flex items-center gap-1"
               >
                 <span>↺</span>
-                <span>إعادة تشغيل السورة</span>
+                <span>إعادة السورة</span>
               </button>
 
-              <div className="flex items-center gap-2 min-w-[130px]">
-                <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">🔊</span>
+              <div className="flex items-center gap-1.5 min-w-[105px]">
+                <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">🔊</span>
                 <input
                   type="range"
                   min={0}
@@ -398,14 +455,14 @@ export const QuranPlayer: React.FC = () => {
                   step={0.05}
                   value={volume}
                   onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-                  className="w-24 accent-emerald-600 cursor-pointer"
+                  className="w-20 accent-emerald-600 cursor-pointer h-1.5"
                   title="مستوى الصوت"
                 />
               </div>
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 leading-relaxed">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 leading-relaxed">
                 {errorMsg}
               </div>
             )}

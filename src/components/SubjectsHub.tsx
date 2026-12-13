@@ -350,12 +350,12 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
                 💻
               </span>
               <span className="px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 text-xs font-extrabold">
-                تقويم مستمر · فترتان (2–5، 6–12)
+                11 درساً · فترتان (2–5، 6–12)
               </span>
             </div>
             <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">التقنية الرقمية 1</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              مادة بنظام التقويم المستمر تتكون من فترتين فقط دون اختبار نهائي، مع وضع «تحديد حر» لاختيار نطاق الدروس من البداية إلى النهاية بناءً على ملفات المنهج المعتمدة.
+              تعلّم تمثيل البيانات وبنية الحاسب وأنظمة التشغيل والشبكات والتخزين السحابي والخرائط الذهنية وأنظمة المراقبة والتحكم والذكاء الاصطناعي والتقنيات الناشئة والصحة والبيئة؛ عبر 11 درساً بنظام التقويم المستمر دون اختبار نهائي.
             </p>
             <div className="text-xs font-bold text-cyan-700 dark:text-cyan-400 pt-0.5">
               الفترة الأولى (د 2–5) · الفترة الثانية (د 6–12) · تحديد حر (بدون اختبار نهائي)

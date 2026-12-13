@@ -1095,3 +1095,75 @@ export const AchievementUnlockModal: React.FC<AchievementUnlockModalProps> = ({
     </div>
   );
 };
+
+interface NoorConfirmModalProps {
+  open: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export const NoorConfirmModal: React.FC<NoorConfirmModalProps> = ({
+  open,
+  onCancel,
+  onConfirm,
+}) => {
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4 no-print"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+    >
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden">
+        <div className="bg-gradient-to-l from-teal-700 via-emerald-700 to-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 font-black text-base">
+            <span className="w-8 h-8 rounded-full bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="/assets/aistudio/__________2026-12-13_153226_0b26d2f0.png"
+                alt="نظام نور"
+                className="w-full h-full object-contain"
+              />
+            </span>
+            <span>تأكيد الانتقال إلى نظام نور</span>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="إغلاق"
+            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-sm text-slate-700 dark:text-slate-200 font-bold leading-relaxed">
+            هل تريد الانتقال إلى بوابة نظام نور الرسمية وفتحها في تبويب جديد؟
+          </p>
+
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
+            >
+              إلغاء
+            </button>
+            <a
+              href="https://noor.moe.gov.sa/Noor/Login.aspx?ref=noor"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onConfirm}
+              className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm transition cursor-pointer whitespace-nowrap"
+            >
+              تأكيد والانتقال لنظام نور
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+

@@ -1,4 +1,6 @@
 import { RawLessonData, RawQuestion } from '../types';
+import { DIGITAL_TECH_PERIOD1_LESSONS } from './digital_tech_p1';
+import { DIGITAL_TECH_PERIOD2_LESSONS } from './digital_tech_p2';
 
 export interface DigitalTechLessonSlot {
   lessonNumber: number;
@@ -60,6 +62,13 @@ export function createDigitalTechLesson(
 
 /**
  * بنك دروس وأسئلة التقنية الرقمية 1:
- * فارغ حالياً بانتظار ملفات وأوراق عمل المنهج المعتمدة من المستخدم دون أي أسئلة افتراضية.
+ * مستخرج بالكامل من ملف أوراق العمل المعتمد للمنهج (11 درساً: الدروس 2–12، بإجمالي 140 سؤالاً).
+ * - الفترة الأولى (الدروس 2–5): 50 سؤالاً (ورقة العمل 1).
+ * - الفترة الثانية (الدروس 6–12): 90 سؤالاً (ورقتا العمل 2 و 3).
+ * - بدون أي اختبار نهائي أو فترة نهائية.
  */
-export const DIGITAL_TECH_LESSONS: RawLessonData[] = [];
+export const DIGITAL_TECH_LESSONS: RawLessonData[] = [
+  ...DIGITAL_TECH_PERIOD1_LESSONS,
+  ...DIGITAL_TECH_PERIOD2_LESSONS,
+];
+

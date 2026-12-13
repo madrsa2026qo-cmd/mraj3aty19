@@ -21,6 +21,7 @@ import {
   BackConfirmModal,
   DailyQuestionModal,
   FinishExamConfirmModal,
+  NoorConfirmModal,
   ReturnHomeConfirmModal,
   SiteAssistantModal,
 } from './components/Modals';
@@ -147,6 +148,7 @@ export default function App() {
   const [backConfirmOpen, setBackConfirmOpen] = useState(false);
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
   const [homeConfirmOpen, setHomeConfirmOpen] = useState(false);
+  const [noorConfirmOpen, setNoorConfirmOpen] = useState(false);
   const [pendingLeaveTarget, setPendingLeaveTarget] = useState<ScreenId>('setup-screen');
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantContextQuestion, setAssistantContextQuestion] = useState<AssistantContextQuestion | null>(null);
@@ -1512,6 +1514,19 @@ export default function App() {
       </main>
 
       <Footer selectedSchool={selectedSchool} />
+      <button
+        type="button"
+        onClick={() => setNoorConfirmOpen(true)}
+        aria-label="نظام نور"
+        title="نظام نور"
+        className="fixed bottom-5 left-5 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-1.5 shadow-2xl ring-2 ring-amber-300/80 hover:opacity-95 hover:scale-105 flex items-center justify-center overflow-hidden transition no-print cursor-pointer"
+      >
+        <img
+          src="/assets/aistudio/__________2026-12-13_153226_0b26d2f0.png"
+          alt="نظام نور"
+          className="w-full h-full object-contain"
+        />
+      </button>
       <QuranPlayer />
 
       <SiteAssistantModal
@@ -1576,6 +1591,12 @@ export default function App() {
           resetStageWorkspace();
           navigateTo('portal-welcome-screen');
         }}
+      />
+
+      <NoorConfirmModal
+        open={noorConfirmOpen}
+        onCancel={() => setNoorConfirmOpen(false)}
+        onConfirm={() => setNoorConfirmOpen(false)}
       />
 
       <AchievementUnlockModal
