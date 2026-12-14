@@ -14,6 +14,7 @@ import {
   Unsubscribe,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   AccountStatus,
@@ -35,8 +36,8 @@ import {
   TicketStatus,
   UserRole,
 } from '../types';
-import { validateUsernameInput } from './authService';
-import { db } from './firebase';
+import { isBootstrappedDeveloperEmail, validateUsernameInput } from './authService';
+import { auth, db } from './firebase';
 import { formatFirestoreUserError, handleFirestoreError, OperationType } from './firestoreErrors';
 import { CURRENT_SCHEMA_VERSION } from './firestoreMigrations';
 
@@ -629,21 +630,96 @@ export async function setAccountStatusByAdmin(params: {
   if (params.actorRole === 'admin' && (params.targetRole === 'admin' || params.targetRole === 'developer')) {
     throw new Error('لا يملك المسؤول صلاحية تقييد حساب مسؤول آخر أو المطور.');
   }
+
+  const actorIsBootstrappedDev = await isBootstrappedDeveloperEmail(auth.currentUser?.email);
+
+  let privSnap;
+  let roleSnap;
   try {
-    await updateDoc(doc(db, 'users', params.targetUid), {
+    [privSnap, roleSnap] = await Promise.all([
+      getDoc(doc(db, 'userPrivate', params.targetUid)),
+      getDoc(doc(db, 'roles', params.targetUid)),
+    ]);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `setAccountStatus/${params.targetUid}`);
+  }
+
+  const rawRole = roleSnap.exists() ? roleSnap.data().role : 'student';
+  const actualTargetRole: UserRole =
+    rawRole === 'developer' || rawRole === 'admin' || rawRole === 'moderator' ? rawRole : 'student';
+
+  if (params.actorRole === 'admin' && (actualTargetRole === 'admin' || actualTargetRole === 'developer')) {
+    throw new Error('لا يملك المسؤول صلاحية تقييد حساب مسؤول آخر أو المطور.');
+  }
+  if (!actorIsBootstrappedDev && actualTargetRole === 'developer') {
+    throw new Error('صلاحية تقييد مطور آخر أو إلغاء تقييده مخصصة للمطور الأساسي فقط.');
+  }
+
+  const rawEmail = privSnap.exists() ? privSnap.data()?.email : null;
+  if (typeof rawEmail !== 'string' || !rawEmail.trim()) {
+    throw new Error('تعذّر التحقق من البريد الخاص بالحساب؛ تم إلغاء العملية لمنع التقييد الجزئي.');
+  }
+  const targetEmailLower = rawEmail.trim().toLowerCase();
+  if (
+    targetEmailLower.length < 3 ||
+    targetEmailLower.length > 120 ||
+    !/^[^/\s@]+@[^/\s@]+\.[^/\s@]+$/.test(targetEmailLower)
+  ) {
+    throw new Error('صيغة البريد الخاص بالحساب غير صالحة لإنشاء قيد الحظر؛ تم إلغاء العملية بالكامل.');
+  }
+  if (await isBootstrappedDeveloperEmail(targetEmailLower)) {
+    throw new Error('لا يمكن تقييد حساب المطور الأساسي.');
+  }
+
+  let restrictedSnap;
+  try {
+    restrictedSnap = await getDoc(doc(db, 'restrictedEmails', targetEmailLower));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `restrictedEmails/${targetEmailLower}`);
+  }
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'users', params.targetUid), {
       accountStatus: params.accountStatus,
       updatedAt: serverTimestamp(),
     });
-    await writeAuditLog({
+
+    const roleRevoked = params.accountStatus === 'suspended' && roleSnap.exists();
+    if (params.accountStatus === 'suspended') {
+      if (roleSnap.exists()) {
+        batch.delete(doc(db, 'roles', params.targetUid));
+      }
+      if (!restrictedSnap.exists()) {
+        batch.set(doc(db, 'restrictedEmails', targetEmailLower), {
+          email: targetEmailLower,
+          uid: params.targetUid,
+          restrictedBy: params.actorUid,
+          createdAt: serverTimestamp(),
+        });
+      }
+    } else if (restrictedSnap.exists()) {
+      batch.delete(doc(db, 'restrictedEmails', targetEmailLower));
+    }
+
+    const auditRef = doc(collection(db, 'auditLogs'));
+    batch.set(auditRef, {
       actorUid: params.actorUid,
       actorRole: params.actorRole,
       action: 'set_account_status',
       targetCollection: 'users',
       targetId: params.targetUid,
-      summary: `تغيير حالة الحساب ${params.targetUid} إلى ${params.accountStatus}`,
+      summary: roleRevoked
+        ? `تغيير حالة الحساب ${params.targetUid} إلى suspended مع سحب رتبة (${actualTargetRole}) وحظر البريد`
+        : params.accountStatus === 'suspended'
+          ? `تغيير حالة الحساب ${params.targetUid} إلى suspended مع حظر البريد`
+          : `إعادة تفعيل الحساب ${params.targetUid} ورفع حظر البريد`,
+      createdAt: serverTimestamp(),
     });
+
+    await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `users/${params.targetUid}`);
+    handleFirestoreError(err, OperationType.WRITE, `setAccountStatus/${params.targetUid}`);
   }
 }
 

@@ -1,7 +1,24 @@
 import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Bookmark,
+  Bot,
+  Check,
+  CheckCircle2,
+  Flag,
+  GraduationCap,
+  Infinity as InfinityIcon,
+  Lightbulb,
+  Lock,
+  Map as MapIcon,
+  Scissors,
+  Timer,
+  XCircle,
+} from 'lucide-react';
 import { SUBJECT_META } from '../data/curriculum';
 import { ShuffledQuestion } from '../types';
 import { EnglishQuestionAudio } from './EnglishQuestionAudio';
+import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface ExamScreenProps {
   examQuestions: ShuffledQuestion[];
@@ -59,9 +76,14 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
   const mins = Math.max(0, Math.floor(timerSecondsRemaining / 60));
   const secs = Math.max(0, timerSecondsRemaining % 60);
-  const timerText = noTimer
-    ? 'مفتوح ♾️'
-    : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const timerNode = noTimer ? (
+    <span className="inline-flex items-center gap-1">
+      <span>مفتوح</span>
+      <InfinityIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+    </span>
+  ) : (
+    `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  );
 
   const isLowTime = !noTimer && timerSecondsRemaining <= 60;
 
@@ -71,10 +93,22 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
   const diffBadge =
     q.difficulty === 'easy'
-      ? { text: 'المستوى: سهل 🟢', cls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' }
+      ? {
+          text: 'المستوى: سهل',
+          dotCls: 'bg-emerald-500',
+          cls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300',
+        }
       : q.difficulty === 'hard'
-        ? { text: 'المستوى: صعب 🔴', cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300' }
-        : { text: 'المستوى: متوسط 🟡', cls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300' };
+        ? {
+            text: 'المستوى: صعب',
+            dotCls: 'bg-rose-500',
+            cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300',
+          }
+        : {
+            text: 'المستوى: متوسط',
+            dotCls: 'bg-amber-500',
+            cls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
+          };
 
   const handleNavigate = (delta: number) => {
     if (delta > 0 && !alreadyAnswered) {
@@ -115,7 +149,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             onClick={() => setMapOpen((prev) => !prev)}
             className="px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition"
           >
-            <span>🗺️</span>
+            <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>خريطة</span>
           </button>
           <div
@@ -127,8 +161,8 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
                   : 'bg-slate-900 dark:bg-slate-800 text-white'
             }`}
           >
-            <span>⏱️</span>
-            <span>{timerText}</span>
+            <Timer className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{timerNode}</span>
           </div>
           <button
             type="button"
@@ -143,7 +177,10 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       {mapOpen && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-lg space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-extrabold text-slate-700 dark:text-slate-300">🗺️ خريطة الأسئلة (ملونة حسب إجابتك)</div>
+            <div className="text-xs font-extrabold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>خريطة الأسئلة (ملونة حسب إجابتك)</span>
+            </div>
             <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-600 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
                 <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> صحيح
@@ -203,7 +240,10 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
         {showDifficultyBadge && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-black ${diffBadge.cls}`}>{diffBadge.text}</span>
+            <span className={`px-3 py-1 rounded-full text-xs font-black inline-flex items-center gap-1.5 ${diffBadge.cls}`}>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${diffBadge.dotCls}`} aria-hidden="true" />
+              <span>{diffBadge.text}</span>
+            </span>
           </div>
         )}
 
@@ -217,7 +257,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               className="px-3.5 py-2 rounded-2xl bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-200 border border-violet-200 dark:border-violet-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
               title="حذف خيارين خاطئين مرة واحدة في الاختبار"
             >
-              <span>✂️</span>
+              <Scissors className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{fiftyFiftyUsed ? 'تم استخدام 50:50' : 'حذف خيارين 50:50'}</span>
             </button>
             <button
@@ -225,7 +265,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               onClick={() => setHintOpen((prev) => !prev)}
               className="px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition"
             >
-              <span>💡</span>
+              <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>تلميح</span>
             </button>
             <button
@@ -238,8 +278,8 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               }
               title="حفظ السؤال"
             >
-              <span>🔖</span>
-              <span>{isCurrentQuestionSaved ? 'محفوظ ✓' : 'حفظ'}</span>
+              <Bookmark className={`w-4 h-4 shrink-0 ${isCurrentQuestionSaved ? 'fill-current' : ''}`} aria-hidden="true" />
+              <span>{isCurrentQuestionSaved ? 'محفوظ' : 'حفظ'}</span>
             </button>
           </div>
         </div>
@@ -248,10 +288,15 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           <EnglishQuestionAudio text={q.q} options={q.shuffledOptions} accent="emerald" />
         )}
 
+        <QuestionMediaFigure question={q} />
+
         {hintOpen && (
-          <div className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-4 text-sm text-amber-950 dark:text-amber-100 font-semibold leading-relaxed">
-            <span className="font-black">💡 تلميح موضح: </span>
-            <span>{q.hint || 'راجع المفاهيم الأساسية للدرس بدقة.'}</span>
+          <div className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-4 text-sm text-amber-950 dark:text-amber-100 font-semibold leading-relaxed flex items-start gap-2">
+            <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <span className="font-black">تلميح موضح: </span>
+              <span>{q.hint || 'راجع المفاهيم الأساسية للدرس بدقة.'}</span>
+            </div>
           </div>
         )}
 
@@ -314,7 +359,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               onClick={onConfirmAnswer}
               className="px-6 py-3 rounded-2xl bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 text-white font-black text-sm shadow-sm transition flex items-center gap-2"
             >
-              <span>✓</span>
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>تأكيد الإجابة</span>
             </button>
           </div>
@@ -322,14 +367,19 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
         {alreadyAnswered && instantFeedback && (
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-5 space-y-2.5">
-            <div className={isRight ? 'font-black text-sm text-emerald-700 dark:text-emerald-400' : 'font-black text-sm text-rose-700 dark:text-rose-400'}>
-              {isRight ? '✅ إجابة صحيحة! أحسنت.' : '❌ إجابة غير صحيحة.'}
+            <div className={`font-black text-sm flex items-center gap-1.5 ${isRight ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+              {isRight ? <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              <span>{isRight ? 'إجابة صحيحة! أحسنت.' : 'إجابة غير صحيحة.'}</span>
             </div>
-            <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">👨‍🏫 شرح المعلم:</div>
+            <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+              <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>شرح المعلم:</span>
+            </div>
             <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">{q.explanation}</p>
             {q.trap && (
-              <p className="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-3 py-2 rounded-xl">
-                ⚠️ تنبيه مهم: {q.trap}
+              <p className="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-3 py-2 rounded-xl flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>تنبيه مهم: {q.trap}</span>
               </p>
             )}
             {onAskAssistant && (
@@ -339,7 +389,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
                   onClick={() => onAskAssistant(q)}
                   className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 hover:border-teal-500 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-800 dark:text-teal-300 text-xs font-extrabold transition flex items-center gap-1.5"
                 >
-                  <span>🤖</span>
+                  <Bot className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>استوضح أكثر من المساعد الذكي</span>
                 </button>
               </div>
@@ -349,7 +399,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
         {!alreadyAnswered && (
           <div className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
-            <span>🔒</span>
+            <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>يجب اختيار وتأكيد إجابة السؤال الحالي للانتقال إلى السؤال التالي.</span>
           </div>
         )}
@@ -367,13 +417,20 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
             type="button"
             aria-disabled={!alreadyAnswered}
             onClick={() => handleNavigate(1)}
-            className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition ${
+            className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition inline-flex items-center gap-1.5 ${
               alreadyAnswered
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500 cursor-not-allowed'
             }`}
           >
-            {currentIndex === examQuestions.length - 1 ? 'إنهاء وعرض النتيجة 🏁' : 'التالي ←'}
+            {currentIndex === examQuestions.length - 1 ? (
+              <>
+                <span>إنهاء وعرض النتيجة</span>
+                <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </>
+            ) : (
+              <span>التالي ←</span>
+            )}
           </button>
         </div>
       </div>

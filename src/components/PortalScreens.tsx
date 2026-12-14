@@ -9,6 +9,7 @@ import {
   Clock,
   GraduationCap,
   Lock,
+  LogIn,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -43,10 +44,17 @@ const SECONDARY_GRADES: SecondaryGradeOption[] = [
 
 interface PortalWelcomeScreenProps {
   selectedSchool?: SchoolRecord | null;
+  isAuthenticated?: boolean;
+  onSignIn: () => void;
   onStart: () => void;
 }
 
-export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ selectedSchool, onStart }) => {
+export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({
+  selectedSchool,
+  isAuthenticated = false,
+  onSignIn,
+  onStart,
+}) => {
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -91,16 +99,27 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({ select
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={onStart}
+              onClick={isAuthenticated ? onStart : onSignIn}
               className="group inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-950 font-black text-base sm:text-lg shadow-lg transition-all cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <span>ابدأ الآن</span>
-              <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
+              {!isAuthenticated && <LogIn className="w-5 h-5 text-emerald-700 shrink-0" />}
+              <span>{isAuthenticated ? 'ابدأ المراجعة الآن' : 'سجّل الدخول وابدأ الآن'}</span>
+              <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
             </button>
 
-            <span className="text-xs sm:text-sm font-bold text-emerald-100/85">
-              بوابة المرحلة الثانوية · اختر صفك الدراسي وابدأ المراجعة
-            </span>
+            {!isAuthenticated ? (
+              <button
+                type="button"
+                onClick={onStart}
+                className="text-xs sm:text-sm font-bold text-emerald-100/90 hover:text-white underline underline-offset-4 transition cursor-pointer"
+              >
+                أو المتابعة كضيف · اختر صفك الدراسي
+              </button>
+            ) : (
+              <span className="text-xs sm:text-sm font-bold text-emerald-100/85">
+                بوابة المرحلة الثانوية · اختر صفك الدراسي وابدأ المراجعة
+              </span>
+            )}
           </div>
 
           <div className="pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-emerald-100/90">

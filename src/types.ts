@@ -40,6 +40,65 @@ export interface QuestionSourceMeta {
   period?: string;
   difficulty?: DifficultyLevel;
   blueCircleFocus?: string;
+  pdfFile?: string;
+  figureRef?: string;
+}
+
+export type QuestionMediaKind =
+  | 'diagram'
+  | 'geometry'
+  | 'graph'
+  | 'chart'
+  | 'photo'
+  | 'chemical'
+  | 'table'
+  | 'illustration';
+
+export type QuestionMediaRenderMode = 'raster' | 'verified_svg';
+
+export interface QuestionMediaBoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  unit: 'px' | 'pt' | 'norm';
+}
+
+export interface QuestionMediaSourceRef {
+  pdfPath?: string;
+  pdfPage?: number;
+  figureIndex?: number;
+  figureLabel?: string;
+  originalImageUrl?: string;
+  boundingBox?: QuestionMediaBoundingBox;
+  extractionHash?: string;
+  extractedAt?: string;
+}
+
+export interface QuestionMediaVerification {
+  verified: boolean;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  checkedFeatures?: string[];
+  fallbackToOriginal: boolean;
+  notes?: string;
+}
+
+export interface QuestionMedia {
+  id: string;
+  questionId?: string;
+  kind: QuestionMediaKind;
+  renderMode: QuestionMediaRenderMode;
+  src: string;
+  originalSrc: string;
+  alt: string;
+  caption?: string;
+  width?: number;
+  height?: number;
+  aspectRatio?: number;
+  zoomable?: boolean;
+  source?: QuestionMediaSourceRef;
+  verification?: QuestionMediaVerification;
 }
 
 export interface RawQuestion {
@@ -52,6 +111,7 @@ export interface RawQuestion {
   explanation: string;
   trap?: string;
   sourceMeta?: QuestionSourceMeta;
+  media?: QuestionMedia;
 }
 
 export interface NormalizedQuestion extends RawQuestion {
@@ -95,6 +155,7 @@ export interface SavedQuestionItem {
   q: string;
   correctOption: string;
   explanation: string;
+  media?: QuestionMedia;
 }
 
 export interface SavedExamSummary {
@@ -253,12 +314,15 @@ export interface AssistantContextQuestion {
   lessonId?: string;
   questionId?: string;
   subject?: SubjectKey;
+  media?: QuestionMedia;
 }
 
 export interface AssistantMessage {
   id: string;
   sender: 'bot' | 'user';
   text: string;
+  questionId?: string;
+  media?: QuestionMedia;
 }
 
 export type ThemeMode = 'light' | 'dark';

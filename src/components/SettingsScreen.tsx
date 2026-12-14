@@ -1,5 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Cloud, LogIn, School } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Cloud,
+  Download,
+  FileText,
+  HardDrive,
+  LogIn,
+  Moon,
+  Palette,
+  School,
+  Sun,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import {
   CurriculumRecord,
   CurriculumSelectionState,
@@ -53,7 +67,7 @@ const ALL_SECTION_ITEMS: {
   title: string;
   subtitleGlobal: string;
   subtitleStage: string;
-  icon: string;
+  Icon: React.FC<{ className?: string }>;
   stageOnly?: boolean;
 }[] = [
   {
@@ -61,28 +75,28 @@ const ALL_SECTION_ITEMS: {
     title: 'الحساب والمزامنة',
     subtitleGlobal: 'حساب Google والمزامنة السحابية',
     subtitleStage: 'حساب Google والمزامنة السحابية',
-    icon: '☁️',
+    Icon: Cloud,
   },
   {
     key: 'appearance',
     title: 'المظهر والقراءة',
     subtitleGlobal: 'الوضع الليلي وحجم الخط والحركة',
     subtitleStage: 'الوضع الليلي وحجم الخط والحركة',
-    icon: '🎨',
+    Icon: Palette,
   },
   {
     key: 'curriculum',
     title: 'المنهج والمدرسة',
     subtitleGlobal: 'عرض وتغيير المنهج أو المدرسة',
     subtitleStage: 'عرض وتغيير المنهج أو المدرسة',
-    icon: '🏫',
+    Icon: School,
   },
   {
     key: 'exams',
     title: 'الاختبارات والمراجعة',
     subtitleGlobal: '',
     subtitleStage: 'التصحيح والمدة والعدد الافتراضي',
-    icon: '📝',
+    Icon: FileText,
     stageOnly: true,
   },
   {
@@ -90,14 +104,14 @@ const ALL_SECTION_ITEMS: {
     title: 'الصوت والقرآن والنطق',
     subtitleGlobal: 'القارئ الافتراضي وصوت الأوسمة',
     subtitleStage: 'القارئ ونطق الإنجليزية والأوسمة',
-    icon: '🔊',
+    Icon: Volume2,
   },
   {
     key: 'data',
     title: 'النسخ الاحتياطي والبيانات',
     subtitleGlobal: '',
     subtitleStage: 'تصدير، استيراد، أو تصفير الحفظ',
-    icon: '💾',
+    Icon: HardDrive,
     stageOnly: true,
   },
 ];
@@ -257,7 +271,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       : 'bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600'
                   }`}
                 >
-                  <span className="text-lg leading-none mt-0.5 shrink-0">{item.icon}</span>
+                  <item.Icon
+                    className={`w-4 h-4 mt-0.5 shrink-0 ${
+                      isActive ? 'text-white' : 'text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  />
                   <div className="min-w-0">
                     <div className="text-xs sm:text-sm font-black truncate">{item.title}</div>
                     <div
@@ -321,13 +339,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       [
                         {
                           key: 'light' as ThemeMode,
-                          icon: '☀️',
+                          Icon: Sun,
+                          iconCls: 'text-amber-500',
                           title: 'الوضع الفاتح',
                           desc: 'ألوان نهارية مشرقة وواضحة للقراءة النهارية.',
                         },
                         {
                           key: 'dark' as ThemeMode,
-                          icon: '🌙',
+                          Icon: Moon,
+                          iconCls: 'text-indigo-500 dark:text-indigo-300',
                           title: 'الوضع الداكن',
                           desc: 'خلفية داكنة متوازنة ومريحة للمذاكرة الليلية.',
                         },
@@ -345,12 +365,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-emerald-400'
                           }`}
                         >
-                          <span className="text-2xl shrink-0">{opt.icon}</span>
+                          <span className={`w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 ${opt.iconCls}`}>
+                            <opt.Icon className="w-5 h-5" aria-hidden="true" />
+                          </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-sm font-black">{opt.title}</span>
                               {active && (
-                                <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">مفعّل ✓</span>
+                                <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 dark:text-emerald-400">
+                                  <span>مفعّل</span>
+                                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                </span>
                               )}
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{opt.desc}</p>
@@ -603,7 +628,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-black">{rec.name}</span>
                             {active && (
-                              <span className="text-xs font-black text-emerald-700 dark:text-emerald-400">مختار ✓</span>
+                              <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 dark:text-emerald-400">
+                                <span>مختار</span>
+                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              </span>
                             )}
                           </div>
                           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{rec.riwaya}</div>
@@ -729,16 +757,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <button
                       type="button"
                       onClick={onExportBackup}
-                      className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm transition"
+                      className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 transition"
                     >
-                      ⬇️ تصدير نسخة احتياطية (JSON)
+                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>تصدير نسخة احتياطية (JSON)</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-black text-xs sm:text-sm transition"
+                      className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-black text-xs sm:text-sm inline-flex items-center gap-2 transition"
                     >
-                      ⬆️ {isAuthenticated ? 'استيراد تفضيلات المظهر' : 'استيراد نسخة احتياطية'}
+                      <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{isAuthenticated ? 'استيراد تفضيلات المظهر' : 'استيراد نسخة احتياطية'}</span>
                     </button>
                     <input
                       ref={fileInputRef}

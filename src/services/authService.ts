@@ -41,7 +41,7 @@ import { CURRENT_SCHEMA_VERSION, upgradeUserProfile, upgradeUserSettings } from 
 
 const BOOTSTRAP_DEV_EMAIL_SHA256 = 'ab10f36772a63bf1bc533ac6ff87d926ed4515a1ed3ec844e9f6e299bd1cc0d7';
 
-async function isBootstrappedDeveloperEmail(email?: string | null): Promise<boolean> {
+export async function isBootstrappedDeveloperEmail(email?: string | null): Promise<boolean> {
   if (!email || typeof crypto === 'undefined' || !crypto.subtle) return false;
   try {
     const encoded = new TextEncoder().encode(email.trim().toLowerCase());
@@ -146,6 +146,7 @@ export interface LoadedSessionData {
   privateIdentity: PrivateUserIdentity | null;
   role: UserRole;
   cloudSettings: CloudUserSettingsDoc | null;
+  isRestricted?: boolean;
 }
 
 export async function loadUserSessionData(firebaseUser: User): Promise<LoadedSessionData> {
@@ -161,12 +162,24 @@ export async function loadUserSessionData(firebaseUser: User): Promise<LoadedSes
   }
 
   if (!profileSnap.exists()) {
+    let isRestricted = false;
+    if (!isBootstrappedDev && firebaseUser.email && firebaseUser.emailVerified) {
+      try {
+        const restrictedSnap = await getDoc(
+          doc(db, 'restrictedEmails', firebaseUser.email.trim().toLowerCase()),
+        );
+        isRestricted = restrictedSnap.exists();
+      } catch {
+        isRestricted = false;
+      }
+    }
     return {
       exists: false,
       profile: null,
       privateIdentity: null,
       role: isBootstrappedDev ? 'developer' : 'student',
       cloudSettings: null,
+      isRestricted,
     };
   }
 
@@ -207,6 +220,9 @@ export async function loadUserSessionData(firebaseUser: User): Promise<LoadedSes
   }
 
   const profile = upgradeUserProfile(profileSnap.data() as Record<string, unknown>);
+  if (profile.accountStatus === 'suspended' && !isBootstrappedDev) {
+    role = 'student';
+  }
   const privateIdentity = privateSnap.exists()
     ? (privateSnap.data() as PrivateUserIdentity)
     : null;
@@ -258,6 +274,22 @@ export async function createAccountAtomic(params: {
   }
 
   const isBootstrappedDev = await isBootstrappedDeveloperEmail(firebaseUser.email);
+
+  if (!isBootstrappedDev) {
+    try {
+      const restrictedSnap = await getDoc(
+        doc(db, 'restrictedEmails', firebaseUser.email.trim().toLowerCase()),
+      );
+      if (restrictedSnap.exists()) {
+        throw new Error('هذا البريد الإلكتروني مقيّد حالياً ولا يمكن إعادة إنشاء حساب جديد به.');
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('مقيّد')) {
+        throw err;
+      }
+      handleFirestoreError(err, OperationType.GET, `restrictedEmails/${firebaseUser.email.trim().toLowerCase()}`);
+    }
+  }
 
   const usernameRef = doc(db, 'usernames', vUsername.normalized);
   const userRef = doc(db, 'users', uid);
@@ -469,13 +501,24 @@ export async function deleteAccountSafely(normalizedUsername: string | null): Pr
     throw new Error('لا يوجد مستخدم مسجل حالياً.');
   }
 
+  const uid = currentUser.uid;
+  try {
+    const profileSnap = await getDoc(doc(db, 'users', uid));
+    if (profileSnap.exists() && profileSnap.data()?.accountStatus === 'suspended') {
+      throw new Error('لا يمكن حذف الحساب أثناء تقييده مؤقتاً من الإدارة.');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('تقييده')) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.GET, `users/${uid}`);
+  }
+
   try {
     await reauthenticateWithPopup(currentUser, googleProvider);
   } catch {
     throw new Error('يلزم إعادة تأكيد تسجيل الدخول عبر Google قبل حذف الحساب نهائياً.');
   }
-
-  const uid = currentUser.uid;
 
   try {
     // Delete bounded subcollections first (max 100 each per rules)

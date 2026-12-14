@@ -1,4 +1,16 @@
 import React from 'react';
+import {
+  AlertTriangle,
+  Award,
+  BookOpen,
+  Check,
+  Dices,
+  Infinity as InfinityIcon,
+  Play,
+  Plus,
+  Target,
+  Trophy,
+} from 'lucide-react';
 import { SUBJECT_META } from '../data/curriculum';
 import { ExamDifficultyChoice, LessonData, PeriodKey, SubjectKey } from '../types';
 import { getLessonOrderNumber, resolveLessonRange } from '../utils/lessonRange';
@@ -74,11 +86,11 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
       ? [5, 10, 15, 20, 30, 50, maxAvailable].filter((v, idx, arr) => v <= maxAvailable && arr.indexOf(v) === idx)
       : [];
 
-  const diffLabels: Record<ExamDifficultyChoice, { label: string; cls: string }> = {
-    easy: { label: '🟢 سهل', cls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' },
-    medium: { label: '🟡 متوسط', cls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300' },
-    hard: { label: '🔴 صعب', cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300' },
-    random: { label: '🎲 توزيع متوازن / شامل', cls: 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300' },
+  const diffLabels: Record<ExamDifficultyChoice, { label: string; dotCls?: string; cls: string }> = {
+    easy: { label: 'سهل', dotCls: 'bg-emerald-500', cls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' },
+    medium: { label: 'متوسط', dotCls: 'bg-amber-500', cls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300' },
+    hard: { label: 'صعب', dotCls: 'bg-rose-500', cls: 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300' },
+    random: { label: 'توزيع متوازن / شامل', cls: 'bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300' },
   };
 
   const p1ScopedCount = visibleLessons
@@ -156,8 +168,9 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
           <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/35 border-2 border-amber-400/50 dark:border-amber-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100">
-                  🕌 نظام التقويم المستمر — {periodDescription}
+                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
+                  <Award className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                  <span>نظام التقويم المستمر — {periodDescription}</span>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200 text-[11px] font-extrabold">
                   بدون فترات دراسية
@@ -185,7 +198,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>📘 الفترة الشاملة</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>الفترة الشاملة</span>
+                </span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'comprehensive'
@@ -215,7 +231,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>🎯 التحديد الحر</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Target className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>التحديد الحر</span>
+                </span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'custom'
@@ -253,7 +272,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>📘 الفترة الأولى</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>الفترة الأولى</span>
+                </span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'period1' ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -281,7 +303,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>📗 الفترة الثانية</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>الفترة الثانية</span>
+                </span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'period2' ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -309,7 +334,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span>{isLessonRangeCustom ? '🎯 تحديد حر' : '🎯 تحديد خاص / حر'}</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Target className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{isLessonRangeCustom ? 'تحديد حر' : 'تحديد خاص / حر'}</span>
+                </span>
                 <span
                   className={`text-[11px] px-2 py-0.5 rounded-full ${
                     currentPeriodTab === 'custom'
@@ -340,7 +368,10 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span>🏆 الفترة النهائية</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>الفترة النهائية</span>
+                  </span>
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded-full ${
                       currentPeriodTab === 'final'
@@ -449,8 +480,9 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                 </div>
 
                 {!lessonRangeInfo.valid && lessonRangeInfo.error ? (
-                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-extrabold text-rose-800 dark:text-rose-200">
-                    ⚠️ {lessonRangeInfo.error}
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-extrabold text-rose-800 dark:text-rose-200 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{lessonRangeInfo.error}</span>
                   </div>
                 ) : (
                   <div className="space-y-2 pt-1">
@@ -557,7 +589,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                         isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
                       }`}
                     >
-                      {isSelected ? '✓' : '+'}
+                      {isSelected ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
                     </div>
                   </div>
                 );
@@ -614,30 +646,43 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
         <div className="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-sm font-extrabold text-slate-800 dark:text-slate-200">مستوى الأسئلة</label>
-            <span className={`px-3 py-1 rounded-xl font-black text-xs ${diffLabels[examDifficulty].cls}`}>
-              {diffLabels[examDifficulty].label}
+            <span className={`px-3 py-1 rounded-xl font-black text-xs inline-flex items-center gap-1.5 ${diffLabels[examDifficulty].cls}`}>
+              {diffLabels[examDifficulty].dotCls ? (
+                <span className={`w-2 h-2 rounded-full shrink-0 ${diffLabels[examDifficulty].dotCls}`} aria-hidden="true" />
+              ) : (
+                <Dices className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{diffLabels[examDifficulty].label}</span>
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {(
               [
-                { key: 'easy', text: `🟢 سهل (${easyCount})` },
-                { key: 'medium', text: `🟡 متوسط (${mediumCount})` },
-                { key: 'hard', text: `🔴 صعب (${hardCount})` },
-                { key: 'random', text: '🎲 توزيع متوازن / شامل' },
+                { key: 'easy', text: `سهل (${easyCount})`, dotCls: 'bg-emerald-500' },
+                { key: 'medium', text: `متوسط (${mediumCount})`, dotCls: 'bg-amber-500' },
+                { key: 'hard', text: `صعب (${hardCount})`, dotCls: 'bg-rose-500' },
+                { key: 'random', text: 'توزيع متوازن / شامل', dotCls: '' },
               ] as const
             ).map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => onSelectDifficulty(item.key)}
-                className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition ${
+                className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition inline-flex items-center justify-center gap-1.5 ${
                   examDifficulty === item.key
                     ? 'bg-emerald-600 text-white border-emerald-600'
                     : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
                 }`}
               >
-                {item.text}
+                {item.dotCls ? (
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${examDifficulty === item.key ? 'bg-white' : item.dotCls}`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Dices className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{item.text}</span>
               </button>
             ))}
           </div>
@@ -693,8 +738,15 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
               <label htmlFor="duration-range" className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
                 مدة الاختبار
               </label>
-              <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-black text-sm tabular-nums">
-                {noTimer ? 'بدون مؤقت ♾️' : `${durationMinutes} دقيقة`}
+              <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-black text-sm tabular-nums inline-flex items-center gap-1.5">
+                {noTimer ? (
+                  <>
+                    <span>بدون مؤقت</span>
+                    <InfinityIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </>
+                ) : (
+                  `${durationMinutes} دقيقة`
+                )}
               </span>
             </div>
             <input
@@ -741,7 +793,7 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
             onClick={onStartExam}
             className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-black text-base shadow-md transition flex items-center gap-2"
           >
-            <span>🚀</span>
+            <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>ابدأ الاختبار الآن</span>
           </button>
         </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { formatFirestoreUserError } from '../services/firestoreErrors';
 
 interface ErrorBoundaryState {
@@ -33,8 +34,8 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6 text-right"
         >
           <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-7 shadow-lg space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center text-2xl">
-              ⚠️
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center">
+              <AlertTriangle className="w-6 h-6" aria-hidden="true" />
             </div>
             <h1 className="text-xl font-black text-slate-900 dark:text-white">تنبيه تقني</h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">{friendlyMsg}</p>

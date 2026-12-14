@@ -1,4 +1,20 @@
 import React, { useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Clock,
+  Flag,
+  Infinity as InfinityIcon,
+  Lock,
+  RefreshCw,
+  Timer,
+  Trophy,
+  X,
+  XCircle,
+  Zap,
+} from 'lucide-react';
 import { LESSONS_DATA, SUBJECT_META } from '../data/curriculum';
 import {
   ChallengeDifficultyChoice,
@@ -6,8 +22,9 @@ import {
   ShuffledQuestion,
   SubjectKey,
 } from '../types';
-import { EnglishBadgeIcon } from './EnglishBadgeIcon';
+import { SubjectIcon } from './SubjectIcon';
 import { EnglishQuestionAudio } from './EnglishQuestionAudio';
+import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface ChallengeSetupProps {
   challengeSubject: SubjectKey;
@@ -50,7 +67,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 dark:text-indigo-400 mb-1">
-              <span>🏆</span>
+              <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>اختبار التحدي المستقل</span>
             </div>
             <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100">إعداد اختبار التحدي</h1>
@@ -58,8 +75,9 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
               اختر المادة والفترة ومستوى الصعوبة لخوض تحدٍ يضم أسئلة الفهم والتحليل والتفكير والدقة.
             </p>
           </div>
-          <span className="px-3.5 py-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 text-xs font-black">
-            الدرجة من 100 ⚡
+          <span className="px-3.5 py-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 text-xs font-black inline-flex items-center gap-1.5">
+            <span>الدرجة من 100</span>
+            <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           </span>
         </div>
 
@@ -70,19 +88,19 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
               [
                 {
                   key: 'biology',
-                  title: '🧬 الأحياء 1',
+                  title: 'الأحياء 1',
                   sub: 'الأولى (د 1–11) والثانية (د 12–21) والنهائية (د 1–23)',
                   badgeCls: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300',
                 },
                 {
                   key: 'kifayat',
-                  title: '📖 الكفايات اللغوية 1-1',
+                  title: 'الكفايات اللغوية 1-1',
                   sub: 'الأولى (1–5) والثانية (6–14) والنهائية الشاملة',
                   badgeCls: 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300',
                 },
                 {
                   key: 'chemistry',
-                  title: '🧪 الكيمياء 1',
+                  title: 'الكيمياء 1',
                   sub: 'الفترة الأولى (1–16) والثانية (17–26) والنهائية',
                   badgeCls: 'bg-violet-100 dark:bg-violet-950/70 text-violet-800 dark:text-violet-300',
                 },
@@ -94,19 +112,19 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 },
                 {
                   key: 'critical_thinking',
-                  title: '🧠 التفكير الناقد',
+                  title: 'التفكير الناقد',
                   sub: 'الفترة الشاملة (الوحدتان الأولى والثانية · 16 درساً)',
                   badgeCls: 'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300',
                 },
                 {
                   key: 'quran',
-                  title: '🕌 القرآن الكريم وتفسيره',
+                  title: 'القرآن الكريم وتفسيره',
                   sub: 'تقويم مستمر · شامل للمنهج كاملاً (بدون فترات)',
                   badgeCls: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300',
                 },
                 {
                   key: 'digital_tech',
-                  title: '💻 التقنية الرقمية 1',
+                  title: 'التقنية الرقمية 1',
                   sub: 'تقويم مستمر · الأولى (2–5) والثانية (6–12) دون نهائي',
                   badgeCls: 'bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300',
                 },
@@ -129,7 +147,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 >
                   <div>
                     <div className="font-black text-sm flex items-center gap-1.5">
-                      {item.key === 'english' && <EnglishBadgeIcon className="w-4 h-4 shrink-0" />}
+                      <SubjectIcon subject={item.key} className="w-4 h-4 shrink-0" englishClassName="w-4 h-4 shrink-0" />
                       <span>{item.title}</span>
                     </div>
                     <div className={`text-xs mt-0.5 ${active ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'}`}>{item.sub}</div>
@@ -158,8 +176,9 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 onClick={() => onSelectPeriod('full')}
                 className="p-4 rounded-2xl border-2 text-right transition bg-indigo-600 text-white border-indigo-600"
               >
-                <div className="font-black text-xs sm:text-sm">
-                  🕌 تقويم مستمر — الاختبار الشامل للمنهج كاملاً (بدون فترات)
+                <div className="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                  <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>تقويم مستمر — الاختبار الشامل للمنهج كاملاً (بدون فترات)</span>
                 </div>
                 <div className="text-[11px] font-semibold mt-0.5 opacity-90">
                   {meta.comprehensiveSub || 'مادة تقويم مستمر بدون فترات — يشمل كامل المنهج المعتمد تلقائياً'}
@@ -173,7 +192,10 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 onClick={() => onSelectPeriod('full')}
                 className="p-4 rounded-2xl border-2 text-right transition bg-indigo-600 text-white border-indigo-600"
               >
-                <div className="font-black text-xs sm:text-sm">📘 الفترة الشاملة (كامل المنهج تلقائياً)</div>
+                <div className="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>الفترة الشاملة (كامل المنهج تلقائياً)</span>
+                </div>
                 <div className="text-[11px] font-semibold mt-0.5 opacity-90">
                   {meta.comprehensiveSub || 'جميع الدروس المعتمدة في الوحدتين الأولى والثانية (16 درساً)'}
                 </div>
@@ -196,7 +218,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                     : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                 }`}
               >
-                <div className="font-black text-xs sm:text-sm">📘 الفترة الأولى</div>
+                <div className="font-black text-xs sm:text-sm">الفترة الأولى</div>
                 <div
                   className={`text-[11px] font-semibold mt-0.5 ${
                     challengePeriod === 'period1' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
@@ -215,7 +237,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                     : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                 }`}
               >
-                <div className="font-black text-xs sm:text-sm">📗 الفترة الثانية</div>
+                <div className="font-black text-xs sm:text-sm">الفترة الثانية</div>
                 <div
                   className={`text-[11px] font-semibold mt-0.5 ${
                     challengePeriod === 'period2' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
@@ -235,7 +257,10 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                       : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                   }`}
                 >
-                  <div className="font-black text-xs sm:text-sm">🏆 الفترة النهائية</div>
+                  <div className="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>الفترة النهائية</span>
+                  </div>
                   <div
                     className={`text-[11px] font-semibold mt-0.5 ${
                       challengePeriod === 'final' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
@@ -255,7 +280,10 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                     : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                 }`}
               >
-                <div className="font-black text-xs sm:text-sm">📚 المنهج كاملاً</div>
+                <div className="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>المنهج كاملاً</span>
+                </div>
                 <div
                   className={`text-[11px] font-semibold mt-0.5 ${
                     challengePeriod === 'full' ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
@@ -273,23 +301,31 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {(
               [
-                { key: 'easy', label: '🟢 سهل' },
-                { key: 'medium', label: '🟡 متوسط' },
-                { key: 'hard', label: '🔴 صعب' },
-                { key: 'mixed', label: '⚡ متدرج / شامل' },
+                { key: 'easy', label: 'سهل', dotCls: 'bg-emerald-500' },
+                { key: 'medium', label: 'متوسط', dotCls: 'bg-amber-500' },
+                { key: 'hard', label: 'صعب', dotCls: 'bg-rose-500' },
+                { key: 'mixed', label: 'متدرج / شامل', dotCls: '' },
               ] as const
             ).map((d) => (
               <button
                 key={d.key}
                 type="button"
                 onClick={() => onSelectDifficulty(d.key)}
-                className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition ${
+                className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition inline-flex items-center justify-center gap-1.5 ${
                   challengeDifficulty === d.key
                     ? 'bg-indigo-600 text-white border-indigo-600'
                     : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
                 }`}
               >
-                {d.label}
+                {d.dotCls ? (
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${challengeDifficulty === d.key ? 'bg-white' : d.dotCls}`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{d.label}</span>
               </button>
             ))}
           </div>
@@ -329,8 +365,15 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                 />
                 <span>تفعيل المؤقت الزمني (اختياري)</span>
               </label>
-              <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-black">
-                {challengeTimerEnabled ? `${challengeTimerMinutes} دقيقة` : 'مفتوح ♾️'}
+              <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-black inline-flex items-center gap-1">
+                {challengeTimerEnabled ? (
+                  `${challengeTimerMinutes} دقيقة`
+                ) : (
+                  <>
+                    <span>مفتوح</span>
+                    <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </>
+                )}
               </span>
             </div>
             <select
@@ -370,7 +413,7 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
             onClick={onStartChallenge}
             className="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-black text-sm sm:text-base shadow-md transition flex items-center gap-2"
           >
-            <span>⚡</span>
+            <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>ابدأ اختبار التحدي</span>
           </button>
         </div>
@@ -424,11 +467,22 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
   const isLocked = challengeLocked[challengeIndex];
   const selectedOpt = isLocked ? challengeAnswers[challengeIndex] : challengePendingOption;
   const letters = ['أ', 'ب', 'ج', 'د'];
-  const diffMap = { easy: 'سهل 🟢', medium: 'متوسط 🟡', hard: 'صعب 🔴' };
+  const diffMap = {
+    easy: { label: 'سهل', dotCls: 'bg-emerald-500' },
+    medium: { label: 'متوسط', dotCls: 'bg-amber-500' },
+    hard: { label: 'صعب', dotCls: 'bg-rose-500' },
+  };
 
   const m = Math.max(0, Math.floor(challengeSecondsLeft / 60));
   const s = Math.max(0, challengeSecondsLeft % 60);
-  const timerText = challengeTimerEnabled ? `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : 'مفتوح ♾️';
+  const timerNode = challengeTimerEnabled ? (
+    `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  ) : (
+    <span className="inline-flex items-center gap-1">
+      <span>مفتوح</span>
+      <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    </span>
+  );
 
   return (
     <>
@@ -444,8 +498,8 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
 
             <div className="flex items-center gap-2.5">
               <div className="px-3.5 py-2 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 tabular-nums">
-                <span>⏱️</span>
-                <span>{timerText}</span>
+                <Timer className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{timerNode}</span>
               </div>
               <button
                 type="button"
@@ -478,8 +532,12 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
                 {q.difficulty === 'hard' ? 'تحليل واستنتاج' : 'فهم وتطبيق'}
               </span>
               {showDifficultyBadge && (
-                <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-black">
-                  {diffMap[q.difficulty] || 'متوسط'}
+                <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-black inline-flex items-center gap-1.5">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${(diffMap[q.difficulty] || diffMap.medium).dotCls}`}
+                    aria-hidden="true"
+                  />
+                  <span>{(diffMap[q.difficulty] || diffMap.medium).label}</span>
                 </span>
               )}
             </div>
@@ -491,6 +549,8 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
           {q.subject === 'english' && (
             <EnglishQuestionAudio text={q.q} options={q.shuffledOptions} accent="indigo" />
           )}
+
+          <QuestionMediaFigure question={q} />
 
           <div className="space-y-3">
             {q.shuffledOptions.map((optText, optIdx) => {
@@ -519,24 +579,32 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
-              {isLocked ? '✅ تم اعتماد إجابتك لهذا السؤال.' : 'اختر أحد الخيارات ثم اضغط «اعتماد الإجابة».'}
+            <div className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              {isLocked ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                  <span>تم اعتماد إجابتك لهذا السؤال.</span>
+                </>
+              ) : (
+                <span>اختر أحد الخيارات ثم اضغط «اعتماد الإجابة».</span>
+              )}
             </div>
             <button
               type="button"
               disabled={isLocked}
               onClick={onConfirmAnswer}
-              className={`px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-xs transition ${
+              className={`px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-xs transition inline-flex items-center gap-1.5 ${
                 isLocked ? 'opacity-50' : ''
               }`}
             >
-              ✓ اعتماد الإجابة
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>اعتماد الإجابة</span>
             </button>
           </div>
 
           {!isLocked && challengeIndex < total - 1 && (
             <div className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
-              <span>🔒</span>
+              <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>يجب اختيار واعتماد إجابة السؤال الحالي للانتقال إلى السؤال التالي.</span>
             </div>
           )}
@@ -554,13 +622,20 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
               type="button"
               aria-disabled={!isLocked}
               onClick={() => (challengeIndex === total - 1 && isLocked ? setReviewOpen(true) : onNavigate(1))}
-              className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition ${
+              className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition inline-flex items-center gap-1.5 ${
                 isLocked
                   ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                   : 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
               }`}
             >
-              {challengeIndex === total - 1 ? 'مراجعة وتسليم التحدي 🏁' : 'التالي ←'}
+              {challengeIndex === total - 1 ? (
+                <>
+                  <span>مراجعة وتسليم التحدي</span>
+                  <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </>
+              ) : (
+                <span>التالي ←</span>
+              )}
             </button>
           </div>
         </div>
@@ -582,9 +657,10 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setReviewOpen(false)}
-                className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center transition"
+                aria-label="إغلاق"
+                className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
               >
-                ✕
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -631,9 +707,10 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
                   setReviewOpen(false);
                   onSubmitChallenge();
                 }}
-                className="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm transition"
+                className="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm transition inline-flex items-center gap-1.5"
               >
-                ✓ تأكيد التسليم وعرض النتيجة
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>تأكيد التسليم وعرض النتيجة</span>
               </button>
             </div>
           </div>
@@ -670,9 +747,9 @@ export const ChallengeResultsScreen: React.FC<ChallengeResultsScreenProps> = ({
   const secs = challengeSecondsElapsed % 60;
   const timeSpent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-  let evalText = 'تقدير ممتاز ومتفوق! أداء بطولي في التحدي 🏆';
-  if (score100 < 60) evalText = 'بداية جيدة، راجع الشروحات وحاول مجدداً لرفع مستواك 💪';
-  else if (score100 < 85) evalText = 'مستوى جيد جداً! خطوة واحدة تفصلك عن القمة ⭐';
+  let evalText = 'تقدير ممتاز ومتفوق! أداء بطولي في التحدي';
+  if (score100 < 60) evalText = 'بداية جيدة، راجع الشروحات وحاول مجدداً لرفع مستواك';
+  else if (score100 < 85) evalText = 'مستوى جيد جداً! خطوة واحدة تفصلك عن القمة';
 
   return (
     <section className="space-y-6">
@@ -681,7 +758,10 @@ export const ChallengeResultsScreen: React.FC<ChallengeResultsScreenProps> = ({
           <div>
             <div className="text-xs font-black text-indigo-700 dark:text-indigo-400 mb-1">تقرير اختبار التحدي • مراجعاتي | Mraj3aty</div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">النتيجة والتقييم النهائي</h1>
-            <p className="text-sm font-extrabold text-violet-700 dark:text-violet-400 mt-1">{evalText}</p>
+            <p className="text-sm font-extrabold text-violet-700 dark:text-violet-400 mt-1 flex items-center gap-1.5">
+              <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{evalText}</span>
+            </p>
           </div>
           <div className="text-left">
             <div className="text-4xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{score100} / 100</div>
@@ -712,9 +792,10 @@ export const ChallengeResultsScreen: React.FC<ChallengeResultsScreenProps> = ({
           <button
             type="button"
             onClick={onRestart}
-            className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition"
+            className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition inline-flex items-center gap-2"
           >
-            🔄 إعادة التحدي
+            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>إعادة التحدي</span>
           </button>
           <button
             type="button"
@@ -745,11 +826,22 @@ export const ChallengeResultsScreen: React.FC<ChallengeResultsScreenProps> = ({
                   <span>
                     السؤال {idx + 1} • {q.lessonTitle}
                   </span>
-                  <span className={isRight ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                    {isRight ? '✅ صحيح' : '❌ خطأ'}
+                  <span className={`inline-flex items-center gap-1 ${isRight ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                    {isRight ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>صحيح</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>خطأ</span>
+                      </>
+                    )}
                   </span>
                 </div>
                 <div className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100">{q.q}</div>
+                <QuestionMediaFigure question={q} compact />
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   إجابتك: {ans !== null ? q.shuffledOptions[ans] : 'لم تُجب'}
                 </div>

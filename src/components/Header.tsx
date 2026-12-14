@@ -1,5 +1,19 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowRight, Home, LogIn, MessageSquareHeart, Settings, Shield, User } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Bookmark,
+  BookOpen,
+  Bot,
+  FolderOpen,
+  Home,
+  LogIn,
+  Menu,
+  MessageSquareHeart,
+  Settings,
+  Shield,
+  User,
+} from 'lucide-react';
 import { CurriculumRecord, ScreenId, UserRole } from '../types';
 
 interface HeaderProps {
@@ -79,9 +93,11 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 no-print">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
         <div onClick={onGoHome || onGoToSubjectsHub} className="cursor-pointer flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center text-xl shadow-md shrink-0">
-            🎓
-          </div>
+          <img
+            src="/assets/aistudio/icon.page_e5fa0268.png"
+            alt="شعار مراجعاتي"
+            className="w-12 h-12 object-contain drop-shadow-sm shrink-0"
+          />
           <div className="min-w-0">
             <div className="font-black text-base sm:text-lg text-slate-900 dark:text-slate-50 truncate flex items-center gap-2">
               <span>مراجعاتي</span>
@@ -144,21 +160,29 @@ export const Header: React.FC<HeaderProps> = ({
               <span>الدعم والإعلانات</span>
             </button>
           )}
-          {!showWorkspaceControls && onOpenAccountModal && (
-            <button
-              type="button"
-              onClick={onOpenAccountModal}
-              aria-label="الحساب السحابي"
-              className={`px-3 sm:px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                isAuthenticated
-                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:border-emerald-300 text-slate-700 dark:text-slate-100'
-              }`}
-            >
-              {isAuthenticated ? <User className="w-4 h-4 shrink-0" /> : <LogIn className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />}
-              <span className="max-w-[105px] truncate">{isAuthenticated ? accountDisplayLabel || 'حسابي' : 'دخول'}</span>
-            </button>
-          )}
+          {!showWorkspaceControls &&
+            onOpenAccountModal &&
+            (currentScreen !== 'portal-welcome-screen' || isAuthenticated) && (
+              <button
+                type="button"
+                onClick={onOpenAccountModal}
+                aria-label="الحساب السحابي"
+                className={`px-3 sm:px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm transition-all shadow-2xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  isAuthenticated
+                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:border-emerald-300 text-slate-700 dark:text-slate-100'
+                }`}
+              >
+                {isAuthenticated ? (
+                  <User className="w-4 h-4 shrink-0" />
+                ) : (
+                  <LogIn className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                )}
+                <span className="max-w-[105px] truncate">
+                  {isAuthenticated ? accountDisplayLabel || 'حسابي' : 'دخول'}
+                </span>
+              </button>
+            )}
           {!showWorkspaceControls && currentScreen !== 'settings-screen' && (
             <button
               type="button"
@@ -177,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={onGoToSubjectsHub}
                 className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
               >
-                <span>📚</span>
+                <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>المواد</span>
               </button>
               {onOpenAccountModal && (
@@ -206,7 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="القائمة"
                 aria-expanded={menuOpen}
               >
-                ☰
+                <Menu className="w-4 h-4" aria-hidden="true" />
               </button>
 
               {menuOpen && (
@@ -217,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center justify-between"
                   >
                     <span className="flex items-center gap-2">
-                      <span>🏅</span>
+                      <Award className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       <span>إنجازاتي</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
@@ -230,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
                   >
                     <span className="flex items-center gap-2">
-                      <span>🔖</span>
+                      <Bookmark className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                       <span>الأسئلة المحفوظة</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-xs font-black tabular-nums">
@@ -243,7 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
                   >
                     <span className="flex items-center gap-2">
-                      <span>📁</span>
+                      <FolderOpen className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
                       <span>الاختبارات المحفوظة</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-xs font-black tabular-nums">
@@ -256,7 +280,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
                   >
                     <span className="flex items-center gap-2">
-                      <span>📖</span>
+                      <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       <span>قاموس المصطلحات</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-xs font-black tabular-nums">
@@ -272,7 +296,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full px-4 py-2.5 text-right text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-teal-50 dark:hover:bg-slate-800 flex items-center justify-between border-t border-slate-100 dark:border-slate-800"
                   >
                     <span className="flex items-center gap-2">
-                      <span>🤖</span>
+                      <Bot className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
                       <span>المساعد الذكي</span>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-black">
@@ -350,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      <span>⚙️</span>
+                      <Settings className="w-4 h-4 text-slate-600 dark:text-slate-300 shrink-0" aria-hidden="true" />
                       <span>الإعدادات</span>
                     </span>
                     <span className="text-xs font-extrabold text-slate-400 dark:text-slate-500">تخصيص</span>

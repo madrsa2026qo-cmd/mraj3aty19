@@ -104,7 +104,10 @@ import {
   getAchievementSoundEnabled,
   setAchievementSoundEnabled as persistAchievementSoundEnabled,
 } from './utils/sound';
-import { sanitizeBackupPayload } from './utils/backupSanitizer';
+import {
+  hydrateSavedQuestionsMedia,
+  sanitizeBackupPayload,
+} from './utils/backupSanitizer';
 import { resolveLessonRange } from './utils/lessonRange';
 import {
   applySiteSettingsToDom,
@@ -341,8 +344,12 @@ export default function App() {
     cloudProgressRef.current = snap.progress;
     hasCloudProgressDocRef.current = snap.progressExists;
 
-    setSavedQuestionsState(snap.savedQuestions);
-    setSavedQuestions(snap.savedQuestions);
+    const hydratedSavedQuestions = hydrateSavedQuestionsMedia(
+      snap.savedQuestions,
+      getSavedQuestions(),
+    );
+    setSavedQuestionsState(hydratedSavedQuestions);
+    setSavedQuestions(hydratedSavedQuestions);
 
     setSavedExamsState(snap.savedExams);
     setSavedExams(snap.savedExams);
@@ -414,6 +421,16 @@ export default function App() {
       try {
         const session = await loadUserSessionData(fbUser);
         if (!session.exists || !session.profile) {
+          if (session.isRestricted) {
+            await signOutAndResetSession();
+            setFirebaseUser(null);
+            setUserProfile(null);
+            setPrivateIdentity(null);
+            setUserRole('student');
+            setAuthStatus('guest');
+            showToast('هذا البريد الإلكتروني مقيّد حالياً من الإدارة ولا يمكن إعادة التسجيل به.');
+            return;
+          }
           setUserProfile(null);
           setPrivateIdentity(null);
           setUserRole(session.role);
@@ -809,6 +826,7 @@ export default function App() {
         q: q.q,
         correctOption: q.shuffledOptions[q.shuffledAnswerIndex],
         explanation: q.explanation,
+        ...(q.media ? { media: q.media } : {}),
       };
       const next = [newItem, ...savedQuestions];
       setSavedQuestionsState(next);
@@ -1767,6 +1785,8 @@ export default function App() {
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-welcome-screen' && (
           <PortalWelcomeScreen
             selectedSchool={selectedSchool}
+            isAuthenticated={authStatus === 'authenticated'}
+            onSignIn={() => setAccountModalOpen(true)}
             onStart={() => navigateTo('portal-grades-screen')}
           />
         )}
@@ -1907,6 +1927,7 @@ export default function App() {
                 lessonId: q.lessonId,
                 questionId: q.id,
                 subject: q.subject,
+                ...(q.media ? { media: q.media } : {}),
               });
               setAssistantOpen(true);
             }}
@@ -2125,7 +2146,7 @@ export default function App() {
           />
         )}
 
-        {currentScreen === 'staff-screen' && userRole !== 'student' && (
+        {currentScreen === 'staff-screen' && userRole !== 'student' && userProfile?.accountStatus === 'active' && (
           <StaffPortalScreen
             profile={userProfile}
             role={userRole}

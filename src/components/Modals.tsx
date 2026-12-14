@@ -1,6 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertTriangle, Clock, Home } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Bot,
+  Check,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Copy,
+  Dices,
+  Flame,
+  Home,
+  Pin,
+  RotateCcw,
+  Sparkles,
+  Sun,
+  Target,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { ASSISTANT_WELCOME_TEXT } from '../data/assistantContent';
 import { SUBJECT_META } from '../data/curriculum';
 import {
@@ -16,6 +36,7 @@ import {
   AssistantEngineState,
   createInitialAssistantEngineState,
   enterAssistantWithContextQuestion,
+  getActiveAssistantMediaQuestion,
   getAssistantBreadcrumb,
   getOptionsForState,
   processAssistantAction,
@@ -23,12 +44,15 @@ import {
 import { playAchievementSound } from '../utils/sound';
 import { getSavedAssistantMessages, saveAssistantMessages } from '../utils/storage';
 import { EnglishQuestionAudio } from './EnglishQuestionAudio';
+import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface SiteAssistantModalProps {
   open: boolean;
   onClose: () => void;
   contextQuestion?: AssistantContextQuestion | null;
   onClearContextQuestion?: () => void;
+  initialEngineState?: AssistantEngineState;
+  questionsPool?: NormalizedQuestion[];
 }
 
 const WELCOME_MESSAGE: AssistantMessage = {
@@ -124,13 +148,15 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
   onClose,
   contextQuestion,
   onClearContextQuestion,
+  initialEngineState,
+  questionsPool,
 }) => {
   const [messages, setMessages] = useState<AssistantMessage[]>(() => {
     const saved = getSavedAssistantMessages();
     return saved.length > 0 ? saved : [WELCOME_MESSAGE];
   });
-  const [engineState, setEngineState] = useState<AssistantEngineState>(() =>
-    createInitialAssistantEngineState(),
+  const [engineState, setEngineState] = useState<AssistantEngineState>(
+    () => initialEngineState || createInitialAssistantEngineState(),
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -168,7 +194,13 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
         ...(result.userBubbleText
           ? [{ id: `u_${uid}`, sender: 'user' as const, text: result.userBubbleText }]
           : []),
-        { id: `b_${uid}`, sender: 'bot' as const, text: result.botReplyText },
+        {
+          id: `b_${uid}`,
+          sender: 'bot' as const,
+          text: result.botReplyText,
+          ...(result.questionId ? { questionId: result.questionId } : {}),
+          ...(result.questionMedia ? { media: result.questionMedia } : {}),
+        },
       ]);
     }
     if (!contextQuestion) {
@@ -188,7 +220,13 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
       ...(result.userBubbleText
         ? [{ id: `u_${uid}`, sender: 'user' as const, text: result.userBubbleText }]
         : []),
-      { id: `b_${uid}`, sender: 'bot' as const, text: result.botReplyText },
+      {
+        id: `b_${uid}`,
+        sender: 'bot' as const,
+        text: result.botReplyText,
+        ...(result.questionId ? { questionId: result.questionId } : {}),
+        ...(result.questionMedia ? { media: result.questionMedia } : {}),
+      },
     ]);
   };
 
@@ -226,6 +264,19 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
     step === 'improve_quiz' ||
     step === 'glossary_list';
 
+  const activeMediaQuestion = getActiveAssistantMediaQuestion(
+    engineState.current,
+    contextQuestion,
+    questionsPool,
+  );
+  const lastBotMsg = [...messages].reverse().find((m) => m.sender === 'bot');
+  const activeMediaAlreadyInLastBotMsg = Boolean(
+    activeMediaQuestion?.media &&
+      lastBotMsg?.media &&
+      lastBotMsg.media.id === activeMediaQuestion.media.id &&
+      lastBotMsg.questionId === activeMediaQuestion.id,
+  );
+
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print"
@@ -237,7 +288,9 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
         {/* الترويسة */}
         <div className="bg-gradient-to-l from-teal-700 via-emerald-700 to-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl shrink-0">🤖</div>
+            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <Bot className="w-5 h-5" aria-hidden="true" />
+            </div>
             <div className="min-w-0">
               <div className="font-black text-sm sm:text-base truncate">المساعد الذكي · مراجعاتي</div>
               <div className="text-[11px] text-emerald-100 font-semibold truncate">
@@ -251,17 +304,18 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
               type="button"
               onClick={resetConversation}
               title="بدء محادثة جديدة"
-              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold transition"
+              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold transition inline-flex items-center gap-1.5"
             >
-              محادثة جديدة ↺
+              <span>محادثة جديدة</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="إغلاق المساعد الذكي"
-              className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center transition"
+              className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -270,7 +324,7 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
         <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 min-w-0">
-              <span className="shrink-0">🧭</span>
+              <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
               <span className="truncate">{breadcrumb}</span>
             </div>
 
@@ -282,14 +336,15 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                     onClick={() =>
                       handleSelectOption({
                         id: 'top_nav_back',
-                        label: '↩️ رجوع',
+                        label: 'رجوع',
                         actionType: 'go_back',
                         variant: 'secondary',
                       })
                     }
-                    className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
+                    className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition inline-flex items-center gap-1"
                   >
-                    ↩️ رجوع
+                    <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>رجوع</span>
                   </button>
                 )}
                 <button
@@ -297,14 +352,15 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                   onClick={() =>
                     handleSelectOption({
                       id: 'top_nav_root',
-                      label: '🏠 الرئيسية',
+                      label: 'الرئيسية',
                       actionType: 'go_root',
                       variant: 'secondary',
                     })
                   }
-                  className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
+                  className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition inline-flex items-center gap-1"
                 >
-                  🏠 الرئيسية
+                  <Home className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>الرئيسية</span>
                 </button>
               </div>
             )}
@@ -312,16 +368,18 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
 
           {contextQuestion?.q && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-              <div className="min-w-0 text-amber-950 dark:text-amber-200 font-bold truncate">
-                📌 سياق مرتبط بالسؤال: {contextQuestion.q}
+              <div className="min-w-0 text-amber-950 dark:text-amber-200 font-bold truncate flex items-center gap-1.5">
+                <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">سياق مرتبط بالسؤال: {contextQuestion.q}</span>
               </div>
               {onClearContextQuestion && (
                 <button
                   type="button"
                   onClick={onClearContextQuestion}
-                  className="text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100 font-black text-xs shrink-0"
+                  className="text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100 font-black text-xs shrink-0 inline-flex items-center gap-1"
                 >
-                  إزالة ✕
+                  <span>إزالة</span>
+                  <X className="w-3 h-3 shrink-0" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -350,14 +408,31 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
                     renderFormattedMessage(msg.text)
                   )}
 
+                  {!isUser && msg.media && (
+                    <QuestionMediaFigure
+                      question={{ id: msg.questionId, media: msg.media }}
+                      compact
+                    />
+                  )}
+
                   {!isUser && msg.text && msg.id !== 'welcome' && (
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() => copyMessage(msg.id, msg.text)}
-                        className="px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-extrabold transition"
+                        className="px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-extrabold transition inline-flex items-center gap-1"
                       >
-                        {copiedId === msg.id ? '✓ تم النسخ' : '📋 نسخ'}
+                        {copiedId === msg.id ? (
+                          <>
+                            <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>تم النسخ</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>نسخ</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   )}
@@ -365,6 +440,14 @@ export const SiteAssistantModal: React.FC<SiteAssistantModalProps> = ({
               </div>
             );
           })}
+
+          {activeMediaQuestion?.media && !activeMediaAlreadyInLastBotMsg && (
+            <div className="flex justify-end">
+              <div className="max-w-[90%] w-full sm:w-[440px] rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-3 shadow-xs">
+                <QuestionMediaFigure question={activeMediaQuestion} compact />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* لوحة الخيارات التفاعلية المتفرعة */}
@@ -455,7 +538,7 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
   if (!open || !question) return null;
 
   const subjName = (SUBJECT_META[question.subject] || SUBJECT_META.biology).name;
-  const diffLabels = { easy: 'سهل 🟢', medium: 'متوسط 🟡', hard: 'صعب 🔴' };
+  const diffLabels = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
   const periodNames = { period1: 'الفترة الأولى', period2: 'الفترة الثانية', custom: 'تحديد حر' };
   const letters = ['أ', 'ب', 'ج', 'د'];
   const isCorrect = solvedToday && selectedOption === question.answer;
@@ -470,22 +553,25 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="bg-gradient-to-l from-amber-500 via-orange-500 to-rose-600 text-white px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl shrink-0">☀️</div>
+            <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <Sun className="w-5 h-5" aria-hidden="true" />
+            </div>
             <div className="min-w-0">
               <div className="font-black text-sm sm:text-base truncate">سؤال اليوم (يتجدد كل 24 ساعة)</div>
               <div className="text-[11px] text-amber-50 font-semibold truncate">اختر الفترة واحفظ سلسلة دخولك</div>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white text-orange-700 text-xs font-black">
-              🔥 الستريك: <span>{dailyState.streak || 0}</span>
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-orange-700 text-xs font-black">
+              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>الستريك: {dailyState.streak || 0}</span>
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center transition"
+              className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -505,24 +591,28 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
             <div className="grid grid-cols-3 gap-2.5">
               {(
                 [
-                  { key: 'period1', label: '📘 الفترة الأولى' },
-                  { key: 'period2', label: '📗 الفترة الثانية' },
-                  { key: 'custom', label: '🎯 تحديد حر' },
+                  { key: 'period1', label: 'الفترة الأولى', Icon: BookOpen },
+                  { key: 'period2', label: 'الفترة الثانية', Icon: BookOpen },
+                  { key: 'custom', label: 'تحديد حر', Icon: Target },
                 ] as const
-              ).map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => onSelectPeriod(p.key)}
-                  className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition ${
-                    dailyPeriod === p.key
-                      ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-400'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
+              ).map((p) => {
+                const PIcon = p.Icon;
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => onSelectPeriod(p.key)}
+                    className={`p-2.5 rounded-2xl border-2 text-xs font-extrabold transition inline-flex items-center justify-center gap-1.5 ${
+                      dailyPeriod === p.key
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                    }`}
+                  >
+                    <PIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{p.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -531,23 +621,31 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(
                 [
-                  { key: 'easy', label: '🟢 سهل' },
-                  { key: 'medium', label: '🟡 متوسط' },
-                  { key: 'hard', label: '🔴 صعب' },
-                  { key: 'random', label: '🎲 تحديد عشوائي' },
+                  { key: 'easy', label: 'سهل', dotCls: 'bg-emerald-500' },
+                  { key: 'medium', label: 'متوسط', dotCls: 'bg-amber-500' },
+                  { key: 'hard', label: 'صعب', dotCls: 'bg-rose-500' },
+                  { key: 'random', label: 'تحديد عشوائي', dotCls: '' },
                 ] as const
               ).map((lvl) => (
                 <button
                   key={lvl.key}
                   type="button"
                   onClick={() => onSelectDifficulty(lvl.key)}
-                  className={`p-2 rounded-xl border-2 text-xs font-extrabold transition ${
+                  className={`p-2 rounded-xl border-2 text-xs font-extrabold transition inline-flex items-center justify-center gap-1.5 ${
                     dailyDifficulty === lvl.key
                       ? 'bg-amber-500 text-white border-amber-500'
                       : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-400'
                   }`}
                 >
-                  {lvl.label}
+                  {lvl.dotCls ? (
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${dailyDifficulty === lvl.key ? 'bg-white' : lvl.dotCls}`}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Dices className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{lvl.label}</span>
                 </button>
               ))}
             </div>
@@ -573,6 +671,8 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
             {question.subject === 'english' && (
               <EnglishQuestionAudio text={question.q} options={question.options} accent="amber" />
             )}
+
+            <QuestionMediaFigure question={question} />
 
             <div className="space-y-2.5">
               {question.options.map((optText, idx) => {
@@ -613,17 +713,21 @@ export const DailyQuestionModal: React.FC<DailyQuestionModalProps> = ({
                 <button
                   type="button"
                   onClick={onSubmitAnswer}
-                  className="px-6 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-black text-sm shadow-sm transition"
+                  className="px-6 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-black text-sm shadow-sm transition inline-flex items-center gap-1.5"
                 >
-                  ✓ إرسال إجابة اليوم
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>إرسال إجابة اليوم</span>
                 </button>
               </div>
             ) : (
               <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
-                <div className={`font-black text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-                  {isCorrect
-                    ? '✅ إجابة صحيحة! تم تحديث سلسلة الأيام المتواصلة.'
-                    : '❌ إجابة غير صحيحة. حظاً أوفر في سؤال الغد!'}
+                <div className={`font-black text-sm flex items-center gap-1.5 ${isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                  {isCorrect ? <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                  <span>
+                    {isCorrect
+                      ? 'إجابة صحيحة! تم تحديث سلسلة الأيام المتواصلة.'
+                      : 'إجابة غير صحيحة. حظاً أوفر في سؤال الغد!'}
+                  </span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{question.explanation}</p>
                 <div className="text-[11px] font-bold text-orange-700 dark:text-orange-400 pt-1">
@@ -656,15 +760,15 @@ export const BackConfirmModal: React.FC<BackConfirmModalProps> = ({ open, onCanc
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden">
         <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">↩️</span>
+            <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
             <div className="font-black text-sm sm:text-base">تأكيد مغادرة الاختبار</div>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs flex items-center justify-center transition"
+            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
         <div className="p-5 sm:p-6 space-y-5">
@@ -729,9 +833,9 @@ export const FinishExamConfirmModal: React.FC<FinishExamConfirmModalProps> = ({
             type="button"
             onClick={onCancel}
             aria-label="إغلاق"
-            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -748,13 +852,19 @@ export const FinishExamConfirmModal: React.FC<FinishExamConfirmModalProps> = ({
           </div>
 
           {unansweredCount > 0 ? (
-            <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200 leading-relaxed">
-              ⚠️ تنبيه: لا يزال لديك <span className="font-black tabular-nums">{unansweredCount}</span>{' '}
-              {unansweredCount === 1 ? 'سؤال لم تُجب عنه' : 'أسئلة لم تُجب عنها'} بعد، وسيتم احتسابها كإجابات خاطئة عند إنهاء الاختبار.
+            <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-200 leading-relaxed flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                تنبيه: لا يزال لديك <span className="font-black tabular-nums">{unansweredCount}</span>{' '}
+                {unansweredCount === 1 ? 'سؤال لم تُجب عنه' : 'أسئلة لم تُجب عنها'} بعد، وسيتم احتسابها كإجابات خاطئة عند إنهاء الاختبار.
+              </span>
             </div>
           ) : (
-            <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 leading-relaxed">
-              ✅ تمت الإجابة عن جميع الأسئلة. عند التأكيد سيتم اعتماد نتيجتك النهائية ولن تتمكن من تعديل الإجابات.
+            <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 leading-relaxed flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                تمت الإجابة عن جميع الأسئلة. عند التأكيد سيتم اعتماد نتيجتك النهائية ولن تتمكن من تعديل الإجابات.
+              </span>
             </div>
           )}
 
@@ -831,9 +941,9 @@ export const ReturnHomeConfirmModal: React.FC<ReturnHomeConfirmModalProps> = ({
             type="button"
             onClick={onCancel}
             aria-label="إغلاق"
-            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -855,8 +965,15 @@ export const ReturnHomeConfirmModal: React.FC<ReturnHomeConfirmModalProps> = ({
                 <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>{secondsLeft > 0 ? 'انتظر لحظة لتفعيل زر التأكيد' : 'يمكنك الآن تأكيد الرجوع'}</span>
               </span>
-              <span className="text-emerald-700 dark:text-emerald-300 font-black tabular-nums">
-                {secondsLeft > 0 ? `${secondsLeft} ث` : 'جاهز ✓'}
+              <span className="text-emerald-700 dark:text-emerald-300 font-black tabular-nums inline-flex items-center gap-1">
+                {secondsLeft > 0 ? (
+                  `${secondsLeft} ث`
+                ) : (
+                  <>
+                    <span>جاهز</span>
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </>
+                )}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
@@ -908,7 +1025,7 @@ const CELEBRATION_PARTICLES = Array.from({ length: 12 }, (_, idx) => {
     id: idx,
     x: Math.cos(angle) * dist,
     y: Math.sin(angle) * dist,
-    symbol: idx % 3 === 0 ? '★' : idx % 3 === 1 ? '✦' : '✨',
+    symbol: idx % 3 === 0 ? '★' : idx % 3 === 1 ? '✦' : '◆',
     delay: idx * 0.025,
   };
 });
@@ -999,16 +1116,17 @@ export const AchievementUnlockModal: React.FC<AchievementUnlockModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+              className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
             >
-              ✕
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         <div className="p-6 sm:p-7 space-y-4">
           <div className="flex items-center justify-center gap-2 text-xs font-black tracking-wide text-amber-700 dark:text-amber-400">
-            <span>🎉 إنجاز جديد مفتوح!</span>
+            <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>إنجاز جديد مفتوح!</span>
             <span aria-hidden="true">·</span>
             <span className="text-emerald-700 dark:text-emerald-400 tabular-nums">+{badge.points} نقطة</span>
           </div>
@@ -1132,9 +1250,9 @@ export const NoorConfirmModal: React.FC<NoorConfirmModalProps> = ({
             type="button"
             onClick={onCancel}
             aria-label="إغلاق"
-            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center justify-center transition"
+            className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
           >
-            ✕
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

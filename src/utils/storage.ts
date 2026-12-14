@@ -1,6 +1,7 @@
 import { getCurriculumById, getSchoolById } from '../data/curricula';
 import {
   AchievementMetrics,
+  AssistantMessage,
   AuthSyncMeta,
   ChallengeDifficultyChoice,
   CurriculumSelectionState,
@@ -468,7 +469,7 @@ export function savePreferredQuranReciter(id: QuranReciterId): void {
   }
 }
 
-export function getSavedAssistantMessages(): { id: string; sender: 'bot' | 'user'; text: string }[] {
+export function getSavedAssistantMessages(): AssistantMessage[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.ASSISTANT_HISTORY);
     if (!raw) return [];
@@ -482,7 +483,7 @@ export function getSavedAssistantMessages(): { id: string; sender: 'bot' | 'user
   }
 }
 
-export function saveAssistantMessages(messages: { id: string; sender: 'bot' | 'user'; text: string }[]): void {
+export function saveAssistantMessages(messages: AssistantMessage[]): void {
   try {
     const clean = messages.filter((m) => m.text.trim()).slice(-24);
     localStorage.setItem(STORAGE_KEYS.ASSISTANT_HISTORY, JSON.stringify(clean));

@@ -1,11 +1,13 @@
-import { ACHIEVEMENTS_CATALOG } from '../data/curriculum';
+import { ACHIEVEMENTS_CATALOG, LESSONS_DATA } from '../data/curriculum';
 import {
   AchievementMetrics,
   DailyState,
+  QuestionMedia,
   SavedExamSummary,
   SavedQuestionItem,
   SubjectKey,
 } from '../types';
+import { sanitizeQuestionMedia } from './questionMedia';
 import {
   DEFAULT_SITE_SETTINGS,
   isQuranReciterId,
@@ -71,6 +73,7 @@ export function sanitizeSavedQuestions(raw: unknown): SavedQuestionItem[] {
     const id = r.id.trim().slice(0, 80);
     if (seen.has(id)) continue;
     seen.add(id);
+    const media = sanitizeQuestionMedia(r.media, id);
     clean.push({
       id,
       subject: r.subject,
@@ -79,9 +82,56 @@ export function sanitizeSavedQuestions(raw: unknown): SavedQuestionItem[] {
       q: r.q.trim().slice(0, 1000),
       correctOption: r.correctOption.trim().slice(0, 500),
       explanation: typeof r.explanation === 'string' ? r.explanation.trim().slice(0, 1500) : '',
+      ...(media ? { media } : {}),
     });
   }
   return clean;
+}
+
+/**
+ * Re-attaches sanitized `media` to SavedQuestionItem entries (for example when hydrated from
+ * Firestore where `firestore.rules` strictly permits 8 text fields without a `media` map).
+ * Resolves via stable `question.id` (or normalized `subject::q`) against `LESSONS_DATA` and
+ * an optional local cached `SavedQuestionItem[]`.
+ */
+export function hydrateSavedQuestionsMedia(
+  items: SavedQuestionItem[],
+  localFallbackItems: SavedQuestionItem[] = [],
+  curriculumLessons = LESSONS_DATA,
+): SavedQuestionItem[] {
+  const byId = new Map<string, QuestionMedia>();
+  const byText = new Map<string, QuestionMedia>();
+
+  for (const lesson of curriculumLessons) {
+    for (const q of lesson.questions) {
+      if (!q.media) continue;
+      const cleanMedia = sanitizeQuestionMedia(q.media, q.id);
+      if (!cleanMedia) continue;
+      byId.set(q.id, cleanMedia);
+      const normKey = `${lesson.subject}::${q.q.trim().replace(/\s+/g, ' ')}`;
+      byText.set(normKey, cleanMedia);
+    }
+  }
+
+  for (const local of localFallbackItems) {
+    if (!local.media) continue;
+    if (!byId.has(local.id)) {
+      const cleanMedia = sanitizeQuestionMedia(local.media, local.id);
+      if (cleanMedia) byId.set(local.id, cleanMedia);
+    }
+  }
+
+  return items.map((item) => {
+    if (item.media) {
+      const validOwn = sanitizeQuestionMedia(item.media, item.id);
+      return validOwn ? { ...item, media: validOwn } : { ...item, media: undefined };
+    }
+    const normKey = `${item.subject}::${item.q.trim().replace(/\s+/g, ' ')}`;
+    const matched = byId.get(item.id) || byText.get(normKey);
+    if (!matched) return item;
+    const bound = sanitizeQuestionMedia({ ...matched, questionId: item.id }, item.id);
+    return bound ? { ...item, media: bound } : item;
+  });
 }
 
 export function sanitizeSavedExams(raw: unknown): SavedExamSummary[] {

@@ -1,5 +1,7 @@
 import React from 'react';
+import { Check, CheckCircle2, Printer, Save, SkipForward, XCircle } from 'lucide-react';
 import { SchoolRecord, ShuffledQuestion } from '../types';
+import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface ResultsScreenProps {
   examQuestions: ShuffledQuestion[];
@@ -86,8 +88,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
                 isExamSaved ? 'opacity-60' : ''
               }`}
             >
-              <span>💾</span>
-              <span>{isExamSaved ? 'تم الحفظ ✓' : 'حفظ الاختبار'}</span>
+              {isExamSaved ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> : <Save className="w-4 h-4 shrink-0" aria-hidden="true" />}
+              <span>{isExamSaved ? 'تم الحفظ' : 'حفظ الاختبار'}</span>
             </button>
             <button
               type="button"
@@ -99,9 +101,10 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm transition"
+              className="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm transition inline-flex items-center gap-1.5"
             >
-              🖨️ طباعة التقرير
+              <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>طباعة التقرير</span>
             </button>
           </div>
           <button
@@ -143,14 +146,24 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
                     سؤال {idx + 1} • {q.lessonTitle}
                   </span>
                   {isUnanswered ? (
-                    <span className="text-amber-800 dark:text-amber-300">⏭️ غير مجاب</span>
+                    <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
+                      <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>غير مجاب</span>
+                    </span>
                   ) : isCorrect ? (
-                    <span className="text-emerald-700 dark:text-emerald-400">✅ صحيحة</span>
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>صحيحة</span>
+                    </span>
                   ) : (
-                    <span className="text-rose-700 dark:text-rose-400">❌ خاطئة</span>
+                    <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">
+                      <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>خاطئة</span>
+                    </span>
                   )}
                 </div>
                 <div className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100">{q.q}</div>
+                <QuestionMediaFigure question={q} compact />
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   إجابتك: <span className={userTextCls}>{userText}</span>
                 </div>

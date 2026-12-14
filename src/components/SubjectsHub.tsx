@@ -1,6 +1,18 @@
 import React from 'react';
+import {
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Bot,
+  Check,
+  Flame,
+  School,
+  Sun,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 import { CurriculumRecord, SchoolRecord, SubjectKey } from '../types';
-import { EnglishBadgeIcon } from './EnglishBadgeIcon';
+import { SubjectIcon } from './SubjectIcon';
 
 interface SubjectsHubProps {
   dailyStreak: number;
@@ -39,7 +51,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
       {/* الترويسة التعريفية */}
       <div className="bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold mb-3">
-          <span>🏫</span>
+          <School className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{schoolLine}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black mb-2 flex flex-wrap items-center gap-2.5">
@@ -68,8 +80,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-800 text-white p-4 shadow-md flex flex-col justify-between relative"
         >
           <div className="flex items-center justify-between">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl relative">
-              <span>🤖</span>
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center relative">
+              <Bot className="w-6 h-6" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-300 border-2 border-emerald-700 absolute -top-0.5 -right-0.5"></span>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">ذكاء اصطناعي</span>
@@ -88,12 +100,13 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white p-4 shadow-md flex flex-col justify-between relative"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
-              <span>☀️</span>
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <Sun className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="px-2.5 py-0.5 rounded-full bg-white text-orange-700 text-[11px] font-black shadow-xs">
-                🔥 <span>{dailyStreak}</span> يوم
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-orange-700 text-[11px] font-black shadow-xs">
+                <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{dailyStreak}</span> يوم
               </span>
             </div>
           </div>
@@ -101,8 +114,9 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-black text-sm leading-snug">سؤال اليوم</span>
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">
-                {dailySolvedToday ? 'مكتمل ✓' : 'متاح'}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">
+                <span>{dailySolvedToday ? 'مكتمل' : 'متاح'}</span>
+                {dailySolvedToday && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
               </span>
             </div>
             <div className="text-[11px] text-amber-50 font-semibold leading-tight">
@@ -116,10 +130,13 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-800 text-white p-4 shadow-md flex flex-col justify-between relative"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
-              <span>🏆</span>
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <Trophy className="w-6 h-6" aria-hidden="true" />
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-black">تحدٍ ومنافسة ⚡</span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-black">
+              <span>تحدٍ ومنافسة</span>
+              <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
+            </span>
           </div>
 
           <div className="space-y-1">
@@ -138,8 +155,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           className="card-hover cursor-pointer h-40 rounded-3xl bg-gradient-to-br from-amber-600 via-yellow-600 to-amber-800 text-white p-4 shadow-md flex flex-col justify-between relative"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
-              <span>🏅</span>
+            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <Award className="w-6 h-6" aria-hidden="true" />
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-white text-amber-900 text-[11px] font-black shadow-xs">
               {achievementsUnlockedCount} / {achievementsTotalCount} مفتوح
@@ -162,7 +179,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2.5">
-            <span>📚 مواد أولى ثانوي 1-1</span>
+            <BookOpen className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>مواد أولى ثانوي 1-1</span>
             <span className="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
               الفصل الدراسي الأول
             </span>
@@ -184,8 +202,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-2xl">
-                🧬
+              <span className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                <SubjectIcon subject="biology" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
                 23 درساً · 3 فترات مستقلة
@@ -201,7 +219,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
             <span>دخول قسم الأحياء</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -211,8 +229,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center text-2xl">
-                📖
+              <span className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center">
+                <SubjectIcon subject="kifayat" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-xs font-extrabold">
                 3 فترات · نحو وإملاء وقراءة
@@ -228,7 +246,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-sky-700 dark:text-sky-400">
             <span>دخول قسم الكفايات اللغوية 1-1</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -238,8 +256,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 flex items-center justify-center text-2xl">
-                🧪
+              <span className="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 flex items-center justify-center">
+                <SubjectIcon subject="chemistry" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 text-xs font-extrabold">
                 مفاهيم وحسابات كيميائية
@@ -255,7 +273,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-violet-700 dark:text-violet-400">
             <span>دخول قسم الكيمياء 1</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -266,7 +284,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 flex items-center justify-center">
-                <EnglishBadgeIcon className="w-7 h-7" />
+                <SubjectIcon subject="english" englishClassName="w-7 h-7" />
               </span>
               <span className="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 text-xs font-extrabold">
                 6 وحدات · قواعد ومفردات
@@ -282,7 +300,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-rose-700 dark:text-rose-400">
             <span>دخول قسم اللغة الإنجليزية</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -292,8 +310,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 flex items-center justify-center text-2xl">
-                🧠
+              <span className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 flex items-center justify-center">
+                <SubjectIcon subject="critical_thinking" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 text-xs font-extrabold">
                 16 درساً · الفترة الشاملة والتحديد الحر
@@ -309,7 +327,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-teal-700 dark:text-teal-400">
             <span>دخول قسم التفكير الناقد</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -319,8 +337,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 flex items-center justify-center text-2xl">
-                🕌
+              <span className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                <SubjectIcon subject="quran" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
                 25 درساً · 10 وحدات · تقويم مستمر
@@ -336,7 +354,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-amber-700 dark:text-amber-400">
             <span>دخول قسم القرآن الكريم وتفسيره</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
 
@@ -346,8 +364,8 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-2xl">
-                💻
+              <span className="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 flex items-center justify-center">
+                <SubjectIcon subject="digital_tech" className="w-6 h-6" />
               </span>
               <span className="px-3 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 text-xs font-extrabold">
                 11 درساً · فترتان (2–5، 6–12)
@@ -363,7 +381,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-cyan-700 dark:text-cyan-400">
             <span>دخول قسم التقنية الرقمية 1</span>
-            <span>←</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>
       </div>

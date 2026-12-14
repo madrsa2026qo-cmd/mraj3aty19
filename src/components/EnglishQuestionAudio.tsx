@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Gauge, Square, Volume2 } from 'lucide-react';
 import {
   buildEnglishQuestionSpeechSegments,
   pickEnglishSpeechVoice,
@@ -280,7 +281,11 @@ export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({
           className={`px-3.5 py-2 rounded-2xl border font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition ${primaryCls}`}
           title="قراءة السؤال والخيارات بصوت إنجليزي محلي"
         >
-          <span>{status === 'playing' ? '⏹' : '🔊'}</span>
+          {status === 'playing' ? (
+            <Square className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
+          ) : (
+            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+          )}
           <span>{status === 'playing' ? 'إيقاف القراءة' : 'قراءة السؤال'}</span>
         </button>
 
@@ -288,13 +293,20 @@ export const EnglishQuestionAudio: React.FC<EnglishQuestionAudioProps> = ({
           type="button"
           onClick={handleToggleSlowMode}
           title="التبديل بين السرعة العادية والبطيئة للوضوح"
-          className={`px-2.5 py-2 rounded-2xl border text-xs font-extrabold transition ${
+          className={`px-2.5 py-2 rounded-2xl border text-xs font-extrabold transition inline-flex items-center gap-1.5 ${
             slowMode
               ? 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
           }`}
         >
-          {slowMode ? '🐢 بطيء 0.85x' : '1x عادي'}
+          {slowMode ? (
+            <>
+              <Gauge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>بطيء 0.85x</span>
+            </>
+          ) : (
+            '1x عادي'
+          )}
         </button>
       </div>
 

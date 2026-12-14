@@ -15,10 +15,11 @@ import {
   SubjectMeta,
 } from '../types';
 
-function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
+export function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
   // Balanced permutation patterns over [0, 1, 2, 3] so static bank answers
   // (used e.g. in daily question) are evenly distributed without predictable 0,1,2,3 repeats.
   const subjectCounters: Record<string, number> = {};
+  const usedQuestionIds = new Set<string>();
   const patterns = [
     [0, 2, 1, 3],
     [1, 3, 0, 2],
@@ -29,7 +30,39 @@ function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
   ];
 
   return rawLessons.map((lesson) => {
+    // Separate fallback counter ensures inserting a question with an explicit `rawQ.id`
+    // in the middle of a lesson never shifts existing legacy `${lesson.id}_q{n}` IDs.
+    let fallbackSeq = 0;
+
     const normalizedQuestions: NormalizedQuestion[] = lesson.questions.map((rawQ, qIndex) => {
+      const explicitId = typeof rawQ.id === 'string' ? rawQ.id.trim() : '';
+      let resolvedId = explicitId;
+
+      if (resolvedId) {
+        if (usedQuestionIds.has(resolvedId)) {
+          throw new Error(`Duplicate question id detected in curriculum bank: "${resolvedId}"`);
+        }
+      } else {
+        do {
+          fallbackSeq += 1;
+          resolvedId = `${lesson.id}_q${fallbackSeq}`;
+        } while (usedQuestionIds.has(resolvedId));
+      }
+      usedQuestionIds.add(resolvedId);
+
+      let alignedMedia = rawQ.media;
+      if (alignedMedia) {
+        if (alignedMedia.questionId && alignedMedia.questionId !== resolvedId) {
+          throw new Error(
+            `Mismatched media.questionId "${alignedMedia.questionId}" for question "${resolvedId}"`,
+          );
+        }
+        alignedMedia = {
+          ...alignedMedia,
+          questionId: resolvedId,
+        };
+      }
+
       const options = [...rawQ.options];
       let answer = rawQ.answer;
       const cycle = ['easy', 'medium', 'hard'] as const;
@@ -60,10 +93,11 @@ function buildBalancedLessonsData(rawLessons: RawLessonData[]): LessonData[] {
 
       return {
         ...rawQ,
+        ...(alignedMedia ? { media: alignedMedia } : {}),
         options,
         answer,
         difficulty,
-        id: `${lesson.id}_q${qIndex + 1}`,
+        id: resolvedId,
         subject: lesson.subject,
         period: lesson.period,
         lessonId: lesson.id,

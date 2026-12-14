@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Plus,
   Send,
+  Ticket,
 } from 'lucide-react';
 import { SUBJECT_META } from '../data/curriculum';
 import {
@@ -332,8 +333,10 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
             {loading ? (
               <div className="p-8 text-center text-sm font-bold text-slate-500">جارٍ تحميل الإعلانات...</div>
             ) : announcements.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="text-3xl">📢</div>
+              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">
+                  <Megaphone className="w-6 h-6" aria-hidden="true" />
+                </div>
                 <div className="font-black text-slate-800 dark:text-slate-100">لا توجد إعلانات منشورة حالياً</div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   ستظهر هنا التحديثات الجديدة وإعلانات الاختبارات والمناهج فور نشرها.
@@ -664,8 +667,10 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
             ) : loading ? (
               <div className="p-8 text-center text-sm font-bold text-slate-500">جارٍ تحميل التذاكر...</div>
             ) : tickets.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="text-3xl">🎫</div>
+              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 flex items-center justify-center mx-auto">
+                  <Ticket className="w-6 h-6" aria-hidden="true" />
+                </div>
                 <div className="font-black text-slate-800 dark:text-slate-100">لم تُرسل أي تذكرة دعم بعد</div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   إذا لاحظت خطأ في سؤال أو مشكلة تقنية، اضغط على «تذكرة جديدة» وسيتابعها الفريق.
@@ -794,8 +799,10 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
             {loading ? (
               <div className="p-8 text-center text-sm font-bold text-slate-500">جارٍ تحميل اقتراحاتك...</div>
             ) : feedbackItems.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="text-3xl">💡</div>
+              <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+                  <Lightbulb className="w-6 h-6" aria-hidden="true" />
+                </div>
                 <div className="font-black text-slate-800 dark:text-slate-100">لم تُرسل أي اقتراح خاص بعد</div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   شاركنا فكرتك لتطوير المنصة وستصل مباشرة للإدارة مع متابعة حالتها هنا.

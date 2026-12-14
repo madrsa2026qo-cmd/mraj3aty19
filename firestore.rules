@@ -70,10 +70,33 @@ service cloud.firestore {
         && request.auth.token.email.lower() == 'mraj3aty@gmail.com';
     }
 
+    function isValidRestrictedEmailId(emailId) {
+      return emailId is string
+        && emailId.size() >= 3
+        && emailId.size() <= 120
+        && emailId == emailId.lower()
+        && emailId.matches('^[^/\\s@]+@[^/\\s@]+\\.[^/\\s@]+$');
+    }
+
+    function isEmailRestricted() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/restrictedEmails/$(request.auth.token.email.lower()));
+    }
+
     function isTargetBootstrappedDeveloper(uid) {
       return exists(/databases/$(database)/documents/userPrivate/$(uid))
         && get(/databases/$(database)/documents/userPrivate/$(uid)).data.email is string
         && get(/databases/$(database)/documents/userPrivate/$(uid)).data.email.lower() == 'mraj3aty@gmail.com';
+    }
+
+    function targetPrivateEmailExists(uid) {
+      return exists(/databases/$(database)/documents/userPrivate/$(uid))
+        && get(/databases/$(database)/documents/userPrivate/$(uid)).data.email is string;
+    }
+
+    function targetEmailLower(uid) {
+      return get(/databases/$(database)/documents/userPrivate/$(uid)).data.email.lower();
     }
 
     function hasRoleDoc(uid) {
@@ -422,6 +445,15 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidRestrictedEmailDoc(data) {
+      return data.keys().hasAll(['email', 'uid', 'restrictedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'uid', 'restrictedBy', 'createdAt'])
+        && isValidRestrictedEmailId(data.email)
+        && data.uid is string && isValidId(data.uid)
+        && data.restrictedBy is string && isValidId(data.restrictedBy)
+        && data.createdAt is timestamp;
+    }
+
     // ==================== Collection Rules ====================
 
     match /users/{uid} {
@@ -433,6 +465,8 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidId(uid)
         && isOwner(uid)
+        && !isEmailRestricted()
+        && (!hasRoleDoc(uid) || isBootstrappedDeveloper())
         && isValidUserProfile(incoming())
         && incoming().uid == uid
         && incoming().accountStatus == 'active'
@@ -472,14 +506,38 @@ service cloud.firestore {
           || (isDeveloper()
             && uid != request.auth.uid
             && !isTargetBootstrappedDeveloper(uid)
+            && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer'))
+            && (
+              incoming().accountStatus != 'suspended'
+              || (targetPrivateEmailExists(uid)
+                && existsAfter(/databases/$(database)/documents/restrictedEmails/$(targetEmailLower(uid)))
+                && !existsAfter(/databases/$(database)/documents/roles/$(uid)))
+            )
+            && (
+              incoming().accountStatus != 'active'
+              || !targetPrivateEmailExists(uid)
+              || !existsAfter(/databases/$(database)/documents/restrictedEmails/$(targetEmailLower(uid)))
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
           || (isAdmin()
             && uid != request.auth.uid
             && !targetHasAdminOrDevRole(uid)
+            && (
+              incoming().accountStatus != 'suspended'
+              || (targetPrivateEmailExists(uid)
+                && existsAfter(/databases/$(database)/documents/restrictedEmails/$(targetEmailLower(uid)))
+                && !existsAfter(/databases/$(database)/documents/roles/$(uid)))
+            )
+            && (
+              incoming().accountStatus != 'active'
+              || !targetPrivateEmailExists(uid)
+              || !existsAfter(/databases/$(database)/documents/restrictedEmails/$(targetEmailLower(uid)))
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
         );
       allow delete: if isValidId(uid) && (
-        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        (isActiveUser() && isOwner(uid))
+        || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
       );
     }
 
@@ -488,6 +546,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidId(uid)
         && isOwner(uid)
+        && !isEmailRestricted()
         && isValidUserPrivate(incoming())
         && incoming().uid == uid
         && incoming().email == request.auth.token.email
@@ -506,7 +565,8 @@ service cloud.firestore {
           'migratedFromLocalAt', 'activeCurriculumSelection', 'schemaVersion', 'updatedAt'
         ]);
       allow delete: if isValidId(uid) && (
-        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        (isActiveUser() && isOwner(uid))
+        || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
       );
     }
 
@@ -515,6 +575,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidId(uid)
         && isOwner(uid)
+        && !isEmailRestricted()
         && isValidUserSettings(incoming())
         && incoming().uid == uid
         && incoming().updatedAt == request.time;
@@ -529,7 +590,8 @@ service cloud.firestore {
           'achievementSoundEnabled', 'schemaVersion', 'updatedAt'
         ]);
       allow delete: if isValidId(uid) && (
-        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        (isActiveUser() && isOwner(uid))
+        || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
       );
     }
 
@@ -538,6 +600,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isVerifiedUser()
         && isValidUsernameId(normalizedUsername)
+        && !isEmailRestricted()
         && !exists(/databases/$(database)/documents/usernames/$(normalizedUsername))
         && isValidUsernameDoc(incoming())
         && incoming().uid == request.auth.uid
@@ -549,13 +612,52 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidUsernameId(normalizedUsername)
         && (
-          (existing().uid == request.auth.uid && (
+          (isActiveUser() && existing().uid == request.auth.uid && (
             !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
             || (existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
               && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.normalizedUsername != normalizedUsername
               && existsAfter(/databases/$(database)/documents/usernames/$(getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.normalizedUsername)))
           ))
-          || (isDeveloper() && !isTargetBootstrappedDeveloper(existing().uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(existing().uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(existing().uid) && roleDocData(existing().uid).role == 'developer')))
+        );
+    }
+
+    match /restrictedEmails/{emailId} {
+      allow get: if isValidRestrictedEmailId(emailId) && isVerifiedUser() && (
+        (request.auth.token.email is string && emailId == request.auth.token.email.lower())
+        || isAdmin()
+        || isDeveloper()
+      );
+      allow list: if false;
+      allow create: if isValidRestrictedEmailId(emailId)
+        && isValidRestrictedEmailDoc(incoming())
+        && incoming().email == emailId
+        && incoming().restrictedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && emailId != 'mraj3aty@gmail.com'
+        && incoming().uid != request.auth.uid
+        && !isTargetBootstrappedDeveloper(incoming().uid)
+        && exists(/databases/$(database)/documents/userPrivate/$(incoming().uid))
+        && get(/databases/$(database)/documents/userPrivate/$(incoming().uid)).data.email is string
+        && get(/databases/$(database)/documents/userPrivate/$(incoming().uid)).data.email.lower() == emailId
+        && existsAfter(/databases/$(database)/documents/users/$(incoming().uid))
+        && getAfter(/databases/$(database)/documents/users/$(incoming().uid)).data.accountStatus == 'suspended'
+        && (
+          isBootstrappedDeveloper()
+          || (isDeveloper() && !(hasRoleDoc(incoming().uid) && roleDocData(incoming().uid).role == 'developer'))
+          || (isAdmin() && !targetHasAdminOrDevRole(incoming().uid))
+        );
+      allow update: if false;
+      allow delete: if isValidRestrictedEmailId(emailId)
+        && emailId != 'mraj3aty@gmail.com'
+        && existing().uid != request.auth.uid
+        && !isTargetBootstrappedDeveloper(existing().uid)
+        && existsAfter(/databases/$(database)/documents/users/$(existing().uid))
+        && getAfter(/databases/$(database)/documents/users/$(existing().uid)).data.accountStatus == 'active'
+        && (
+          isBootstrappedDeveloper()
+          || (isDeveloper() && !(hasRoleDoc(existing().uid) && roleDocData(existing().uid).role == 'developer'))
+          || (isAdmin() && !targetHasAdminOrDevRole(existing().uid))
         );
     }
 
@@ -570,12 +672,20 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isBootstrappedDeveloper() && isOwner(uid) && incoming().role == 'developer')
-          || (uid != request.auth.uid && !isTargetBootstrappedDeveloper(uid) && isDeveloper() && incoming().role in ['moderator', 'admin', 'developer'])
-          || (uid != request.auth.uid && !isTargetBootstrappedDeveloper(uid) && isAdmin() && incoming().role == 'moderator')
+          || (userProfileExists(uid)
+            && userProfileData(uid).accountStatus == 'active'
+            && uid != request.auth.uid
+            && !isTargetBootstrappedDeveloper(uid)
+            && (
+              (isDeveloper() && incoming().role in ['moderator', 'admin', 'developer'])
+              || (isAdmin() && incoming().role == 'moderator')
+            ))
         );
       allow update: if isValidId(uid)
         && uid != request.auth.uid
         && !isTargetBootstrappedDeveloper(uid)
+        && userProfileExists(uid)
+        && userProfileData(uid).accountStatus == 'active'
         && isValidRoleDoc(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
@@ -631,7 +741,8 @@ service cloud.firestore {
           'lastDailyServerAt', 'source', 'updatedAt'
         ]);
       allow delete: if isValidId(uid) && (
-        isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+        (isActiveUser() && isOwner(uid))
+        || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
       );
 
       match /preferences/{prefId} {
@@ -653,7 +764,8 @@ service cloud.firestore {
             'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'
           ]);
         allow delete: if isValidId(uid) && prefId == 'glossary' && (
-          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+          (isActiveUser() && isOwner(uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
         );
       }
 
@@ -667,7 +779,8 @@ service cloud.firestore {
           && incoming().savedAt == request.time;
         allow update: if false;
         allow delete: if isValidId(uid) && isValidId(questionId) && (
-          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+          (isActiveUser() && isOwner(uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
         );
       }
 
@@ -681,7 +794,8 @@ service cloud.firestore {
           && incoming().savedAt == request.time;
         allow update: if false;
         allow delete: if isValidId(uid) && isValidId(examId) && (
-          isOwner(uid) || (isDeveloper() && !isTargetBootstrappedDeveloper(uid))
+          (isActiveUser() && isOwner(uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
         );
       }
     }

@@ -1,5 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
+import {
+  Award,
+  Bookmark,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Copy,
+  FolderOpen,
+  Layers,
+  Library,
+  Lock,
+  RefreshCw,
+  Search,
+  Shuffle,
+  Star,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { ACHIEVEMENTS_CATALOG, GLOSSARY_TERMS, LESSONS_DATA, SUBJECT_META } from '../data/curriculum';
 import {
   AchievementMetrics,
@@ -16,7 +34,8 @@ import {
   saveMasteredGlossaryTerms,
   shuffleArray,
 } from '../utils/storage';
-import { EnglishBadgeIcon } from './EnglishBadgeIcon';
+import { SubjectIcon } from './SubjectIcon';
+import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface SavedQuestionsScreenProps {
   savedQuestions: SavedQuestionItem[];
@@ -29,11 +48,24 @@ export const SavedQuestionsScreen: React.FC<SavedQuestionsScreenProps> = ({
   onRemoveQuestion,
   onClearAll,
 }) => {
+  const mediaByQuestionId = useMemo(() => {
+    const map = new Map<string, NonNullable<(typeof LESSONS_DATA)[number]['questions'][number]['media']>>();
+    for (const lesson of LESSONS_DATA) {
+      for (const q of lesson.questions) {
+        if (q.media) map.set(q.id, q.media);
+      }
+    }
+    return map;
+  }, []);
+
   return (
     <section className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">🔖 الأسئلة المحفوظة</h1>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+            <Bookmark className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>الأسئلة المحفوظة</span>
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             الأسئلة التي قمت بحفظها للمراجعة السريعة وتثبيت الفهم.
           </p>
@@ -49,15 +81,19 @@ export const SavedQuestionsScreen: React.FC<SavedQuestionsScreenProps> = ({
 
       <div className="space-y-4">
         {savedQuestions.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
-            <div className="text-4xl">🔖</div>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2.5">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+              <Bookmark className="w-7 h-7" aria-hidden="true" />
+            </div>
             <div className="font-black text-slate-800 dark:text-slate-100">لا توجد أسئلة محفوظة حتى الآن</div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               يمكنك حفظ أي سؤال أثناء الاختبار بالضغط على زر «حفظ» أعلى السؤال.
             </p>
           </div>
         ) : (
-          savedQuestions.map((item, idx) => (
+          savedQuestions.map((item, idx) => {
+            const media = item.media || mediaByQuestionId.get(item.id) || null;
+            return (
             <div
               key={item.id + idx}
               className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3"
@@ -75,12 +111,15 @@ export const SavedQuestionsScreen: React.FC<SavedQuestionsScreenProps> = ({
                 </button>
               </div>
               <div className="font-black text-base text-slate-900 dark:text-white">{item.q}</div>
-              <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/70 px-3.5 py-2 rounded-xl">
-                ✅ الإجابة الصحيحة: {item.correctOption}
+              <QuestionMediaFigure question={{ id: item.id, media }} compact />
+              <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/70 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>الإجابة الصحيحة: {item.correctOption}</span>
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{item.explanation}</div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </section>
@@ -98,7 +137,10 @@ export const SavedExamsScreen: React.FC<SavedExamsScreenProps> = ({ savedExams, 
     <section className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">📁 الاختبارات المحفوظة</h1>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+            <FolderOpen className="w-6 h-6 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
+            <span>الاختبارات المحفوظة</span>
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             الاختبارات التي قمت بحفظها بعد إنهائها لاستعراض نتائجها ومراجعتها في أي وقت.
           </p>
@@ -114,8 +156,10 @@ export const SavedExamsScreen: React.FC<SavedExamsScreenProps> = ({ savedExams, 
 
       <div className="space-y-4">
         {savedExams.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
-            <div className="text-4xl">📁</div>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2.5">
+            <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto">
+              <FolderOpen className="w-7 h-7" aria-hidden="true" />
+            </div>
             <div className="font-black text-slate-800 dark:text-slate-100">لا توجد اختبارات محفوظة</div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               بعد إنهاء أي اختبار يمكنك الضغط على «حفظ الاختبار» للاحتفاظ بنتيجتك هنا.
@@ -391,15 +435,15 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
     setShuffledOrder(null);
   };
 
-  const subjectTabs: { key: 'all' | SubjectKey; label: string; emoji?: string }[] = [
+  const subjectTabs: { key: 'all' | SubjectKey; label: string }[] = [
     { key: 'all', label: 'جميع المواد' },
-    { key: 'biology', label: 'الأحياء 1', emoji: '🧬' },
-    { key: 'kifayat', label: 'الكفايات 1-1', emoji: '📖' },
-    { key: 'chemistry', label: 'الكيمياء 1', emoji: '🧪' },
+    { key: 'biology', label: 'الأحياء 1' },
+    { key: 'kifayat', label: 'الكفايات 1-1' },
+    { key: 'chemistry', label: 'الكيمياء 1' },
     { key: 'english', label: 'الإنجليزية' },
-    { key: 'critical_thinking', label: 'التفكير الناقد', emoji: '🧠' },
-    { key: 'quran', label: 'القرآن وتفسيره', emoji: '🕌' },
-    { key: 'digital_tech', label: 'التقنية الرقمية 1', emoji: '💻' },
+    { key: 'critical_thinking', label: 'التفكير الناقد' },
+    { key: 'quran', label: 'القرآن وتفسيره' },
+    { key: 'digital_tech', label: 'التقنية الرقمية 1' },
   ];
 
   const subjectAccentText: Record<SubjectKey, string> = {
@@ -421,7 +465,10 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
               المرجع التفاعلي الشامل · منصة مراجعاتي | Mraj3aty
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">📖 قاموس المصطلحات والمفاهيم</h1>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+              <BookOpen className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>قاموس المصطلحات والمفاهيم</span>
+            </h1>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold tabular-nums pt-0.5">
               <span>الظاهر: {filtered.length} من {GLOSSARY_TERMS.length} مصطلح</span>
               <span aria-hidden="true">·</span>
@@ -436,13 +483,14 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
             <button
               type="button"
               onClick={() => setStudyMode('browse')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap inline-flex items-center gap-1.5 ${
                 studyMode === 'browse'
                   ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              📚 استعراض القاموس
+              <Library className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>استعراض القاموس</span>
             </button>
             <button
               type="button"
@@ -451,13 +499,14 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                 setCardIndex(0);
                 setCardFlipped(false);
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap inline-flex items-center gap-1.5 ${
                 studyMode === 'flashcards'
                   ? 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              🗂️ بطاقات الاستذكار
+              <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>بطاقات الاستذكار</span>
             </button>
           </div>
         </div>
@@ -483,10 +532,8 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                     : 'bg-slate-50/70 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-400 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
-                {tab.key === 'english' ? (
-                  <EnglishBadgeIcon className="w-4 h-4 shrink-0" />
-                ) : (
-                  tab.emoji && <span>{tab.emoji}</span>
+                {tab.key !== 'all' && (
+                  <SubjectIcon subject={tab.key} className="w-4 h-4 shrink-0" englishClassName="w-4 h-4 shrink-0" />
                 )}
                 <span>{tab.label}</span>
                 <span className={`tabular-nums text-[11px] ${active ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'}`}>
@@ -520,9 +567,9 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="مسح البحث"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-black px-1.5 py-0.5 rounded-lg"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-1.5 py-0.5 rounded-lg flex items-center justify-center"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -574,13 +621,14 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                 setCardIndex(0);
                 setCardFlipped(false);
               }}
-              className={`w-full rounded-2xl border px-3 py-2.5 text-xs font-black transition whitespace-nowrap ${
+              className={`w-full rounded-2xl border px-3 py-2.5 text-xs font-black transition whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${
                 onlyFavorites
                   ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
                   : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-amber-400'
               }`}
             >
-              ★ المفضلة ({savedKeys.length})
+              <Star className={`w-3.5 h-3.5 shrink-0 ${onlyFavorites ? 'fill-current' : 'text-amber-500'}`} aria-hidden="true" />
+              <span>المفضلة ({savedKeys.length})</span>
             </button>
           </div>
         </div>
@@ -630,7 +678,9 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
       {/* حالة عدم وجود نتائج */}
       {filtered.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
-          <div className="text-4xl">🔍</div>
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+            <Search className="w-7 h-7" aria-hidden="true" />
+          </div>
           <div className="font-black text-slate-800 dark:text-slate-100">
             {onlyFavorites
               ? 'قائمة المصطلحات المحفوظة فارغة حالياً'
@@ -671,9 +721,10 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                 setCardIndex(0);
                 setCardFlipped(false);
               }}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold transition"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold transition inline-flex items-center gap-1.5"
             >
-              🔀 خلط البطاقات
+              <Shuffle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>خلط البطاقات</span>
             </button>
           </div>
 
@@ -734,33 +785,39 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSpeakTerm(activeCard)}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition inline-flex items-center gap-1.5"
                 >
-                  {speakingKey === getGlossaryTermKey(activeCard) ? '🔊 جارٍ النطق...' : '🔊 استمع للنطق'}
+                  <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{speakingKey === getGlossaryTermKey(activeCard) ? 'جارٍ النطق...' : 'استمع للنطق'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleFavorite(activeCard)}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold transition inline-flex items-center gap-1.5 ${
                     savedSet.has(getGlossaryTermKey(activeCard))
                       ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-300'
                   }`}
                 >
-                  {savedSet.has(getGlossaryTermKey(activeCard)) ? '★ محفوظ' : '☆ حفظ'}
+                  <Star
+                    className={`w-3.5 h-3.5 shrink-0 ${savedSet.has(getGlossaryTermKey(activeCard)) ? 'fill-amber-500 text-amber-500' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{savedSet.has(getGlossaryTermKey(activeCard)) ? 'محفوظ' : 'حفظ'}</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => toggleMastered(activeCard)}
-                className={`px-3.5 py-1.5 rounded-xl border text-xs font-black transition ${
+                className={`px-3.5 py-1.5 rounded-xl border text-xs font-black transition inline-flex items-center gap-1.5 ${
                   masteredSet.has(getGlossaryTermKey(activeCard))
                     ? 'bg-emerald-600 border-emerald-600 text-white'
                     : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
                 }`}
               >
-                {masteredSet.has(getGlossaryTermKey(activeCard)) ? '✓ تم إتقانه' : 'تحديد كمُتقن ✓'}
+                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{masteredSet.has(getGlossaryTermKey(activeCard)) ? 'تم إتقانه' : 'تحديد كمُتقن'}</span>
               </button>
             </div>
           </div>
@@ -782,9 +839,10 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
             <button
               type="button"
               onClick={() => setCardFlipped((f) => !f)}
-              className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black transition"
+              className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black transition inline-flex items-center gap-1.5"
             >
-              {cardFlipped ? 'عرض المصطلح 🔄' : 'اكشف التعريف 🔄'}
+              <span>{cardFlipped ? 'عرض المصطلح' : 'اكشف التعريف'}</span>
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </button>
 
             <button
@@ -850,7 +908,10 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                           {isMastered && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="text-emerald-700 dark:text-emerald-400 font-black">✓ مُتقن</span>
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-black">
+                                <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span>مُتقن</span>
+                              </span>
                             </>
                           )}
                         </div>
@@ -866,30 +927,33 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
                             type="button"
                             onClick={() => handleSpeakTerm(t)}
                             title="استماع لنطق المصطلح بالإنجليزية"
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition inline-flex items-center gap-1"
                           >
-                            {isSpeaking ? '🔊 ...' : '🔊 نطق'}
+                            <Volume2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{isSpeaking ? '...' : 'نطق'}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleCopyTerm(t)}
                             title="نسخ المصطلح والتعريف"
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-400 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold transition inline-flex items-center gap-1"
                           >
-                            {isCopied ? '✓ نُسخ' : '📋 نسخ'}
+                            {isCopied ? <Check className="w-3 h-3 text-emerald-600 shrink-0" aria-hidden="true" /> : <Copy className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                            <span>{isCopied ? 'نُسخ' : 'نسخ'}</span>
                           </button>
                         </div>
 
                         <button
                           type="button"
                           onClick={() => toggleFavorite(t)}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-black transition ${
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-black transition inline-flex items-center gap-1 ${
                             isSaved
                               ? 'bg-amber-100 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-300'
                           }`}
                         >
-                          {isSaved ? '★ محفوظ' : '☆ حفظ'}
+                          <Star className={`w-3 h-3 shrink-0 ${isSaved ? 'fill-amber-500 text-amber-500' : ''}`} aria-hidden="true" />
+                          <span>{isSaved ? 'محفوظ' : 'حفظ'}</span>
                         </button>
                       </div>
                     </div>
@@ -963,24 +1027,24 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
   const rankTitle =
     earnedPoints >= 1400
-      ? 'أسطورة مراجعاتي 🌟'
+      ? 'أسطورة مراجعاتي'
       : earnedPoints >= 800
-        ? 'بطل المنصة 🏆'
+        ? 'بطل المنصة'
         : earnedPoints >= 400
-          ? 'طالب متفوق 🎓'
+          ? 'طالب متفوق'
           : earnedPoints >= 150
-            ? 'مجتهد مثابر 🔥'
-            : 'انطلاقة طموحة 🌱';
+            ? 'مجتهد مثابر'
+            : 'انطلاقة طموحة';
 
   const groups: { key: SubjectKey | 'general'; name: string }[] = [
-    { key: 'biology', name: '🧬 الأحياء 1' },
-    { key: 'kifayat', name: '📖 الكفايات اللغوية 1-1' },
-    { key: 'chemistry', name: '🧪 الكيمياء 1' },
+    { key: 'biology', name: 'الأحياء 1' },
+    { key: 'kifayat', name: 'الكفايات اللغوية 1-1' },
+    { key: 'chemistry', name: 'الكيمياء 1' },
     { key: 'english', name: 'اللغة الإنجليزية' },
-    { key: 'critical_thinking', name: '🧠 التفكير الناقد' },
-    { key: 'quran', name: '🕌 القرآن الكريم وتفسيره' },
-    { key: 'digital_tech', name: '💻 التقنية الرقمية 1' },
-    { key: 'general', name: '🌟 الإنجازات العامة' },
+    { key: 'critical_thinking', name: 'التفكير الناقد' },
+    { key: 'quran', name: 'القرآن الكريم وتفسيره' },
+    { key: 'digital_tech', name: 'التقنية الرقمية 1' },
+    { key: 'general', name: 'الإنجازات العامة' },
   ];
 
   const filtered = ACHIEVEMENTS_CATALOG.filter((b) => {
@@ -1013,7 +1077,10 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
             <div className="text-xs font-black text-amber-700 dark:text-amber-400">
               نظام الإنجازات والجوائز · مراجعاتي | Mraj3aty
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">🏅 إنجازاتي والأوسمة</h1>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Award className="w-7 h-7 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>إنجازاتي والأوسمة</span>
+            </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               شروط دقيقة ومنطقية تُحتسب تلقائياً في اختبارات المواد، اختبار التحدي، سؤال اليوم، وبطاقات القاموس.
             </p>
@@ -1047,7 +1114,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
               >
                 <div className="flex items-center justify-between text-xs font-black gap-1 text-slate-800 dark:text-slate-100">
                   <span className="flex items-center gap-1.5 truncate">
-                    {g.key === 'english' && <EnglishBadgeIcon className="w-4 h-4 shrink-0" />}
+                    <SubjectIcon subject={g.key} className="w-4 h-4 shrink-0" englishClassName="w-4 h-4 shrink-0" />
                     <span className="truncate">{g.name}</span>
                   </span>
                   <span className="text-amber-700 dark:text-amber-400 tabular-nums shrink-0">
@@ -1123,8 +1190,10 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
       <div className="space-y-6">
         {filtered.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
-            <div className="text-4xl">🏅</div>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2.5">
+            <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+              <Award className="w-7 h-7" aria-hidden="true" />
+            </div>
             <div className="font-black text-slate-800 dark:text-slate-100">
               لا توجد أوسمة مطابقة للتصفية الحالية
             </div>
@@ -1190,11 +1259,21 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
                   </div>
 
                   <div
-                    className={`pt-2 border-t border-slate-200/70 dark:border-slate-700/80 text-[11px] font-extrabold ${
+                    className={`pt-2 border-t border-slate-200/70 dark:border-slate-700/80 text-[11px] font-extrabold flex items-center gap-1.5 ${
                       isOpen ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    {isOpen ? `✓ مفتوح (${unlockedAchievements[b.id].unlockedAt})` : '🔒 مقفل — حقق الشرط لفتحه'}
+                    {isOpen ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>مفتوح ({unlockedAchievements[b.id].unlockedAt})</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>مقفل — حقق الشرط لفتحه</span>
+                      </>
+                    )}
                   </div>
                 </motion.div>
               );

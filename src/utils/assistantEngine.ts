@@ -14,6 +14,7 @@ import {
   GlossaryTerm,
   LessonData,
   NormalizedQuestion,
+  QuestionMedia,
   SubjectKey,
 } from '../types';
 import {
@@ -58,6 +59,8 @@ export interface AssistantStepResult {
   nextState: AssistantEngineState;
   userBubbleText?: string;
   botReplyText: string;
+  questionId?: string;
+  questionMedia?: QuestionMedia;
 }
 
 export function createInitialAssistantEngineState(): AssistantEngineState {
@@ -207,6 +210,37 @@ function resolveQuestionRecord(
     const byText = ALL_QUESTIONS.find((q) => q.q.trim().replace(/\s+/g, ' ') === normTarget);
     if (byText) return byText;
   }
+  return null;
+}
+
+export function getActiveAssistantMediaQuestion(
+  snapshot: AssistantFlowSnapshot,
+  propContextQuestion?: AssistantContextQuestion | null,
+  customQuestionsPool: NormalizedQuestion[] = ALL_QUESTIONS,
+): { id?: string; media?: QuestionMedia } | null {
+  if (
+    snapshot.step === 'review_quiz' ||
+    snapshot.step === 'hard_q_quiz' ||
+    snapshot.step === 'improve_quiz'
+  ) {
+    if (!snapshot.quizQuestionId) return null;
+    const quizQ = customQuestionsPool.find((q) => q.id === snapshot.quizQuestionId);
+    if (quizQ?.media) {
+      return { id: quizQ.id, media: quizQ.media };
+    }
+    return null;
+  }
+
+  const ctx = snapshot.activeContextQuestion || propContextQuestion;
+  if (ctx) {
+    const qId = ctx.questionId || snapshot.questionId;
+    const matched = resolveQuestionRecord(ctx, qId);
+    const media = ctx.media || matched?.media;
+    if (media) {
+      return { id: qId || matched?.id || media.questionId, media };
+    }
+  }
+
   return null;
 }
 
@@ -943,18 +977,21 @@ export function enterAssistantWithContextQuestion(
   ctx: AssistantContextQuestion,
 ): AssistantStepResult {
   const matched = resolveQuestionRecord(ctx);
+  const resolvedMedia = ctx.media || matched?.media;
+  const resolvedQId = ctx.questionId || matched?.id;
   const nextSnapshot: AssistantFlowSnapshot = {
     step: 'hard_q_detail',
     subject: ctx.subject || matched?.subject,
     lessonId: ctx.lessonId || matched?.lessonId,
-    questionId: ctx.questionId || matched?.id,
+    questionId: resolvedQId,
     activeContextQuestion: {
       ...ctx,
       hint: ctx.hint || matched?.hint,
       explanation: ctx.explanation || matched?.explanation,
       trap: ctx.trap || matched?.trap,
       lessonId: ctx.lessonId || matched?.lessonId,
-      questionId: ctx.questionId || matched?.id,
+      questionId: resolvedQId,
+      ...(resolvedMedia ? { media: resolvedMedia } : {}),
     },
   };
 
@@ -971,6 +1008,8 @@ export function enterAssistantWithContextQuestion(
       ctx.subjectName || (matched ? SUBJECT_META[matched.subject].name : undefined),
       ctx.lessonTitle || matched?.lessonTitle,
     ),
+    ...(resolvedQId ? { questionId: resolvedQId } : {}),
+    ...(resolvedMedia ? { questionMedia: resolvedMedia } : {}),
   };
 }
 
@@ -1138,6 +1177,8 @@ export function processAssistantAction(
           ),
           userBubbleText: option.userText,
           botReplyText: formatPracticeQuestionPrompt(chosenQ),
+          questionId: chosenQ.id,
+          ...(chosenQ.media ? { questionMedia: chosenQ.media } : {}),
         };
       }
 
@@ -1272,6 +1313,8 @@ export function processAssistantAction(
       ),
       userBubbleText: option.userText,
       botReplyText: formatPracticeQuestionPrompt(chosenQ, `📝 سؤال تدريبي من ${lesson.title}`),
+      questionId: chosenQ.id,
+      ...(chosenQ.media ? { questionMedia: chosenQ.media } : {}),
     };
   }
 
@@ -1326,6 +1369,8 @@ export function processAssistantAction(
         },
         userBubbleText: option.userText,
         botReplyText: lines.join('\n'),
+        questionId: nextQ.id,
+        ...(nextQ.media ? { questionMedia: nextQ.media } : {}),
       };
     }
 
@@ -1423,6 +1468,8 @@ export function processAssistantAction(
       };
     }
     const matched = resolveQuestionRecord({ q: item.q, questionId: item.id }, item.id);
+    const resolvedMedia = item.media || matched?.media;
+    const resolvedQId = matched?.id || item.id;
     const ctx: AssistantContextQuestion = {
       q: item.q,
       options: matched?.options,
@@ -1433,8 +1480,9 @@ export function processAssistantAction(
       hint: matched?.hint,
       trap: matched?.trap,
       lessonId: matched?.lessonId,
-      questionId: matched?.id || item.id,
+      questionId: resolvedQId,
       subject: item.subject,
+      ...(resolvedMedia ? { media: resolvedMedia } : {}),
     };
 
     return {
@@ -1448,6 +1496,8 @@ export function processAssistantAction(
       }),
       userBubbleText: option.userText,
       botReplyText: formatQuestionIntroText(item.q, matched?.options, item.subjectName, item.lessonTitle),
+      questionId: resolvedQId,
+      ...(resolvedMedia ? { questionMedia: resolvedMedia } : {}),
     };
   }
 
@@ -1473,6 +1523,7 @@ export function processAssistantAction(
       lessonId: q.lessonId,
       questionId: q.id,
       subject: q.subject,
+      ...(q.media ? { media: q.media } : {}),
     };
     return {
       nextState: pushNext({
@@ -1484,6 +1535,8 @@ export function processAssistantAction(
       }),
       userBubbleText: option.userText,
       botReplyText: formatQuestionIntroText(q.q, q.options, subjName, q.lessonTitle),
+      questionId: q.id,
+      ...(q.media ? { questionMedia: q.media } : {}),
     };
   }
 
@@ -1580,6 +1633,8 @@ export function processAssistantAction(
       ),
       userBubbleText: option.userText,
       botReplyText: formatPracticeQuestionPrompt(chosenQ),
+      questionId: chosenQ.id,
+      ...(chosenQ.media ? { questionMedia: chosenQ.media } : {}),
     };
   }
 

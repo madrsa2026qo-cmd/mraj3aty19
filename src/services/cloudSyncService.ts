@@ -22,6 +22,7 @@ import {
   SiteSettings,
 } from '../types';
 import {
+  hydrateSavedQuestionsMedia,
   sanitizeAchievementMetrics,
   sanitizeDailyState,
   sanitizeGlossaryKeys,
@@ -114,7 +115,9 @@ export async function loadCloudLearningSnapshot(uid: string): Promise<CloudLearn
       ? upgradeGlossaryDoc(glossarySnap.data() as Record<string, unknown>, uid)
       : { uid, savedKeys: [], masteredKeys: [], schemaVersion: CURRENT_SCHEMA_VERSION };
 
-    const savedQuestions = sanitizeSavedQuestions(questionsSnap.docs.map((d) => d.data()));
+    const savedQuestions = hydrateSavedQuestionsMedia(
+      sanitizeSavedQuestions(questionsSnap.docs.map((d) => d.data())),
+    );
     const savedExams = sanitizeSavedExams(examsSnap.docs.map((d) => d.data()));
 
     return {
@@ -375,7 +378,10 @@ export async function mergeGuestDataIntoCloud(params: {
     guestGlossaryMastered,
   } = params;
 
-  const mergedQuestions = sanitizeSavedQuestions([...cloud.savedQuestions, ...guestSavedQuestions]).slice(0, 100);
+  const mergedQuestions = hydrateSavedQuestionsMedia(
+    sanitizeSavedQuestions([...cloud.savedQuestions, ...guestSavedQuestions]).slice(0, 100),
+    guestSavedQuestions,
+  );
   const existingQIds = new Set(cloud.savedQuestions.map((q) => q.id));
   const questionsToAdd = mergedQuestions.filter((q) => !existingQIds.has(q.id));
 

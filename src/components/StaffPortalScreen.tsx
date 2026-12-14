@@ -51,6 +51,8 @@ import {
   updateSchemaMeta,
   updateTicketByStaff,
 } from '../services/communityService';
+import { isBootstrappedDeveloperEmail } from '../services/authService';
+import { auth } from '../services/firebase';
 import { formatFirestoreUserError } from '../services/firestoreErrors';
 
 interface StaffPortalScreenProps {
@@ -69,6 +71,17 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
   const isAdminOrDev = role === 'admin' || role === 'developer';
   const isDeveloper = role === 'developer';
   const isStaff = role !== 'student';
+  const [isBootstrappedDev, setIsBootstrappedDev] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isBootstrappedDeveloperEmail(auth.currentUser?.email).then((res) => {
+      if (!cancelled) setIsBootstrappedDev(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile?.uid]);
 
   const [activeTab, setActiveTab] = useState<StaffTab>('tickets');
   const [loading, setLoading] = useState(false);
@@ -160,7 +173,7 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
     return () => unsub();
   }, [selectedTicket?.id, isStaff]);
 
-  if (!profile || !isStaff) {
+  if (!profile || !isStaff || profile.accountStatus === 'suspended') {
     return (
       <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
         <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
@@ -760,7 +773,7 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
                       </button>
                     )}
 
-                    {(isDeveloper || (lookedUpUser.role !== 'admin' && lookedUpUser.role !== 'developer')) && (
+                    {(isBootstrappedDev || (isDeveloper && lookedUpUser.role !== 'developer') || (lookedUpUser.role !== 'admin' && lookedUpUser.role !== 'developer')) && (
                       <button
                         type="button"
                         onClick={async () => {
@@ -773,16 +786,27 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
                               actorRole: role as 'admin' | 'developer',
                               targetRole: lookedUpUser.role,
                             });
-                            onShowToast(nextStatus === 'suspended' ? 'تم تقييد الحساب.' : 'تم إعادة تفعيل الحساب.');
+                            onShowToast(
+                              nextStatus === 'suspended'
+                                ? lookedUpUser.hasRoleDoc
+                                  ? 'تم تقييد الحساب وسحب الرتبة وحظر إعادة التسجيل.'
+                                  : 'تم تقييد الحساب وحظر إعادة التسجيل.'
+                                : 'تم إعادة تفعيل الحساب.',
+                            );
                             const updated = await lookupUserByUsername(lookedUpUser.profile.username);
                             setLookedUpUser(updated);
+                            void loadTab();
                           } catch (err) {
                             setErrorMsg(formatFirestoreUserError(err, 'تعذّر تغيير حالة الحساب.'));
                           }
                         }}
                         className="px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-black cursor-pointer"
                       >
-                        {lookedUpUser.profile.accountStatus === 'active' ? 'تقييد الحساب' : 'إلغاء التقييد'}
+                        {lookedUpUser.profile.accountStatus === 'active'
+                          ? lookedUpUser.hasRoleDoc
+                            ? 'تقييد الحساب وسحب الرتبة'
+                            : 'تقييد الحساب'
+                          : 'إلغاء التقييد'}
                       </button>
                     )}
                   </div>

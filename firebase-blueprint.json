@@ -307,6 +307,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["currentSchemaVersion", "minSupportedAppVersion", "updatedAt"]
+    },
+    "RestrictedEmail": {
+      "title": "RestrictedEmail",
+      "description": "Spark-compatible ban lock keyed by normalized verified email to prevent re-registration after Auth deletion.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restrictedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "uid", "restrictedBy", "createdAt"]
     }
   },
   "firestore": {
@@ -381,6 +393,10 @@
     "/_meta/schema": {
       "schema": { "$ref": "#/entities/SchemaMeta" },
       "description": "Schema version metadata."
+    },
+    "/restrictedEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/RestrictedEmail" },
+      "description": "Restricted email lock preventing suspended users from re-registering with a new Firebase Auth UID."
     }
   }
 }

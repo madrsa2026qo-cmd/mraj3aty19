@@ -87,6 +87,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   if (!open) return null;
 
+  const isSuspended = profile?.accountStatus === 'suspended';
+
   const handleSaveName = async () => {
     setLocalError(null);
     setLocalSuccess(null);
@@ -233,16 +235,18 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
               {/* Edit displayName */}
               <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
-                {!editingName ? (
+                {!editingName || isSuspended ? (
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-500 dark:text-slate-400">الاسم الظاهر</span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingName(true)}
-                      className="font-black text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      تعديل الاسم
-                    </button>
+                    {!isSuspended && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingName(true)}
+                        className="font-black text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        تعديل الاسم
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
@@ -275,16 +279,18 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 )}
 
                 {/* Edit username */}
-                {!editingUsername ? (
+                {!editingUsername || isSuspended ? (
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-500 dark:text-slate-400">اسم المستخدم (@username)</span>
-                    <button
-                      type="button"
-                      onClick={() => setEditingUsername(true)}
-                      className="font-black text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      تغيير المعرّف
-                    </button>
+                    {!isSuspended && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingUsername(true)}
+                        className="font-black text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        تغيير المعرّف
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2" dir="ltr">
@@ -332,7 +338,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <span>التذاكر والاقتراحات</span>
               </button>
 
-              {role !== 'student' ? (
+              {role !== 'student' && !isSuspended ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -357,7 +363,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               )}
             </div>
 
-            {role !== 'student' && (
+            {role !== 'student' && !isSuspended && (
               <button
                 type="button"
                 disabled={authBusy || busyAction}
@@ -371,16 +377,22 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <span>عند استخدام جهاز مشترك، احرص على تسجيل الخروج بعد الانتهاء.</span>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteOpen((v) => !v)}
-                className="text-rose-600 dark:text-rose-400 font-extrabold hover:underline shrink-0 cursor-pointer"
-              >
-                حذف الحساب
-              </button>
+              {!isSuspended ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen((v) => !v)}
+                  className="text-rose-600 dark:text-rose-400 font-extrabold hover:underline shrink-0 cursor-pointer"
+                >
+                  حذف الحساب
+                </button>
+              ) : (
+                <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0">
+                  الحذف معطّل أثناء التقييد
+                </span>
+              )}
             </div>
 
-            {confirmDeleteOpen && (
+            {!isSuspended && confirmDeleteOpen && (
               <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 p-4 space-y-3">
                 <div className="text-xs font-bold text-rose-800 dark:text-rose-200 leading-relaxed">
                   سيتم حذف حسابك السحابي وبياناتك المحفوظة نهائياً. سيُطلب منك تأكيد الدخول بحساب Google لإتمام الحذف.
