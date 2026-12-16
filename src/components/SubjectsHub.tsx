@@ -1,17 +1,22 @@
 import React from 'react';
 import {
+  Activity,
   ArrowLeft,
   Award,
   BookOpen,
   Bot,
   Check,
   Flame,
-  School,
+  GraduationCap,
+  Minus,
   Sun,
+  TrendingDown,
+  TrendingUp,
   Trophy,
   Zap,
 } from 'lucide-react';
-import { CurriculumRecord, SchoolRecord, SubjectKey } from '../types';
+import { CurriculumRecord, PerformanceDashboardSnapshot, SubjectKey } from '../types';
+import { computePerformanceDashboardSnapshot, DEFAULT_PERFORMANCE_GOALS } from '../utils/performanceEngine';
 import { SubjectIcon } from './SubjectIcon';
 
 interface SubjectsHubProps {
@@ -19,12 +24,13 @@ interface SubjectsHubProps {
   dailySolvedToday: boolean;
   achievementsUnlockedCount: number;
   achievementsTotalCount: number;
-  selectedSchool?: SchoolRecord | null;
   selectedCurriculum?: CurriculumRecord | null;
+  performanceSnapshot?: PerformanceDashboardSnapshot;
   onOpenAssistant: () => void;
   onOpenDailyModal: () => void;
   onOpenChallengeHub: () => void;
   onOpenAchievements: () => void;
+  onOpenPerformance?: () => void;
   onOpenSubject: (subject: SubjectKey) => void;
 }
 
@@ -33,26 +39,31 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
   dailySolvedToday,
   achievementsUnlockedCount,
   achievementsTotalCount,
-  selectedSchool,
   selectedCurriculum,
+  performanceSnapshot: performanceSnapshotProp,
   onOpenAssistant,
   onOpenDailyModal,
   onOpenChallengeHub,
   onOpenAchievements,
+  onOpenPerformance = () => {},
   onOpenSubject,
 }) => {
   const shortStage = selectedCurriculum?.shortLabel || 'أولى ثانوي 1-1';
-  const schoolLine = selectedSchool
-    ? `${selectedSchool.name} - ${selectedSchool.identitySubtitle}`
-    : 'منهج المرحلة الثانوية المعتمد';
+  const performanceSnapshot =
+    performanceSnapshotProp ??
+    computePerformanceDashboardSnapshot({
+      rollupsByDate: {},
+      recentAttempts: [],
+      goals: DEFAULT_PERFORMANCE_GOALS,
+    });
 
   return (
     <section className="space-y-6">
       {/* الترويسة التعريفية */}
       <div className="bg-gradient-to-l from-emerald-700 via-teal-700 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold mb-3">
-          <School className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{schoolLine}</span>
+          <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>المنهج العام الموحّد · المرحلة الثانوية</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black mb-2 flex flex-wrap items-center gap-2.5">
           <span>مراجعاتي</span>
@@ -175,6 +186,88 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
         </div>
       </div>
 
+      {/* بطاقة متابعة الأداء الدراسي — أدائي */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpenPerformance}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpenPerformance();
+          }
+        }}
+        className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-teal-500/40 dark:border-teal-500/30 hover:border-teal-500 p-5 sm:p-6 shadow-sm transition space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
+              <Activity className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100">أدائي</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 text-[11px] font-extrabold">
+                  تحليل يومي وأسبوعي
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">
+                متابعة مستواك الدراسي وأهدافك الشخصية في جميع المواد
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-extrabold">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border tabular-nums ${
+                performanceSnapshot.homeTrend.direction === 'up'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                  : performanceSnapshot.homeTrend.direction === 'down'
+                    ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {performanceSnapshot.homeTrend.direction === 'up' ? (
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : performanceSnapshot.homeTrend.direction === 'down' ? (
+                <TrendingDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Minus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{performanceSnapshot.homeTrend.label}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
+            <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">الأسئلة المحلولة اليوم</span>
+            <span className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
+              {performanceSnapshot.today.answeredQuestions}
+            </span>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-between">
+            <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">نسبة الدقة اليوم</span>
+            <span className="text-lg font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+              {performanceSnapshot.today.answeredQuestions > 0
+                ? `${performanceSnapshot.today.accuracyPercent}%`
+                : '—'}
+            </span>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800 flex items-center justify-between">
+            <span className="text-xs font-extrabold text-indigo-800 dark:text-indigo-300">الاختبارات المكتملة اليوم</span>
+            <span className="text-lg font-black text-indigo-700 dark:text-indigo-400 tabular-nums">
+              {performanceSnapshot.today.completedExams}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm font-extrabold text-teal-700 dark:text-teal-400">
+          <span>فتح لوحة «أدائي» والتحليل التفصيلي</span>
+          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+        </div>
+      </div>
+
       {/* ترويسة قائمة المواد */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div>
@@ -190,7 +283,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </p>
         </div>
         <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
-          7 مواد دراسية متاحة
+          8 مواد دراسية معتمدة
         </span>
       </div>
 
@@ -381,6 +474,33 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           </div>
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-cyan-700 dark:text-cyan-400">
             <span>دخول قسم التقنية الرقمية 1</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div
+          onClick={() => onOpenSubject('math')}
+          className="card-hover cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-indigo-500/40 dark:border-indigo-500/30 hover:border-indigo-500 p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
+                <SubjectIcon subject="math" className="w-6 h-6" />
+              </span>
+              <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 text-xs font-extrabold">
+                27 درساً · 4 فصول · 100 شكل هندسي
+              </span>
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">الرياضيات 1-1</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              أتقن التبرير والبرهان، التوازي والتعامد، المثلثات المتطابقة، والعلاقات في المثلث عبر 27 درساً معتمداً مع 100 شكل هندسي مستخرج بدقة ومرتبط مباشرة بالأسئلة.
+            </p>
+            <div className="text-xs font-bold text-indigo-700 dark:text-indigo-400 pt-0.5">
+              الفترة الأولى (ص 12–73) · الفترة الثانية (ص 86–262) · النهائي (ص 12–262)
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-sm font-extrabold text-indigo-700 dark:text-indigo-400">
+            <span>دخول قسم الرياضيات 1-1</span>
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
         </div>

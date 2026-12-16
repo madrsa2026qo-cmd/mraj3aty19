@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   Check,
   Cloud,
   Download,
@@ -9,33 +8,25 @@ import {
   LogIn,
   Moon,
   Palette,
-  School,
   Sun,
   Upload,
   Volume2,
 } from 'lucide-react';
 import {
-  CurriculumRecord,
-  CurriculumSelectionState,
   EnglishAudioSpeed,
   FontSizeScale,
   PublicUserProfile,
-  SchoolRecord,
   SettingsScope,
   SiteSettings,
   ThemeMode,
 } from '../types';
 import { QURAN_RECITERS, QuranReciterId, SiteBackupPayload } from '../utils/storage';
-import { CurriculumSelector } from './CurriculumSelector';
 
-type SettingsSectionKey = 'account' | 'appearance' | 'curriculum' | 'exams' | 'audio' | 'data';
+type SettingsSectionKey = 'account' | 'appearance' | 'exams' | 'audio' | 'data';
 
 interface SettingsScreenProps {
   scope: SettingsScope;
   settings: SiteSettings;
-  selectedSchool: SchoolRecord | null;
-  selectedCurriculum: CurriculumRecord | null;
-  isExamActive: boolean;
   isAuthenticated?: boolean;
   userProfile?: PublicUserProfile | null;
   onOpenAccountModal?: () => void;
@@ -51,8 +42,6 @@ interface SettingsScreenProps {
     assistantMessagesCount: number;
   };
   onUpdateSettings: (patch: Partial<SiteSettings>) => void;
-  onChangeCurriculum: (selection: CurriculumSelectionState) => void;
-  onSelectGeneralCurriculum: () => void;
   onChangeQuranReciter: (id: QuranReciterId) => void;
   onToggleAchievementSound: (enabled: boolean) => void;
   onExportBackup: () => void;
@@ -83,13 +72,6 @@ const ALL_SECTION_ITEMS: {
     subtitleGlobal: 'الوضع الليلي وحجم الخط والحركة',
     subtitleStage: 'الوضع الليلي وحجم الخط والحركة',
     Icon: Palette,
-  },
-  {
-    key: 'curriculum',
-    title: 'المنهج والمدرسة',
-    subtitleGlobal: 'عرض وتغيير المنهج أو المدرسة',
-    subtitleStage: 'عرض وتغيير المنهج أو المدرسة',
-    Icon: School,
   },
   {
     key: 'exams',
@@ -162,9 +144,6 @@ const ToggleSwitchRow: React.FC<ToggleSwitchRowProps> = ({
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   scope,
   settings,
-  selectedSchool,
-  selectedCurriculum,
-  isExamActive,
   isAuthenticated = false,
   userProfile = null,
   onOpenAccountModal,
@@ -172,8 +151,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   achievementSoundEnabled,
   statsSummary,
   onUpdateSettings,
-  onChangeCurriculum,
-  onSelectGeneralCurriculum,
   onChangeQuranReciter,
   onToggleAchievementSound,
   onExportBackup,
@@ -183,8 +160,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onResetAllData,
 }) => {
   const [activeSection, setActiveSection] = useState<SettingsSectionKey>('appearance');
-  const [changingCurriculum, setChangingCurriculum] = useState<boolean>(false);
-  const [examGuardError, setExamGuardError] = useState<boolean>(false);
   const [confirmAction, setConfirmAction] = useState<'assistant' | 'saved' | 'reset' | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -231,15 +206,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
               {scope === 'global'
                 ? 'الإعدادات العامة · مراجعاتي | Mraj3aty'
-                : `إعدادات المرحلة والمنصة · مراجعاتي | Mraj3aty${selectedSchool ? ` — ${selectedSchool.name}` : ''}`}
+                : 'إعدادات المرحلة والمنصة · مراجعاتي | Mraj3aty · المنهج العام'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-50">
               {scope === 'global' ? 'الإعدادات العامة للمنصة' : 'إعدادات الموقع والتفضيلات'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               {scope === 'global'
-                ? 'اضبط المظهر العام، حجم الخط، المنهج والمدرسة، وإعدادات التلاوة والأصوات العامة في جميع صفحات المنصة.'
-                : 'اضبط المظهر العام، المنهج والمدرسة، تفضيلات الاختبارات الافتراضية، إعدادات الصوت والقرآن، وأدر بياناتك المحفوظة بسهولة.'}
+                ? 'اضبط المظهر العام، حجم الخط، وإعدادات التلاوة والأصوات العامة في جميع صفحات المنصة.'
+                : 'اضبط المظهر العام، تفضيلات الاختبارات الافتراضية، إعدادات الصوت والقرآن، وأدر بياناتك المحفوظة بسهولة.'}
             </p>
           </div>
           {scope === 'stage' && (
@@ -263,7 +238,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setActiveSection(item.key);
                     setConfirmAction(null);
                     setImportError(null);
-                    setExamGuardError(false);
                   }}
                   className={`w-full text-right p-3.5 rounded-2xl border transition flex items-start gap-3 cursor-pointer ${
                     isActive
@@ -437,87 +411,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
             )}
 
-            {activeSection === 'curriculum' && (
-              <div className="space-y-5">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-                        <School className="w-4 h-4" />
-                        <span>المنهج والمدرسة الحالية</span>
-                      </div>
-                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                        {selectedCurriculum ? selectedCurriculum.title : 'لم يتم اختيار المنهج بعد'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold">
-                        {selectedSchool
-                          ? `المدرسة المختارة: ${selectedSchool.name} (${selectedSchool.identitySubtitle})`
-                          : 'يمكنك اختيار منهج مدرستك عبر إدخال الكود المخصص لها.'}
-                      </p>
-                    </div>
-
-                    {!changingCurriculum && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isExamActive) {
-                            setExamGuardError(true);
-                            return;
-                          }
-                          setExamGuardError(false);
-                          setChangingCurriculum(true);
-                        }}
-                        className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer whitespace-nowrap"
-                      >
-                        تغيير المنهج
-                      </button>
-                    )}
-                  </div>
-
-                  {examGuardError && (
-                    <div
-                      role="alert"
-                      className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-3.5 py-3 text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-start gap-2"
-                    >
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                      <span>
-                        لديك اختبار نشط حالياً. يرجى العودة لإكمال الاختبار أو إنهائه أولاً قبل تغيير المنهج؛ لن يتم فقدان إجاباتك الحالية.
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 border-t border-slate-200/70 dark:border-slate-700/60 pt-3">
-                    تغيير المنهج أو المدرسة يحافظ بالكامل على نتائجك وأوسمتك وأسئلتك المحفوظة، بينما تُعاد إعدادات المرحلة الافتراضية عند التبديل.
-                  </div>
-                </div>
-
-                {changingCurriculum && (
-                  <CurriculumSelector
-                    compact
-                    selectedSchool={selectedSchool}
-                    selectedCurriculum={selectedCurriculum}
-                    actionLabel="تأكيد وحفظ المنهج"
-                    heading="تغيير المنهج"
-                    subHeading="اختر المنهج الجديد أو أدخل كود المدرسة المطلوبة؛ عند الإلغاء سيبقى اختيارك السابق كما هو."
-                    onCancel={() => setChangingCurriculum(false)}
-                    onSelectGeneral={() => {
-                      setChangingCurriculum(false);
-                      onSelectGeneralCurriculum();
-                    }}
-                    onConfirmSelection={(selection) => {
-                      setChangingCurriculum(false);
-                      onChangeCurriculum(selection);
-                    }}
-                  />
-                )}
-              </div>
-            )}
-
             {scope === 'stage' && activeSection === 'exams' && (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 <div className="pb-4">
                   <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-4 py-3 text-xs font-bold text-emerald-900 dark:text-emerald-200 mb-4">
-                    هذه الإعدادات خاصة بالمرحلة الدراسية الحالية، وتُعاد تلقائياً إلى قيمها الافتراضية عند مغادرة المرحلة أو تغيير المنهج.
+                    هذه الإعدادات خاصة بالمرحلة الدراسية الحالية، وتُعاد تلقائياً إلى قيمها الافتراضية عند مغادرة المرحلة.
                   </div>
                 </div>
                 <div className="pb-5 space-y-3 pt-4">

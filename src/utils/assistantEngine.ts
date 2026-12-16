@@ -35,6 +35,7 @@ const SUBJECT_ORDER: SubjectKey[] = [
   'critical_thinking',
   'quran',
   'digital_tech',
+  'math',
 ];
 
 const SUBJECT_EMOJI: Record<SubjectKey, string> = {
@@ -45,6 +46,7 @@ const SUBJECT_EMOJI: Record<SubjectKey, string> = {
   critical_thinking: '🧠',
   quran: '🕌',
   digital_tech: '💻',
+  math: '📐',
 };
 
 const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'];
@@ -112,6 +114,10 @@ function getLessonsForSubjectAndPeriod(subject: SubjectKey, periodKey?: string):
     if (periodKey === 'ct_u1') return subjLessons.filter((l) => l.id.startsWith('ct_u1_'));
     if (periodKey === 'ct_u2') return subjLessons.filter((l) => l.id.startsWith('ct_u2_'));
     return subjLessons;
+  }
+  if (periodKey === 'final') {
+    const explicitFinal = subjLessons.filter((l) => l.period === 'final');
+    return explicitFinal.length > 0 ? explicitFinal : subjLessons;
   }
   return subjLessons.filter((l) => l.period === periodKey);
 }

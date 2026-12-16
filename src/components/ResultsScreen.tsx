@@ -1,13 +1,12 @@
 import React from 'react';
 import { Check, CheckCircle2, Printer, Save, SkipForward, XCircle } from 'lucide-react';
-import { SchoolRecord, ShuffledQuestion } from '../types';
+import { ShuffledQuestion } from '../types';
 import { QuestionMediaFigure } from './QuestionMediaFigure';
 
 interface ResultsScreenProps {
   examQuestions: ShuffledQuestion[];
   userAnswers: (number | null)[];
   isExamSaved: boolean;
-  selectedSchool?: SchoolRecord | null;
   onSaveExam: () => void;
   onNewExam: () => void;
   onGoToSubjectsHub: () => void;
@@ -17,7 +16,6 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   examQuestions,
   userAnswers,
   isExamSaved,
-  selectedSchool,
   onSaveExam,
   onNewExam,
   onGoToSubjectsHub,
@@ -46,7 +44,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
           <div>
             <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 mb-1">
-              تقرير الأداء • مراجعاتي | Mraj3aty{selectedSchool ? ` — ${selectedSchool.name}` : ''}
+              تقرير الأداء • مراجعاتي | Mraj3aty
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">نتيجة الاختبار</h1>
           </div>

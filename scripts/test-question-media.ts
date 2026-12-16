@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { LESSONS_DATA, buildBalancedLessonsData } from '../src/data/curriculum';
+import { ACHIEVEMENTS_CATALOG, LESSONS_DATA, SUBJECT_META, buildBalancedLessonsData } from '../src/data/curriculum';
 import {
   NormalizedQuestion,
   QuestionMedia,
@@ -24,6 +24,7 @@ import {
 } from '../src/utils/storage';
 import {
   hydrateSavedQuestionsMedia,
+  sanitizeAchievementMetrics,
   sanitizeBackupPayload,
   sanitizeSavedExams,
   sanitizeSavedQuestions,
@@ -32,16 +33,21 @@ import { DEFAULT_SITE_SETTINGS } from '../src/utils/storageValidation';
 import {
   AssistantEngineState,
   createInitialAssistantEngineState,
+  getOptionsForState,
+  processAssistantAction,
 } from '../src/utils/assistantEngine';
 import {
   QuestionMediaFigure,
   applyQuestionMediaImageError,
 } from '../src/components/QuestionMediaFigure';
+import { SubjectsHub } from '../src/components/SubjectsHub';
+import { SubjectSetup } from '../src/components/SubjectSetup';
 import { ExamScreen } from '../src/components/ExamScreen';
-import { ChallengeExamScreen, ChallengeResultsScreen } from '../src/components/ChallengeFlow';
+import { ChallengeExamScreen, ChallengeResultsScreen, ChallengeSetupScreen } from '../src/components/ChallengeFlow';
 import { ResultsScreen } from '../src/components/ResultsScreen';
 import { SavedQuestionsScreen } from '../src/components/CollectionsScreens';
 import { DailyQuestionModal, SiteAssistantModal } from '../src/components/Modals';
+import { CLOUD_SUPPORTED_SUBJECTS, serializeCloudCounterMap } from '../src/services/cloudSyncService';
 import {
   decodePng,
   detectFigureRegions,
@@ -760,7 +766,326 @@ try {
     );
   });
 
-  console.log('\nALL 11 FUNCTIONAL & SECURITY TESTS PASSED!');
+  // Test 12: Full Math 1-1 curriculum integrity, strict page ranges, & unmodified existing 7 subjects
+  runTest('12. التحقق من كامل منهج الرياضيات 1-1 (27 درساً، الفترتين والنهائي، 100 شكل) وبقاء المواد السبع دون تغيير', () => {
+    const mathLessons = LESSONS_DATA.filter((l) => l.subject === 'math');
+    assert.equal(mathLessons.length, 27, 'Full Math 1-1 must contain 27 lessons (Ch.1-4)');
+    assert.equal(SUBJECT_META.math.twoModeOnly, false);
+    assert.equal(SUBJECT_META.math.hasFinalPeriod, true);
+    assert.equal(ACHIEVEMENTS_CATALOG.length, 40, '40 total achievements including 4 Math badges');
+
+    const p1Lessons = mathLessons.filter((l) => l.period === 'period1');
+    const p2Lessons = mathLessons.filter((l) => l.period === 'period2');
+    assert.equal(p1Lessons.length, 8, 'Period 1 must contain Ch.1 (8 lessons)');
+    assert.equal(p2Lessons.length, 19, 'Period 2 must contain Ch.2-4 (19 lessons)');
+
+    // Preserved Lesson 3-2 pilot integrity
+    const lesson32 = mathLessons.find((l) => l.id === 'math_p1_1');
+    assert.ok(lesson32 && lesson32.period === 'period2');
+    assert.equal(lesson32.questions.length, 24);
+    assert.equal(lesson32.questions.filter((q) => Boolean(q.media)).length, 17);
+
+    // Strict PDF page boundaries (Period 1: Part1 12-73; Period 2: Part1 86-144 & Part2 1-119; exclude 74-85 & >119)
+    for (const lesson of p1Lessons) {
+      for (const q of lesson.questions) {
+        const page = q.sourceMeta?.pdfPage ?? 0;
+        assert.ok(page >= 12 && page <= 73, `Period 1 question ${q.id} page ${page} out of [12..73]`);
+      }
+    }
+    for (const lesson of p2Lessons) {
+      for (const q of lesson.questions) {
+        const page = q.sourceMeta?.pdfPage ?? 0;
+        const pdfFile = q.sourceMeta?.pdfFile || '';
+        if (pdfFile.includes('part1')) {
+          assert.ok(page >= 86 && page <= 144, `Period 2 Part1 question ${q.id} page ${page} out of [86..144]`);
+        } else {
+          assert.ok(page >= 1 && page <= 119, `Period 2 Part2 question ${q.id} page ${page} out of [1..119]`);
+        }
+      }
+    }
+
+    const allMathQs = mathLessons.flatMap((l) => l.questions);
+    assert.equal(allMathQs.length, 289, 'Full Math 1-1 must contain 289 questions');
+    const mediaQuestions = allMathQs.filter((q) => Boolean(q.media));
+    assert.equal(mediaQuestions.length, 100, 'Full Math 1-1 must have 100 verified geometry/illustration figures');
+
+    const manifestResult = validateQuestionMediaCatalog(allMathQs);
+    assert.equal(manifestResult.valid, true, `Catalog errors: ${manifestResult.errors.join('; ')}`);
+
+    for (const q of mediaQuestions) {
+      const m = q.media!;
+      assert.equal(m.questionId, q.id);
+      assert.equal(m.renderMode, 'raster', 'All textbook figures must stay unmodified raster PNGs');
+      assert.equal(m.src, m.originalSrc);
+      assert.ok(m.src.startsWith('/assets/questions/math/'));
+      const absAssetPath = path.resolve(process.cwd(), 'public', m.src.replace(/^\/+/, ''));
+      assert.ok(fs.existsSync(absAssetPath), `Missing cropped raster asset on disk: ${absAssetPath}`);
+      const safe = resolveSafeQuestionMedia(q);
+      assert.ok(safe, `resolveSafeQuestionMedia rejected ${q.id}`);
+    }
+
+    // Balanced Final sampling covers both Period 1 and Period 2
+    const finalSample = selectBalancedExamQuestions(allMathQs, 30, 'random');
+    assert.equal(finalSample.length, 30);
+    assert.ok(finalSample.some((q) => q.period === 'period1'), 'Final exam must sample from Period 1');
+    assert.ok(finalSample.some((q) => q.period === 'period2'), 'Final exam must sample from Period 2');
+
+    // Existing 7 subjects + math remain populated and intact
+    for (const subj of CLOUD_SUPPORTED_SUBJECTS) {
+      const subjLessons = LESSONS_DATA.filter((l) => l.subject === subj);
+      assert.ok(subjLessons.length > 0, `Subject ${subj} must remain present`);
+    }
+  });
+
+  // Test 13: Mathematical accuracy checks across Chapters 1–4 & preserved Lesson 3-2
+  runTest('13. مطابقة الإجابات الرياضية الدقيقة في الفصول الأربعة (بما فيها درس 3-2 وتمارين الفصل 4)', () => {
+    const mathQs = new Map(
+      LESSONS_DATA.filter((l) => l.subject === 'math')
+        .flatMap((l) => l.questions)
+        .map((q) => [q.id, q]),
+    );
+
+    const getAnswerText = (id: string) => {
+      const q = mathQs.get(id);
+      assert.ok(q, `Missing question ${id}`);
+      return q.options[q.answer];
+    };
+
+    // Preserved Lesson 3-2 checks
+    assert.equal(getAnswerText('math_p1_1_q1'), '180°');
+    assert.equal(getAnswerText('math_p1_1_q8'), 'm∠1 = 123°، m∠2 = 52°، m∠3 = 29°');
+    assert.equal(getAnswerText('math_p1_1_q10'), '130°');
+    assert.equal(getAnswerText('math_p1_1_q16'), 'متطابق الضلعين ومنفرج الزاوية، وقياس كلٍّ منهما 3.5°');
+    assert.equal(getAnswerText('math_p1_1_q19'), '51°');
+    assert.equal(getAnswerText('math_p1_1_q21'), 'مثلث منفرج الزاوية (x = 7 وأكبر زواياه 106°)');
+    assert.equal(getAnswerText('math_p1_1_q23'), 'y = 13 ، z = 14');
+    assert.equal(getAnswerText('math_p1_1_q24'), 'a + b = 90°');
+
+    // Chapters 1, 2, 3, 4 verified visual-inspection checks
+    assert.equal(getAnswerText('math_c2_2_q9'), '30°');
+    assert.equal(getAnswerText('math_c3_6_q8'), '14');
+    assert.equal(getAnswerText('math_c3_6_q9'), '∠A ≅ ∠BCA');
+    assert.equal(getAnswerText('math_c4_1_q7'), '12');
+    assert.equal(getAnswerText('math_c4_1_q9'), '30');
+    assert.equal(getAnswerText('math_c4_1_q11'), 'النقطتان S و K فقط');
+    assert.equal(getAnswerText('math_c4_4_q5'), 'الباب الأيمن');
+    assert.equal(getAnswerText('math_c4_5_q7'), '6 < x < 17');
+    assert.equal(getAnswerText('math_c4_6_q7'), '3.5 < x < 24');
+    assert.equal(getAnswerText('math_c4_6_q9'), '2.8 < x < 12');
+  });
+
+  // Test 14: Render full Math 1-1 across all UI screens and Smart Assistant period routing
+  runTest('14. عرض مادة الرياضيات 1-1 والأشكال الهندسية عبر جميع الشاشات والمساعد الذكي', () => {
+    const mathLessons = LESSONS_DATA.filter((l) => l.subject === 'math');
+    const mathLesson = mathLessons.find((l) => l.id === 'math_p1_1')!;
+    const figQuestion = mathLesson.questions.find((q) => q.id === 'math_p1_1_q24')!;
+    const ch4Question = mathLessons
+      .find((l) => l.id === 'math_c4_6')!
+      .questions.find((q) => q.id === 'math_c4_6_q9')!;
+    const prepared = prepareBalancedExamQuestions([figQuestion, ch4Question]);
+
+    const hubHtml = renderToStaticMarkup(
+      React.createElement(SubjectsHub, {
+        dailyStreak: 0,
+        dailySolvedToday: false,
+        achievementsUnlockedCount: 0,
+        achievementsTotalCount: ACHIEVEMENTS_CATALOG.length,
+        onOpenAssistant: () => {},
+        onOpenDailyModal: () => {},
+        onOpenChallengeHub: () => {},
+        onOpenAchievements: () => {},
+        onOpenSubject: () => {},
+      }),
+    );
+    assert.ok(hubHtml.includes('الرياضيات 1-1'));
+    assert.ok(hubHtml.includes('8 مواد دراسية معتمدة'));
+
+    const setupHtml = renderToStaticMarkup(
+      React.createElement(SubjectSetup, {
+        currentSubject: 'math',
+        currentPeriodTab: 'final',
+        visibleLessons: mathLessons,
+        selectedLessonIds: new Set(mathLessons.map((l) => l.id)),
+        examDifficulty: 'random',
+        easyCount: 80,
+        mediumCount: 110,
+        hardCount: 99,
+        maxAvailable: 289,
+        questionCount: 30,
+        durationMinutes: 30,
+        noTimer: false,
+        instantFeedback: true,
+        showDifficultyNotice: false,
+        onSelectPeriodTab: () => {},
+        onToggleLesson: () => {},
+        onSelectAllVisible: () => {},
+        onSelectDifficulty: () => {},
+        onChangeQuestionCount: () => {},
+        onChangeDuration: () => {},
+        onToggleNoTimer: () => {},
+        onToggleInstantFeedback: () => {},
+        onStartExam: () => {},
+      }),
+    );
+    assert.ok(setupHtml.includes('الفترة الأولى'));
+    assert.ok(setupHtml.includes('الفترة الثانية'));
+    assert.ok(setupHtml.includes('الفترة النهائية'));
+
+    const chSetupHtml = renderToStaticMarkup(
+      React.createElement(ChallengeSetupScreen, {
+        challengeSubject: 'math',
+        challengePeriod: 'final',
+        challengeDifficulty: 'mixed',
+        challengeCount: 20,
+        availableCount: 289,
+        challengeTimerEnabled: true,
+        challengeTimerMinutes: 20,
+        onSelectSubject: () => {},
+        onSelectPeriod: () => {},
+        onSelectDifficulty: () => {},
+        onChangeCount: () => {},
+        onToggleTimerEnabled: () => {},
+        onChangeTimerMinutes: () => {},
+        onStartChallenge: () => {},
+      }),
+    );
+    assert.ok(chSetupHtml.includes('الرياضيات 1-1'));
+
+    const examHtml = renderToStaticMarkup(
+      React.createElement(ExamScreen, {
+        examQuestions: prepared,
+        currentIndex: 1,
+        userAnswers: [null, null],
+        pendingSelection: null,
+        instantFeedback: true,
+        noTimer: true,
+        timerSecondsRemaining: 0,
+        fiftyFiftyUsed: false,
+        eliminatedOptionsMap: {},
+        isCurrentQuestionSaved: false,
+        onSelectOption: () => {},
+        onConfirmAnswer: () => {},
+        onUseFiftyFifty: () => {},
+        onToggleBookmark: () => {},
+        onNavigateQuestion: () => {},
+        onJumpToQuestion: () => {},
+        onFinishExam: () => {},
+      }),
+    );
+    assert.ok(examHtml.includes('/assets/questions/math/math_c4_6_q9_fig1_orig.png'));
+
+    const chExamHtml = renderToStaticMarkup(
+      React.createElement(ChallengeExamScreen, {
+        challengeSubject: 'math',
+        challengeQuestions: prepared,
+        challengeIndex: 0,
+        challengeAnswers: [null, null],
+        challengeLocked: [false, false],
+        challengePendingOption: null,
+        challengeTimerEnabled: false,
+        challengeSecondsLeft: 0,
+        onSelectPendingOption: () => {},
+        onConfirmAnswer: () => {},
+        onNavigate: () => {},
+        onJumpTo: () => {},
+        onSubmitChallenge: () => {},
+      }),
+    );
+    assert.ok(chExamHtml.includes('/assets/questions/math/math_l3_2_p161_38.png'));
+
+    // Assistant routes Math through review_period (period1, period2, final)
+    const initState = createInitialAssistantEngineState();
+    const step1 = processAssistantAction(
+      initState,
+      { id: 'sec_review', label: 'مراجعة درس', actionType: 'select_section', payload: 'review_lesson' },
+    );
+    const step2 = processAssistantAction(
+      step1.nextState,
+      { id: 'subj_math', label: 'الرياضيات 1-1', actionType: 'select_subject', payload: 'math' },
+    );
+    assert.equal(step2.nextState.current.step, 'review_period');
+    const periodOpts = getOptionsForState(step2.nextState);
+    assert.ok(periodOpts.some((opt) => opt.payload === 'period1'));
+    assert.ok(periodOpts.some((opt) => opt.payload === 'period2'));
+    assert.ok(periodOpts.some((opt) => opt.payload === 'final'));
+
+    const stepFinal = processAssistantAction(
+      step2.nextState,
+      { id: 'rev_p_final', label: 'محتوى التحديد النهائي', actionType: 'select_period', payload: 'final' },
+    );
+    assert.equal(stepFinal.nextState.current.step, 'review_lesson');
+    const finalLessonOpts = getOptionsForState(stepFinal.nextState);
+    assert.ok(finalLessonOpts.some((opt) => opt.payload === 'math_c1_1'));
+    assert.ok(finalLessonOpts.some((opt) => opt.payload === 'math_p1_1'));
+    assert.ok(finalLessonOpts.some((opt) => opt.payload === 'math_c4_6'));
+  });
+
+  // Test 15: Cloud counter serialization includes 'math' (8 keys) and legacy 7-key docs hydrate safely
+  runTest('15. تضمين مفتاح math في المزامنة السحابية وتوافق المستندات القديمة والنسخ الاحتياطي', () => {
+    const localCounters = {
+      biology: 2,
+      kifayat: 1,
+      chemistry: 0,
+      english: 3,
+      critical_thinking: 1,
+      quran: 0,
+      digital_tech: 4,
+      math: 5,
+    };
+    const serialized = serializeCloudCounterMap(localCounters);
+    const keys = Object.keys(serialized).sort();
+    assert.deepEqual(keys, [...CLOUD_SUPPORTED_SUBJECTS].sort());
+    assert.equal(serialized.math, 5);
+    assert.equal(serialized.biology, 2);
+    assert.equal(serialized.digital_tech, 4);
+
+    // Legacy 7-key cloud metrics document hydrates with math defaulting cleanly to 0
+    const hydratedLegacy = sanitizeAchievementMetrics({
+      examsCompleted: { biology: 2, kifayat: 1, chemistry: 0, english: 3, critical_thinking: 1, quran: 0, digital_tech: 4 },
+      challengesCompleted: { biology: 1 },
+      totalCorrectAnswers: 10,
+      totalQuestionsAnswered: 12,
+      hardExamsPassedCount: 0,
+      glossaryMasteredCount: 0,
+    });
+    assert.equal(hydratedLegacy.examsCompleted.math, 0);
+    assert.equal(hydratedLegacy.examsCompleted.digital_tech, 4);
+
+    // Local backup sanitizer preserves math progress and saved math questions with media
+    const backup = sanitizeBackupPayload({
+      app: 'mraj3aty',
+      version: 1,
+      exportedAt: '2026-12-15T00:00:00.000Z',
+      settings: DEFAULT_SITE_SETTINGS,
+      savedQuestions: [
+        {
+          id: 'math_p1_1_q10',
+          subject: 'math',
+          subjectName: 'الرياضيات 1-1',
+          lessonTitle: 'الدرس 3-2: زوايا المثلثات',
+          q: 'سؤال',
+          correctOption: '130°',
+          explanation: 'شرح',
+          media: LESSONS_DATA.find((l) => l.subject === 'math' && l.id === 'math_p1_1')!.questions.find((q) => q.id === 'math_p1_1_q10')!.media,
+        },
+      ],
+      savedExams: [
+        { id: 'math_ex_1', date: '2026-12-15', subject: 'math', subjectName: 'الرياضيات 1-1', correct: 24, total: 24, percentage: 100 },
+      ],
+      dailyState: { streak: 0, lastAnsweredDate: null, todayAnswer: null, todayQuestionId: null, todayPeriod: 'period1' },
+      unlockedAchievements: {},
+      achievementMetrics: { examsCompleted: localCounters, challengesCompleted: localCounters },
+      glossarySaved: [],
+      glossaryMastered: [],
+    });
+    assert.ok(backup);
+    assert.equal(backup.achievementMetrics.examsCompleted.math, 5);
+    assert.equal(backup.savedQuestions[0].subject, 'math');
+    assert.equal(backup.savedQuestions[0].media?.src, '/assets/questions/math/math_l3_2_p157_2.png');
+    assert.equal(backup.savedExams[0].subject, 'math');
+  });
+
+  console.log('\nALL 15 FUNCTIONAL, MEDIA & MATH PILOT TESTS PASSED!');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

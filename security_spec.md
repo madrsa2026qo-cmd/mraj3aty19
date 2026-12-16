@@ -9,6 +9,7 @@
 6. **Anti-Impersonation**: On create for `supportTickets`, `messages`, `internalNotes`, and `feedbackItems`, `authorUsername`/`senderUsername` must match `users/{auth.uid}.username`.
 7. **Internal Notes & Immutable Audit Trail**: `internalNotes` are accessible only to staff; `auditLogs` are append-only and can never be updated or deleted by any client role, including `developer`.
 8. **Temporal Integrity**: All `createdAt` and `updatedAt` fields must equal `request.time`; `dailyState.streak` cannot jump more than `+1` per server-enforced 12h window.
+9. **Performance Analytics Integrity («أدائي»)**: `performanceAttempts/{attemptId}`, `dailyPerformance/{dateKey}`, and `preferences/performanceGoals` under `/userProgress/{uid}` are strictly scoped to `uid == request.auth.uid` (or `admin`/`developer` read-only). `performanceAttempts` are immutable (`allow update: if false`), bounded (`limit <= 100`), enforce exact counts (`correctCount + wrongCount == answeredQuestions`, `answeredQuestions + unansweredCount == totalQuestions`, `0 <= accuracyPercent <= 100`), and `dailyPerformance` rollups enforce monotonic counters on update and per-subject sum invariants.
 
 ## Adversarial Payloads (All Expected: PERMISSION_DENIED)
 1. **Self-Role Escalation**: Student writes `/roles/{myUid}` with `{ "role": "developer" }`.
@@ -23,3 +24,6 @@
 10. **Username Squatting Without User**: User creates or deletes `/usernames/coolname` standalone without `/users/{myUid}` in batch.
 11. **Metric Inconsistency & Streak Jump**: Student updates `/userProgress/{myUid}` with `totalCorrectAnswers > totalQuestionsAnswered` or `streak + 10`.
 12. **Audit Log Tampering**: `developer` attempts `update` or `delete` on `/auditLogs/{logId}`.
+13. **Performance Cross-Student Access (IDOR)**: Student `A` or `moderator` reads or writes `/userProgress/{studentB}/performanceAttempts`, `/dailyPerformance`, or `/preferences/performanceGoals`.
+14. **Tampered Attempt Math / Mutation**: Student creates a `performanceAttempts/{id}` doc with `correctCount + wrongCount != answeredQuestions` or `accuracyPercent > 100`, or attempts `update` on an existing attempt.
+15. **Unbounded List / Invalid DateKey**: Student lists `/performanceAttempts` without a `limit <= 100` or writes `/dailyPerformance/invalid-date`.

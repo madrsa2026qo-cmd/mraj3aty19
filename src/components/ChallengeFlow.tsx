@@ -128,6 +128,12 @@ export const ChallengeSetupScreen: React.FC<ChallengeSetupProps> = ({
                   sub: 'تقويم مستمر · الأولى (2–5) والثانية (6–12) دون نهائي',
                   badgeCls: 'bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300',
                 },
+                {
+                  key: 'math',
+                  title: 'الرياضيات 1-1',
+                  sub: 'الأولى (12–73) والثانية (86–262) والنهائية (12–262)',
+                  badgeCls: 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300',
+                },
               ] as const
             ).map((item) => {
               const active = challengeSubject === item.key;

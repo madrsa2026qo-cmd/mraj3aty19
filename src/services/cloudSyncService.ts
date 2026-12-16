@@ -20,6 +20,7 @@ import {
   SavedExamSummary,
   SavedQuestionItem,
   SiteSettings,
+  SubjectKey,
 } from '../types';
 import {
   hydrateSavedQuestionsMedia,
@@ -56,6 +57,38 @@ export function toSafeFirestoreId(raw: string): string {
   return cleaned || `item_${Date.now()}`;
 }
 
+export const CLOUD_SUPPORTED_SUBJECTS = [
+  'biology',
+  'kifayat',
+  'chemistry',
+  'english',
+  'critical_thinking',
+  'quran',
+  'digital_tech',
+  'math',
+] as const;
+
+export type CloudSupportedSubjectKey = (typeof CLOUD_SUPPORTED_SUBJECTS)[number];
+
+/**
+ * Matches the 8-key allowlist in firestore.rules and firebase-blueprint.json
+ * for `userProgress.metrics.examsCompleted` / `challengesCompleted` and `savedQuestions`/`savedExams`.
+ */
+export function serializeCloudCounterMap(
+  counters: Partial<Record<SubjectKey, number>> | undefined,
+): Record<CloudSupportedSubjectKey, number> {
+  return {
+    biology: Number(counters?.biology) || 0,
+    kifayat: Number(counters?.kifayat) || 0,
+    chemistry: Number(counters?.chemistry) || 0,
+    english: Number(counters?.english) || 0,
+    critical_thinking: Number(counters?.critical_thinking) || 0,
+    quran: Number(counters?.quran) || 0,
+    digital_tech: Number(counters?.digital_tech) || 0,
+    math: Number(counters?.math) || 0,
+  };
+}
+
 export function createEmptyCloudProgress(uid: string): CloudUserProgressDoc {
   return {
     uid,
@@ -76,6 +109,7 @@ export function createEmptyCloudProgress(uid: string): CloudUserProgressDoc {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       challengesCompleted: {
         biology: 0,
@@ -85,6 +119,7 @@ export function createEmptyCloudProgress(uid: string): CloudUserProgressDoc {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       totalCorrectAnswers: 0,
       totalQuestionsAnswered: 0,
@@ -184,11 +219,17 @@ export async function syncProgressToCloud(params: {
     }
   }
 
+  const cloudMetrics = {
+    ...cleanMetrics,
+    examsCompleted: serializeCloudCounterMap(cleanMetrics.examsCompleted),
+    challengesCompleted: serializeCloudCounterMap(cleanMetrics.challengesCompleted),
+  };
+
   const payload = {
     uid,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     dailyState: nextDaily,
-    metrics: cleanMetrics,
+    metrics: cloudMetrics,
     unlockedAchievements: cleanUnlocked,
     lastDailyServerAt: nextLastDailyServerAt,
     source: 'client_spark_unverified' as const,
@@ -203,6 +244,7 @@ export async function syncProgressToCloud(params: {
 
   return {
     ...payload,
+    metrics: cleanMetrics,
     lastDailyServerAt: streakIncreased ? Timestamp.now() : prevServerTs,
     updatedAt: Timestamp.now(),
   };
@@ -256,6 +298,9 @@ export async function saveGlossaryToCloud(
 }
 
 export async function addSavedQuestionCloud(uid: string, item: SavedQuestionItem): Promise<void> {
+  if (!(CLOUD_SUPPORTED_SUBJECTS as readonly string[]).includes(item.subject)) {
+    return;
+  }
   const docId = toSafeFirestoreId(item.id);
   try {
     await setDoc(doc(db, 'userProgress', uid, 'savedQuestions', docId), {
@@ -296,6 +341,9 @@ export async function clearSavedQuestionsCloud(uid: string, items: SavedQuestion
 }
 
 export async function addSavedExamCloud(uid: string, exam: SavedExamSummary): Promise<void> {
+  if (!(CLOUD_SUPPORTED_SUBJECTS as readonly string[]).includes(exam.subject)) {
+    return;
+  }
   const docId = toSafeFirestoreId(exam.id);
   try {
     await setDoc(doc(db, 'userProgress', uid, 'savedExams', docId), {
@@ -347,6 +395,7 @@ function mergeCounterMaps(
     'critical_thinking',
     'quran',
     'digital_tech',
+    'math',
   ];
   const out = {} as AchievementMetrics['examsCompleted'];
   keys.forEach((k) => {
@@ -447,10 +496,17 @@ export async function mergeGuestDataIntoCloud(params: {
 
   await saveGlossaryToCloud(uid, mergedGlossarySaved, mergedGlossaryMastered);
 
-  if (questionsToAdd.length > 0 || examsToAdd.length > 0) {
+  const cloudQuestionsToAdd = questionsToAdd.filter((item) =>
+    (CLOUD_SUPPORTED_SUBJECTS as readonly string[]).includes(item.subject),
+  );
+  const cloudExamsToAdd = examsToAdd.filter((exam) =>
+    (CLOUD_SUPPORTED_SUBJECTS as readonly string[]).includes(exam.subject),
+  );
+
+  if (cloudQuestionsToAdd.length > 0 || cloudExamsToAdd.length > 0) {
     try {
       const batch = writeBatch(db);
-      questionsToAdd.slice(0, 100).forEach((item) => {
+      cloudQuestionsToAdd.slice(0, 100).forEach((item) => {
         const docId = toSafeFirestoreId(item.id);
         batch.set(doc(db, 'userProgress', uid, 'savedQuestions', docId), {
           id: item.id.slice(0, 80),
@@ -463,7 +519,7 @@ export async function mergeGuestDataIntoCloud(params: {
           savedAt: serverTimestamp(),
         });
       });
-      examsToAdd.slice(0, 100).forEach((exam) => {
+      cloudExamsToAdd.slice(0, 100).forEach((exam) => {
         const docId = toSafeFirestoreId(exam.id);
         batch.set(doc(db, 'userProgress', uid, 'savedExams', docId), {
           id: exam.id.slice(0, 64),

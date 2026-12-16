@@ -5,6 +5,10 @@ import { ENGLISH_LESSONS } from './english';
 import { CRITICAL_THINKING_LESSONS } from './critical_thinking';
 import { QURAN_LESSONS } from './quran';
 import { DIGITAL_TECH_LESSONS } from './digital_tech';
+import { MATH_P1_LESSONS } from './math_p1';
+import { MATH_CH2_LESSONS } from './math_ch2';
+import { MATH_CH3_LESSONS } from './math_ch3';
+import { MATH_CH4_LESSONS } from './math_ch4';
 import {
   AchievementItem,
   GlossaryTerm,
@@ -125,6 +129,10 @@ export const LESSONS_DATA: LessonData[] = buildBalancedLessonsData([
   ...CRITICAL_THINKING_LESSONS,
   ...QURAN_LESSONS,
   ...DIGITAL_TECH_LESSONS,
+  ...MATH_P1_LESSONS,
+  ...MATH_CH2_LESSONS,
+  ...MATH_CH3_LESSONS,
+  ...MATH_CH4_LESSONS,
 ]);
 
 export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
@@ -230,6 +238,22 @@ export const SUBJECT_META: Record<SubjectKey, SubjectMeta> = {
     comprehensiveRange: 'الدروس 2 - 12',
     comprehensiveSub: 'تقويم مستمر من فترتين (2–5 و 6–12) دون اختبار نهائي',
     accent: 'cyan',
+  },
+  math: {
+    name: 'الرياضيات 1-1',
+    badge: 'مادة الرياضيات 1-1 (الفترات + الاختبار النهائي الشامل)',
+    hasFinalPeriod: true,
+    twoModeOnly: false,
+    p1Range: 'ص 12 - 73',
+    p1Sub: 'الفصل 1: التبرير والبرهان (8 دروس)',
+    p2Range: 'ص 86 - 262',
+    p2Sub: 'الفصول 2–4: التوازي، المثلثات، العلاقات في المثلث (19 درساً)',
+    finalAvailable: true,
+    finalBadge: 'شامل + النهائي (ص 12 - 262)',
+    finalSub: 'كامل منهج الرياضيات 1-1 (الفترتان الأولى والثانية)',
+    comprehensiveRange: 'ص 12 - 262',
+    comprehensiveSub: 'كامل منهج الرياضيات 1-1 عبر الفصول الأربعة (27 درساً)',
+    accent: 'indigo',
   },
 };
 
@@ -346,6 +370,22 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   { subject: 'digital_tech', unit: 'الفترة الثانية', lesson: 'الدرس 9: المراقبة والتحكم', ar: 'نظام التحكم المغلق والمفتوح والمستشعرات', en: 'Control Systems & Sensors', def: 'يعتمد التحكم المغلق (كالتكييف) على التغذية الراجعة، بخلاف المفتوح؛ وتشمل المستشعرات: التقارب، الإضاءة، الحركة، الضغط، والصوت.' },
   { subject: 'digital_tech', unit: 'الفترة الثانية', lesson: 'الدرس 10–11: الذكاء الاصطناعي والتقنيات الناشئة', ar: 'الذكاء الاصطناعي والحوسبة الكمية والواقع الافتراضي', en: 'AI, Qubit, VR & AR', def: 'تبدأ دورة تعلم الآلة بالبيانات الخام وتصنف القيادة الذاتية إلى 3 مستويات؛ بينما تعتمد الحوسبة الكمية على الكيوبت، وVR يحجب الواقع بخلاف AR.' },
   { subject: 'digital_tech', unit: 'الفترة الثانية', lesson: 'الدرس 12: الصحة والبيئة', ar: 'النفايات الإلكترونية وقاعدة 20-20-20', en: 'E-Waste & Ergonomics', def: 'تنص قاعدة 20-20-20 على النظر لمسافة 6 أمتار كل 20 دقيقة؛ وتلوث بطارية ليثيوم أيون 60 ألف لتر مياه، فيما تدوير 42 هاتفاً يوفر طاقة منزل لعام، ويدير النفايات مركز موان.' },
+
+  // الرياضيات 1-1 (الفصول 1–4)
+  { subject: 'math', unit: 'الفصل 1: التبرير والبرهان', lesson: 'الدرس 1-1: التبرير الاستقرائي والتخمين', ar: 'التبرير الاستقرائي والمثال المضاد', en: 'Inductive Reasoning & Counterexample', def: 'استخلاص قاعدة عامة (تخمين) من أمثلة ومشاهدات متكررة؛ ويكفي مثال واحد يناقض التخمين (مثال مضاد) لإثبات خطئه.' },
+  { subject: 'math', unit: 'الفصل 1: التبرير والبرهان', lesson: 'الدرس 1-3: العبارات الشرطية', ar: 'العبارة الشرطية ومعكوسها وعكسها', en: 'Conditional, Converse, Inverse & Contrapositive', def: 'العبارة (p → q) تكافئ المعاكس الإيجابي (∼q → ∼p) دائماً، بينما العكس (q → p) والمعكوس (∼p → ∼q) متكافئان منطقياً.' },
+  { subject: 'math', unit: 'الفصل 1: التبرير والبرهان', lesson: 'الدرس 1-4: التبرير الاستنتاجي', ar: 'قانونا الفصل المنطقي والقياس المنطقي', en: 'Law of Detachment & Law of Syllogism', def: 'الفصل المنطقي يستنتج q إذا صدقت (p → q) و p؛ والقياس المنطقي يربط (p → q) و (q → r) لاستنتاج (p → r).' },
+  { subject: 'math', unit: 'الفصل 2: التوازي والتعامد', lesson: 'الدرس 2-1: المستقيمان والقاطع', ar: 'المستقيمان المتخالفان والقاطع', en: 'Skew Lines & Transversal', def: 'المستقيمان المتخالفان لا يتقاطعان ولا يقعان في المستوى نفسه؛ والقاطع مستقيم يقطع مستقيمين أو أكثر في مستوى واحد مكوناً أزواج زوايا متبادلة ومتناظرة ومتحالفة.' },
+  { subject: 'math', unit: 'الفصل 2: التوازي والتعامد', lesson: 'الدرس 2-4: ميل المستقيم', ar: 'ميل المستقيم والتوازي والتعامد', en: 'Slope, Parallel & Perpendicular Lines', def: 'الميل m = (y2 − y1)/(x2 − x1)؛ المستقيمان المتوازيان لهما الميل نفسه، والمتعامدان غير الرأسيين حاصل ضرب ميليهما يساوي −1.' },
+  { subject: 'math', unit: 'الفصل 2: التوازي والتعامد', lesson: 'الدرس 2-6: الأعمدة والمسافة', ar: 'البعد بين نقطة ومستقيم', en: 'Distance from a Point to a Line', def: 'هو طول القطعة المستقيمة العمودية الساقطة من النقطة إلى المستقيم، ويمثل أقصر مسافة بينهما.' },
+  { subject: 'math', unit: 'الفصل 3: المثلثات المتطابقة', lesson: 'الدرس 3-2: زوايا المثلثات', ar: 'نظرية مجموع قياسات زوايا المثلث', en: 'Triangle Angle-Sum Theorem', def: 'مجموع قياسات زوايا أي مثلث داخلية يساوي 180° (في كل مثلث توجد على الأقل زاويتان حادتان، وعلى الأكثر زاوية قائمة واحدة أو منفرجة واحدة).' },
+  { subject: 'math', unit: 'الفصل 3: المثلثات المتطابقة', lesson: 'الدرس 3-2: زوايا المثلثات', ar: 'نظرية الزاوية الخارجية للمثلث', en: 'Exterior Angle Theorem', def: 'قياس الزاوية الخارجية في مثلث يساوي مجموع قياسَي الزاويتين الداخليتين البعيدتين غير المجاورتين لها.' },
+  { subject: 'math', unit: 'الفصل 3: المثلثات المتطابقة', lesson: 'الدرس 3-2: زوايا المثلثات', ar: 'الزاويتان الحادتان في المثلث القائم', en: 'Acute Angles of Right Triangle (Corollary 3.1)', def: 'الزاويتان الحادتان في أي مثلث قائم الزاوية متتامتان؛ أي أن مجموع قياسيهما يساوي 90° دائماً.' },
+  { subject: 'math', unit: 'الفصل 3: المثلثات المتطابقة', lesson: 'الدرس 3-6: المثلثات المتطابقة الضلعين والمثلثات المتطابقة الأضلاع', ar: 'المثلث متطابق الضلعين ومتطابق الأضلاع', en: 'Isosceles & Equilateral Triangles', def: 'إذا تطابق ضلعان في مثلث تطابقت الزاويتان المقابلتان لهما، والمثلث المتطابق الأضلاع يكون متطابق الزوايا قياس كل منها 60°.' },
+  { subject: 'math', unit: 'الفصل 4: العلاقات في المثلث', lesson: 'الدرس 4-1: المنصّفات في المثلث', ar: 'العمود المنصّف ومنصّف الزاوية', en: 'Perpendicular Bisector & Angle Bisector', def: 'مركز الدائرة الخارجية (تلاقي الأعمدة المنصّفة) متساوي البعد عن الرؤوس، ومركز الدائرة الداخلية (تلاقي منصّفات الزوايا) متساوي البعد عن الأضلاع.' },
+  { subject: 'math', unit: 'الفصل 4: العلاقات في المثلث', lesson: 'الدرس 4-2: القطع المتوسطة والارتفاعات في المثلث', ar: 'مركز المثلث وملتقى الارتفاعات', en: 'Centroid & Orthocenter', def: 'مركز المثلث نقطة تلاقي القطع المتوسطة ويبعد ثلثي القطعة عن كل رأس، بينما ملتقى الارتفاعات نقطة تلاقي المستقيمات الحاملة لارتفاعاته.' },
+  { subject: 'math', unit: 'الفصل 4: العلاقات في المثلث', lesson: 'الدرس 4-4: البرهان غير المباشر', ar: 'البرهان غير المباشر', en: 'Indirect Proof', def: 'أسلوب برهاني يبدأ بافتراض نقيض النتيجة المطلوبة ثم الاستدلال منطقياً حتى الوصول إلى تناقض يثبت صحة العبارة الأصلية.' },
+  { subject: 'math', unit: 'الفصل 4: العلاقات في المثلث', lesson: 'الدرس 4-5 و 4-6: المتباينات في المثلث', ar: 'متباينة المثلث ومتباينة SAS', en: 'Triangle Inequality & Hinge Theorem (SAS)', def: 'مجموع طولي أي ضلعين في مثلث أكبر من الثالث؛ وفي مثلثين يتطابق فيهما ضلعان، الزاوية المحصورة الكبرى تقابل الضلع الثالث الأطول.' },
 ];
 
 export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
@@ -390,6 +430,12 @@ export const ACHIEVEMENTS_CATALOG: AchievementItem[] = [
   { id: 'dt_high_score', subject: 'digital_tech', tier: 'silver', icon: '🖥️', title: 'متقن المهارات الرقمية', desc: 'حقق 80% أو أكثر في اختبار التقنية الرقمية 1 مكون من 8 أسئلة على الأقل.', points: 50 },
   { id: 'dt_master', subject: 'digital_tech', tier: 'gold', icon: '⚙️', title: 'خبير التقنية الرقمية 1', desc: 'حقق العلامة الكاملة 100% في اختبار التقنية الرقمية 1 مكون من 10 أسئلة على الأقل.', points: 100 },
   { id: 'dt_challenge_legend', subject: 'digital_tech', tier: 'legendary', icon: '🚀', title: 'أسطورة تحدي التقنية الرقمية', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة التقنية الرقمية 1 (10 أسئلة على الأقل).', points: 200 },
+
+  // الرياضيات 1-1
+  { id: 'math_first_step', subject: 'math', tier: 'bronze', icon: '📐', title: 'منطلق في الرياضيات', desc: 'أكمل اختباراً في الرياضيات 1-1 (5 أسئلة فأكثر) بنسبة 50% على الأقل.', points: 25 },
+  { id: 'math_high_score', subject: 'math', tier: 'silver', icon: '📏', title: 'بارع الهندسة والبرهان', desc: 'حقق 80% أو أكثر في اختبار رياضيات مكون من 8 أسئلة على الأقل.', points: 50 },
+  { id: 'math_master', subject: 'math', tier: 'gold', icon: '🧮', title: 'أستاذ الرياضيات 1-1', desc: 'حقق العلامة الكاملة 100% في اختبار رياضيات مكون من 10 أسئلة على الأقل.', points: 100 },
+  { id: 'math_challenge_legend', subject: 'math', tier: 'legendary', icon: '🏆', title: 'أسطورة تحدي الرياضيات', desc: 'حقق 90 من 100 فأكثر في اختبار التحدي لمادة الرياضيات 1-1 (10 أسئلة على الأقل).', points: 200 },
 
   // الإنجازات العامة والمهارات التراكمية
   { id: 'gen_daily_1', subject: 'general', tier: 'bronze', icon: '☀️', title: 'انطلاقة اليوم', desc: 'أجب إجابة صحيحة على سؤال اليوم.', points: 25 },

@@ -24,6 +24,7 @@ const VALID_SUBJECTS: SubjectKey[] = [
   'critical_thinking',
   'quran',
   'digital_tech',
+  'math',
 ];
 
 const VALID_ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS_CATALOG.map((a) => a.id));
@@ -48,6 +49,7 @@ function sanitizeCounterMap(raw: unknown): Record<SubjectKey, number> {
     critical_thinking: clampInt(obj.critical_thinking, 0, 100000),
     quran: clampInt(obj.quran, 0, 100000),
     digital_tech: clampInt(obj.digital_tech, 0, 100000),
+    math: clampInt(obj.math, 0, 100000),
   };
 }
 

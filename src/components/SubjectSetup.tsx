@@ -611,7 +611,9 @@ export const SubjectSetup: React.FC<SubjectSetupProps> = ({
                 {currentPeriodTab === 'comprehensive'
                   ? `${periodSubText} — تم تحديد جميع الدروس (${visibleLessons.length} درساً) تلقائياً دون حاجة للاختيار اليدوي. للتخصيص اليدوي اختر «التحديد الحر».`
                   : currentPeriodTab === 'final'
-                    ? `${periodSubText} — يسحب بتوازن من الأقسام الثلاثة دون تكرار (الفترة 1: ${p1ScopedCount} · الفترة 2: ${p2ScopedCount} · النهائي: ${finalScopedCount}). للتخصيص اليدوي اختر «تحديد خاص / حر».`
+                    ? finalScopedCount > 0
+                      ? `${periodSubText} — يسحب بتوازن من الأقسام الثلاثة دون تكرار (الفترة 1: ${p1ScopedCount} · الفترة 2: ${p2ScopedCount} · النهائي: ${finalScopedCount}). للتخصيص اليدوي اختر «تحديد خاص / حر».`
+                      : `${periodSubText} — يسحب بتوازن من الفترتين الأولى والثانية دون تكرار (الفترة 1: ${p1ScopedCount} · الفترة 2: ${p2ScopedCount}). للتخصيص اليدوي اختر «تحديد خاص / حر».`
                     : `${periodSubText} — يشمل تلقائياً كامل محتوى الفترة (${visibleLessons.length} دروس/وحدات). للتخصيص اليدوي اختر «${isLessonRangeCustom ? 'تحديد حر' : 'تحديد خاص / حر'}».`}
               </p>
             </div>

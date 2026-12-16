@@ -35,8 +35,10 @@ import {
   sanitizeGlobalSettings,
   sanitizeStageSettings,
 } from '../utils/storageValidation';
+import { createGeneralCurriculumSelection, GENERAL_CURRICULUM_ID } from '../data/curricula';
 import { auth, db, googleProvider } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
+import { clearAllUserPerformanceStorage } from './performanceService';
 import { CURRENT_SCHEMA_VERSION, upgradeUserProfile, upgradeUserSettings } from './firestoreMigrations';
 
 const BOOTSTRAP_DEV_EMAIL_SHA256 = 'ab10f36772a63bf1bc533ac6ff87d926ed4515a1ed3ec844e9f6e299bd1cc0d7';
@@ -297,8 +299,9 @@ export async function createAccountAtomic(params: {
   const settingsRef = doc(db, 'userSettings', uid);
   const roleRef = doc(db, 'roles', uid);
 
-  const curriculumId = curriculumSelection?.curriculumId || 'grade1_t1_smb';
-  const schoolId = curriculumSelection?.schoolId ?? null;
+  const normalizedSelection = createGeneralCurriculumSelection(curriculumSelection?.verifiedAt);
+  const curriculumId = normalizedSelection.curriculumId;
+  const schoolId = null;
   const cleanGlobal = sanitizeGlobalSettings(initialSettings);
   const cleanStage = sanitizeStageSettings(initialSettings);
 
@@ -342,14 +345,12 @@ export async function createAccountAtomic(params: {
         email: firebaseUser.email!,
         authProvider: 'google.com',
         migratedFromLocalAt: null,
-        activeCurriculumSelection: curriculumSelection
-          ? {
-              mode: curriculumSelection.mode,
-              schoolId: curriculumSelection.schoolId,
-              curriculumId: curriculumSelection.curriculumId,
-              verifiedAt: curriculumSelection.verifiedAt || new Date().toISOString(),
-            }
-          : null,
+        activeCurriculumSelection: {
+          mode: 'general',
+          schoolId: null,
+          curriculumId,
+          verifiedAt: normalizedSelection.verifiedAt || new Date().toISOString(),
+        },
         schemaVersion: CURRENT_SCHEMA_VERSION,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -401,9 +402,8 @@ export async function updateAccountProfile(params: {
     throw new Error(nextDisplay.error || 'الاسم غير صالح.');
   }
 
-  const nextCurriculumId = curriculumSelection?.curriculumId ?? currentProfile.curriculumId;
-  const nextSchoolId =
-    curriculumSelection !== undefined ? (curriculumSelection?.schoolId ?? null) : (currentProfile.schoolId ?? null);
+  const nextCurriculumId = GENERAL_CURRICULUM_ID;
+  const nextSchoolId = null;
 
   try {
     await updateDoc(doc(db, 'users', uid), {
@@ -417,14 +417,12 @@ export async function updateAccountProfile(params: {
 
     if (curriculumSelection !== undefined) {
       await updateDoc(doc(db, 'userPrivate', uid), {
-        activeCurriculumSelection: curriculumSelection
-          ? {
-              mode: curriculumSelection.mode,
-              schoolId: curriculumSelection.schoolId,
-              curriculumId: curriculumSelection.curriculumId,
-              verifiedAt: curriculumSelection.verifiedAt || new Date().toISOString(),
-            }
-          : null,
+        activeCurriculumSelection: {
+          mode: 'general',
+          schoolId: null,
+          curriculumId: nextCurriculumId,
+          verifiedAt: curriculumSelection?.verifiedAt || new Date().toISOString(),
+        },
         schemaVersion: CURRENT_SCHEMA_VERSION,
         updatedAt: serverTimestamp(),
       });
@@ -521,16 +519,21 @@ export async function deleteAccountSafely(normalizedUsername: string | null): Pr
   }
 
   try {
-    // Delete bounded subcollections first (max 100 each per rules)
-    const [qSnap, eSnap] = await Promise.all([
+    // Delete bounded subcollections first (max 100/90 each per rules)
+    const [qSnap, eSnap, pAttSnap, pDailySnap] = await Promise.all([
       getDocs(query(collection(db, 'userProgress', uid, 'savedQuestions'), limit(100))),
       getDocs(query(collection(db, 'userProgress', uid, 'savedExams'), limit(100))),
+      getDocs(query(collection(db, 'userProgress', uid, 'performanceAttempts'), limit(100))),
+      getDocs(query(collection(db, 'userProgress', uid, 'dailyPerformance'), limit(90))),
     ]);
 
     const batch = writeBatch(db);
     qSnap.docs.forEach((d) => batch.delete(d.ref));
     eSnap.docs.forEach((d) => batch.delete(d.ref));
+    pAttSnap.docs.forEach((d) => batch.delete(d.ref));
+    pDailySnap.docs.forEach((d) => batch.delete(d.ref));
     batch.delete(doc(db, 'userProgress', uid, 'preferences', 'glossary'));
+    batch.delete(doc(db, 'userProgress', uid, 'preferences', 'performanceGoals'));
     batch.delete(doc(db, 'userProgress', uid));
     batch.delete(doc(db, 'userSettings', uid));
     batch.delete(doc(db, 'userPrivate', uid));
@@ -543,6 +546,7 @@ export async function deleteAccountSafely(normalizedUsername: string | null): Pr
     handleFirestoreError(err, OperationType.DELETE, `deleteAccount/${uid}`);
   }
 
+  clearAllUserPerformanceStorage(uid);
   clearAuthSyncMeta();
   await deleteUser(currentUser);
 }

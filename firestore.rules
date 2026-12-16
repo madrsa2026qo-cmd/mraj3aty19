@@ -44,7 +44,7 @@ service cloud.firestore {
     }
 
     function isValidSubjectKey(subj) {
-      return subj in ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'];
+      return subj in ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'];
     }
 
     // ==================== Account Status & Role Helpers ====================
@@ -243,15 +243,16 @@ service cloud.firestore {
 
     function isValidSubjectCounterMap(m) {
       return m is map
-        && m.keys().hasAll(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'])
-        && m.keys().hasOnly(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'])
+        && m.keys().hasAll(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
+        && m.keys().hasOnly(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
         && m.biology is int && m.biology >= 0 && m.biology <= 100000
         && m.kifayat is int && m.kifayat >= 0 && m.kifayat <= 100000
         && m.chemistry is int && m.chemistry >= 0 && m.chemistry <= 100000
         && m.english is int && m.english >= 0 && m.english <= 100000
         && m.critical_thinking is int && m.critical_thinking >= 0 && m.critical_thinking <= 100000
         && m.quran is int && m.quran >= 0 && m.quran <= 100000
-        && m.digital_tech is int && m.digital_tech >= 0 && m.digital_tech <= 100000;
+        && m.digital_tech is int && m.digital_tech >= 0 && m.digital_tech <= 100000
+        && m.math is int && m.math >= 0 && m.math <= 100000;
     }
 
     function isValidUserProgress(data) {
@@ -338,6 +339,100 @@ service cloud.firestore {
         && data.correct is int && data.correct >= 0 && data.correct <= data.total
         && data.percentage is int && data.percentage >= 0 && data.percentage <= 100
         && data.savedAt is timestamp;
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidPerformanceGoals(data) {
+      return data.keys().hasAll(['uid', 'dailyQuestionTarget', 'weeklyQuestionTarget', 'schemaVersion', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'dailyQuestionTarget', 'weeklyQuestionTarget', 'schemaVersion', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.dailyQuestionTarget is int && data.dailyQuestionTarget >= 5 && data.dailyQuestionTarget <= 500
+        && data.weeklyQuestionTarget is int && data.weeklyQuestionTarget >= 10 && data.weeklyQuestionTarget <= 3500
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerformanceAttempt(data) {
+      return data.keys().hasAll([
+          'uid', 'attemptId', 'mode', 'subject', 'subjectName', 'dateKey', 'hourRiyadh',
+          'startTimeMs', 'endTimeMs', 'durationSeconds', 'totalQuestions',
+          'answeredQuestions', 'correctCount', 'wrongCount', 'unansweredCount',
+          'accuracyPercent', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'attemptId', 'mode', 'subject', 'subjectName', 'dateKey', 'hourRiyadh',
+          'startTimeMs', 'endTimeMs', 'durationSeconds', 'totalQuestions',
+          'answeredQuestions', 'correctCount', 'wrongCount', 'unansweredCount',
+          'accuracyPercent', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.attemptId is string && data.attemptId.size() >= 1 && data.attemptId.size() <= 96
+        && data.mode in ['exam', 'challenge']
+        && isValidSubjectKey(data.subject)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80
+        && isValidDateKey(data.dateKey)
+        && data.hourRiyadh is int && data.hourRiyadh >= 0 && data.hourRiyadh <= 23
+        && data.startTimeMs is int && data.startTimeMs >= 0 && data.startTimeMs <= 9999999999999
+        && data.endTimeMs is int && data.endTimeMs >= data.startTimeMs && data.endTimeMs <= 9999999999999
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200
+        && data.answeredQuestions is int && data.answeredQuestions >= 0 && data.answeredQuestions <= data.totalQuestions
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.answeredQuestions
+        && data.wrongCount is int && data.wrongCount == data.answeredQuestions - data.correctCount
+        && data.unansweredCount is int && data.unansweredCount == data.totalQuestions - data.answeredQuestions
+        && (data.accuracyPercent is int || data.accuracyPercent is float)
+        && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailySubjectBucket(b) {
+      return b is map
+        && b.keys().hasAll(['answered', 'correct', 'wrong', 'exams', 'durationSeconds'])
+        && b.keys().hasOnly(['answered', 'correct', 'wrong', 'exams', 'durationSeconds'])
+        && b.answered is int && b.answered >= 0 && b.answered <= 50000
+        && b.correct is int && b.correct >= 0 && b.correct <= b.answered
+        && b.wrong is int && b.wrong == b.answered - b.correct
+        && b.exams is int && b.exams >= 0 && b.exams <= 5000
+        && b.durationSeconds is int && b.durationSeconds >= 0 && b.durationSeconds <= 864000;
+    }
+
+    function isValidDailyPerformance(data) {
+      return data.keys().hasAll([
+          'uid', 'dateKey', 'totalAnswered', 'totalCorrect', 'totalWrong', 'totalUnanswered',
+          'completedExams', 'totalDurationSeconds', 'bestAccuracyPercent', 'bySubject',
+          'schemaVersion', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'dateKey', 'totalAnswered', 'totalCorrect', 'totalWrong', 'totalUnanswered',
+          'completedExams', 'totalDurationSeconds', 'bestAccuracyPercent', 'bySubject',
+          'schemaVersion', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidDateKey(data.dateKey)
+        && data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 50000
+        && data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAnswered
+        && data.totalWrong is int && data.totalWrong == data.totalAnswered - data.totalCorrect
+        && data.totalUnanswered is int && data.totalUnanswered >= 0 && data.totalUnanswered <= 50000
+        && data.completedExams is int && data.completedExams >= 0 && data.completedExams <= 5000
+        && data.totalDurationSeconds is int && data.totalDurationSeconds >= 0 && data.totalDurationSeconds <= 864000
+        && (data.bestAccuracyPercent is int || data.bestAccuracyPercent is float)
+        && data.bestAccuracyPercent >= 0 && data.bestAccuracyPercent <= 100
+        && data.bySubject is map
+        && data.bySubject.keys().hasAll(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
+        && data.bySubject.keys().hasOnly(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
+        && isValidDailySubjectBucket(data.bySubject.biology)
+        && isValidDailySubjectBucket(data.bySubject.kifayat)
+        && isValidDailySubjectBucket(data.bySubject.chemistry)
+        && isValidDailySubjectBucket(data.bySubject.english)
+        && isValidDailySubjectBucket(data.bySubject.critical_thinking)
+        && isValidDailySubjectBucket(data.bySubject.quran)
+        && isValidDailySubjectBucket(data.bySubject.digital_tech)
+        && isValidDailySubjectBucket(data.bySubject.math)
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && data.updatedAt is timestamp;
     }
 
     function isValidSchoolDoc(data) {
@@ -746,24 +841,78 @@ service cloud.firestore {
       );
 
       match /preferences/{prefId} {
-        allow get: if isValidId(uid) && prefId == 'glossary' && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow get: if isValidId(uid) && prefId in ['glossary', 'performanceGoals'] && (isOwner(uid) || isAdmin() || isDeveloper());
         allow list: if false;
-        allow create: if isValidId(uid) && prefId == 'glossary'
+        allow create: if isValidId(uid)
           && isActiveUser()
           && isOwner(uid)
-          && isValidGlossaryProgress(incoming())
           && incoming().uid == uid
-          && incoming().updatedAt == request.time;
-        allow update: if isValidId(uid) && prefId == 'glossary'
+          && incoming().updatedAt == request.time
+          && (
+            (prefId == 'glossary' && isValidGlossaryProgress(incoming()))
+            || (prefId == 'performanceGoals' && isValidPerformanceGoals(incoming()))
+          );
+        allow update: if isValidId(uid)
           && isActiveUser()
           && isOwner(uid)
-          && isValidGlossaryProgress(incoming())
           && incoming().uid == existing().uid
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'
-          ]);
-        allow delete: if isValidId(uid) && prefId == 'glossary' && (
+          && (
+            (prefId == 'glossary'
+              && isValidGlossaryProgress(incoming())
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'
+              ]))
+            || (prefId == 'performanceGoals'
+              && isValidPerformanceGoals(incoming())
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'dailyQuestionTarget', 'weeklyQuestionTarget', 'schemaVersion', 'updatedAt'
+              ]))
+          );
+        allow delete: if isValidId(uid) && prefId in ['glossary', 'performanceGoals'] && (
+          (isActiveUser() && isOwner(uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
+        );
+      }
+
+      match /performanceAttempts/{attemptId} {
+        allow get: if isValidId(uid) && isValidId(attemptId) && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow list: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper()) && isBoundedList(100);
+        allow create: if isValidId(uid) && isValidId(attemptId)
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidPerformanceAttempt(incoming())
+          && incoming().uid == uid
+          && incoming().attemptId == attemptId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(attemptId) && (
+          (isActiveUser() && isOwner(uid))
+          || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
+        );
+      }
+
+      match /dailyPerformance/{dateKey} {
+        allow get: if isValidId(uid) && isValidDateKey(dateKey) && (isOwner(uid) || isAdmin() || isDeveloper());
+        allow list: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper()) && isBoundedList(90);
+        allow create: if isValidId(uid) && isValidDateKey(dateKey)
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidDailyPerformance(incoming())
+          && incoming().uid == uid
+          && incoming().dateKey == dateKey
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && isValidDateKey(dateKey)
+          && isActiveUser()
+          && isOwner(uid)
+          && isValidDailyPerformance(incoming())
+          && incoming().uid == existing().uid
+          && incoming().dateKey == existing().dateKey
+          && incoming().totalAnswered >= existing().totalAnswered
+          && incoming().totalCorrect >= existing().totalCorrect
+          && incoming().completedExams >= existing().completedExams
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(uid) && isValidDateKey(dateKey) && (
           (isActiveUser() && isOwner(uid))
           || (isDeveloper() && !isTargetBootstrappedDeveloper(uid) && (isBootstrappedDeveloper() || !(hasRoleDoc(uid) && roleDocData(uid).role == 'developer')))
         );

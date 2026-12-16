@@ -30,13 +30,12 @@ import {
 } from './components/Modals';
 import {
   ENABLE_GRADE_PORTAL,
-  PortalCurriculumScreen,
-  PortalGeneralComingSoonScreen,
   PortalGradesScreen,
   PortalTermsScreen,
   PortalWelcomeScreen,
 } from './components/PortalScreens';
 import { QuranPlayer } from './components/QuranPlayer';
+import { PerformanceDashboard } from './components/PerformanceDashboard';
 import { ResultsScreen } from './components/ResultsScreen';
 import { SettingsScreen } from './components/SettingsScreen';
 import { StaffPortalScreen } from './components/StaffPortalScreen';
@@ -48,7 +47,7 @@ import {
   LESSONS_DATA,
   SUBJECT_META,
 } from './data/curriculum';
-import { getCurriculumById, getSchoolById } from './data/curricula';
+import { createGeneralCurriculumSelection, getCurriculumById } from './data/curricula';
 import { auth } from './services/firebase';
 import {
   changeUsernameAtomic,
@@ -74,6 +73,21 @@ import {
   saveSettingsToCloud,
   syncProgressToCloud,
 } from './services/cloudSyncService';
+import {
+  clearCloudPerformanceData,
+  clearGuestPerformanceData,
+  clearUserPerformanceCache,
+  flushPendingPerformanceOutbox,
+  getGuestPerformanceGoals,
+  getPendingOutboxAttempts,
+  loadCloudPerformanceData,
+  loadGuestPerformanceState,
+  mergeGuestPerformanceIntoCloud,
+  recordAttemptWithOfflineFallback,
+  saveGuestPerformanceAttempt,
+  saveGuestPerformanceGoals,
+  savePerformanceGoalsWithOfflineFallback,
+} from './services/performanceService';
 import { formatFirestoreUserError } from './services/firestoreErrors';
 import {
   AchievementItem,
@@ -84,10 +98,14 @@ import {
   ChallengePeriodKey,
   CloudUserProgressDoc,
   CurriculumSelectionState,
+  DailyPerformanceRollup,
   DailyState,
   ExamDifficultyChoice,
   MigrationConflictState,
   NormalizedQuestion,
+  PerformanceAttemptMode,
+  PerformanceAttemptRecord,
+  PerformanceGoals,
   PeriodKey,
   PrivateUserIdentity,
   PublicUserProfile,
@@ -110,6 +128,13 @@ import {
 } from './utils/backupSanitizer';
 import { resolveLessonRange } from './utils/lessonRange';
 import {
+  applyAttemptToRollup,
+  buildAttemptRecord,
+  computePerformanceDashboardSnapshot,
+  DEFAULT_PERFORMANCE_GOALS,
+  generateAttemptId,
+} from './utils/performanceEngine';
+import {
   applySiteSettingsToDom,
   buildSiteBackupPayload,
   clearAssistantHistory,
@@ -120,6 +145,7 @@ import {
   getAuthSyncMeta,
   getCurriculumSelection,
   getDailyStorageState,
+  getGuestPerformanceAttemptsCount,
   getMasteredGlossaryTerms,
   getPreferredQuranReciter,
   getQuranReciterConfig,
@@ -171,15 +197,11 @@ export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>(
     ENABLE_GRADE_PORTAL ? 'portal-welcome-screen' : 'subjects-screen',
   );
-  const [curriculumSelection, setCurriculumSelection] = useState<CurriculumSelectionState | null>(() =>
+  const [curriculumSelection, setCurriculumSelection] = useState<CurriculumSelectionState>(() =>
     getCurriculumSelection(),
   );
-  const selectedSchool = useMemo(
-    () => getSchoolById(curriculumSelection?.schoolId),
-    [curriculumSelection],
-  );
   const selectedCurriculum = useMemo(
-    () => getCurriculumById(curriculumSelection?.curriculumId),
+    () => getCurriculumById(curriculumSelection.curriculumId),
     [curriculumSelection],
   );
   const [settingsReturnScreen, setSettingsReturnScreen] = useState<ScreenId>(
@@ -188,7 +210,6 @@ export default function App() {
   const [settingsScope, setSettingsScope] = useState<SettingsScope>(
     ENABLE_GRADE_PORTAL ? 'global' : 'stage',
   );
-  const [generalSoonReturnScreen, setGeneralSoonReturnScreen] = useState<ScreenId>('portal-curriculum-screen');
   const [menuOpen, setMenuOpen] = useState(false);
   const [backConfirmOpen, setBackConfirmOpen] = useState(false);
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
@@ -240,6 +261,24 @@ export default function App() {
 
   const [glossarySavedState, setGlossarySavedState] = useState<string[]>(() => getSavedGlossaryTerms());
   const [glossaryMasteredState, setGlossaryMasteredState] = useState<string[]>(() => getMasteredGlossaryTerms());
+
+  // Performance Analytics («أدائي») state
+  const [perfGoals, setPerfGoals] = useState<PerformanceGoals>(() => getGuestPerformanceGoals());
+  const [perfRollupsByDate, setPerfRollupsByDate] = useState<Record<string, DailyPerformanceRollup>>(
+    () => loadGuestPerformanceState().rollupsByDate,
+  );
+  const [perfRecentAttempts, setPerfRecentAttempts] = useState<PerformanceAttemptRecord[]>(
+    () => loadGuestPerformanceState().recentAttempts,
+  );
+  const [perfLoading, setPerfLoading] = useState<boolean>(false);
+  const [perfPendingOutboxCount, setPerfPendingOutboxCount] = useState<number>(0);
+  const [perfClockMs, setPerfClockMs] = useState<number>(() => Date.now());
+
+  const examStartTimeMsRef = useRef<number>(0);
+  const activeExamAttemptIdRef = useRef<string | null>(null);
+  const challengeStartTimeMsRef = useRef<number>(0);
+  const activeChallengeAttemptIdRef = useRef<string | null>(null);
+  const recordedAttemptIdsRef = useRef<Set<string>>(new Set());
 
   // Achievement unlock modal queue
   const [unlockQueue, setUnlockQueue] = useState<AchievementItem[]>([]);
@@ -337,6 +376,7 @@ export default function App() {
     setCurrentScreen(screen);
     setMenuOpen(false);
     setFinishConfirmOpen(false);
+    setPerfClockMs(Date.now());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -401,6 +441,155 @@ export default function App() {
     [showToast],
   );
 
+  useEffect(() => {
+    const refreshClock = () => setPerfClockMs(Date.now());
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshClock();
+    };
+    window.addEventListener('focus', refreshClock);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('focus', refreshClock);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  const performanceSnapshot = useMemo(
+    () =>
+      computePerformanceDashboardSnapshot({
+        rollupsByDate: perfRollupsByDate,
+        recentAttempts: perfRecentAttempts,
+        goals: perfGoals,
+        nowMs: perfClockMs,
+      }),
+    [perfClockMs, perfGoals, perfRecentAttempts, perfRollupsByDate],
+  );
+
+  const refreshCloudPerformance = useCallback(
+    async (uid: string) => {
+      setPerfLoading(true);
+      try {
+        const data = await loadCloudPerformanceData(uid);
+        setPerfGoals(data.goals);
+        setPerfRollupsByDate(data.rollupsByDate);
+        setPerfRecentAttempts(data.recentAttempts);
+        setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setPerfLoading(false);
+      }
+    },
+    [],
+  );
+
+  const recordCompletedAttempt = useCallback(
+    (params: {
+      attemptId: string | null;
+      mode: PerformanceAttemptMode;
+      subject: SubjectKey;
+      questions: ShuffledQuestion[];
+      answers: (number | null)[];
+      startTimeMs: number;
+      explicitDurationSeconds?: number;
+    }) => {
+      const attemptId = params.attemptId;
+      if (!attemptId || recordedAttemptIdsRef.current.has(attemptId)) return;
+
+      const profile = userProfileRef.current;
+      const isAuthedActive =
+        authStatusRef.current === 'authenticated' &&
+        profile !== null &&
+        profile.accountStatus !== 'suspended';
+      const uid = isAuthedActive ? profile.uid : 'guest';
+
+      const record = buildAttemptRecord({
+        uid,
+        attemptId,
+        mode: params.mode,
+        subject: params.subject,
+        questions: params.questions,
+        userAnswers: params.answers,
+        startTimeMs: params.startTimeMs,
+        endTimeMs: Date.now(),
+        explicitDurationSeconds: params.explicitDurationSeconds,
+      });
+      if (!record) return;
+
+      recordedAttemptIdsRef.current.add(attemptId);
+
+      setPerfRollupsByDate((prev) => ({
+        ...prev,
+        [record.dateKey]: applyAttemptToRollup(prev[record.dateKey], record),
+      }));
+      setPerfRecentAttempts((prev) => [record, ...prev.filter((a) => a.attemptId !== record.attemptId)].slice(0, 100));
+
+      if (isAuthedActive) {
+        void recordAttemptWithOfflineFallback(uid, record)
+          .then((res) => {
+            setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
+            if (!res.synced) {
+              showToast('تم حفظ نتيجة الاختبار محلياً وستُزامَن مع «أدائي» فور عودة الاتصال.');
+            }
+          })
+          .catch(() => {
+            showToast('تعذّر مزامنة نتيجة الاختبار مع السحابة حالياً.');
+          });
+      } else {
+        saveGuestPerformanceAttempt(record);
+      }
+    },
+    [showToast],
+  );
+
+  const handleUpdatePerformanceGoals = useCallback(
+    async (nextGoals: PerformanceGoals) => {
+      setPerfGoals(nextGoals);
+      const profile = userProfileRef.current;
+      const isAuthedActive =
+        authStatusRef.current === 'authenticated' &&
+        profile !== null &&
+        profile.accountStatus !== 'suspended';
+
+      if (isAuthedActive) {
+        try {
+          const res = await savePerformanceGoalsWithOfflineFallback(profile.uid, nextGoals);
+          showToast(
+            res.synced
+              ? 'تم حفظ أهدافك الشخصية ومزامنتها سحابياً.'
+              : 'تم حفظ أهدافك مؤقتاً وستُزامَن فور عودة الاتصال.',
+          );
+        } catch (err) {
+          showToast(formatFirestoreUserError(err, 'تعذّر حفظ الأهداف السحابية حالياً.'));
+        }
+      } else {
+        saveGuestPerformanceGoals(nextGoals);
+        showToast('تم تحديث أهدافك الشخصية.');
+      }
+    },
+    [showToast],
+  );
+
+  // Auto-flush offline pending attempts when connection returns
+  useEffect(() => {
+    const onOnline = () => {
+      const profile = userProfileRef.current;
+      if (authStatusRef.current !== 'authenticated' || !profile || profile.accountStatus !== 'active') {
+        return;
+      }
+      void flushPendingPerformanceOutbox(profile.uid)
+        .then((res) => {
+          setPerfPendingOutboxCount(getPendingOutboxAttempts(profile.uid).length);
+          if (res.flushedCount > 0) {
+            void refreshCloudPerformance(profile.uid);
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [refreshCloudPerformance]);
+
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
@@ -414,6 +603,11 @@ export default function App() {
         pendingCloudSnapshotRef.current = null;
         cloudProgressRef.current = null;
         hasCloudProgressDocRef.current = false;
+        const guestPerf = loadGuestPerformanceState();
+        setPerfGoals(guestPerf.goals);
+        setPerfRollupsByDate(guestPerf.rollupsByDate);
+        setPerfRecentAttempts(guestPerf.recentAttempts);
+        setPerfPendingOutboxCount(0);
         return;
       }
 
@@ -460,8 +654,11 @@ export default function App() {
         }
 
         if (session.privateIdentity?.activeCurriculumSelection) {
-          saveCurriculumSelection(session.privateIdentity.activeCurriculumSelection);
-          setCurriculumSelection(session.privateIdentity.activeCurriculumSelection);
+          const normalizedSelection = createGeneralCurriculumSelection(
+            session.privateIdentity.activeCurriculumSelection.verifiedAt,
+          );
+          saveCurriculumSelection(normalizedSelection);
+          setCurriculumSelection(normalizedSelection);
         }
 
         const cloudSnap = await loadCloudLearningSnapshot(fbUser.uid);
@@ -474,9 +671,11 @@ export default function App() {
             localSavedExamsCount: getSavedExams().length,
             localUnlockedCount: Object.keys(getUnlockedAchievements()).length,
             localDailyStreak: getDailyStorageState().streak || 0,
+            localPerformanceAttemptsCount: getGuestPerformanceAttemptsCount(),
           });
         } else {
           applyCloudSnapshotToState(cloudSnap, fbUser.uid);
+          void refreshCloudPerformance(fbUser.uid);
         }
       } catch (err) {
         console.error(err);
@@ -486,7 +685,7 @@ export default function App() {
     });
 
     return () => unsub();
-  }, [applyCloudSnapshotToState, showToast]);
+  }, [applyCloudSnapshotToState, refreshCloudPerformance, showToast]);
 
   const unlockAchievementsBatch = useCallback(
     (badgeIds: string[]) => {
@@ -671,11 +870,16 @@ export default function App() {
     setEliminatedOptionsMap({});
     setTimerSecondsRemaining(noTimer ? 0 : durationMinutes * 60);
     setCurrentExamResultSaved(false);
+    examStartTimeMsRef.current = Date.now();
+    activeExamAttemptIdRef.current = generateAttemptId('exam');
     navigateTo('exam-screen');
   };
 
   const finishExam = useCallback(() => {
     if (examQuestions.length === 0) return;
+    const currentAttemptId = activeExamAttemptIdRef.current;
+    activeExamAttemptIdRef.current = null;
+
     let correct = 0;
     examQuestions.forEach((q, idx) => {
       if (userAnswers[idx] !== null && userAnswers[idx] === q.shuffledAnswerIndex) correct++;
@@ -730,13 +934,17 @@ export default function App() {
       if (passedSubjectExam) toUnlock.push('dt_first_step');
       if (pct >= 80 && total >= 8) toUnlock.push('dt_high_score');
       if (pct === 100 && total >= 10) toUnlock.push('dt_master');
+    } else if (currentSubject === 'math') {
+      if (passedSubjectExam) toUnlock.push('math_first_step');
+      if (pct >= 80 && total >= 8) toUnlock.push('math_high_score');
+      if (pct === 100 && total >= 10) toUnlock.push('math_master');
     }
 
     if (passedHardExam) toUnlock.push('gen_hard_conqueror');
     if (nextMetrics.totalCorrectAnswers >= 50) toUnlock.push('gen_answers_50');
     if (nextMetrics.totalCorrectAnswers >= 150) toUnlock.push('gen_answers_150');
     const populatedSubjects = (
-      ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'] as SubjectKey[]
+      ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'] as SubjectKey[]
     ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
     if (
       populatedSubjects.length > 0 &&
@@ -747,8 +955,17 @@ export default function App() {
     unlockAchievementsBatch(toUnlock);
     pushProgressIfAuthenticated(dailyRef.current, nextMetrics, unlockedRef.current);
 
+    recordCompletedAttempt({
+      attemptId: currentAttemptId,
+      mode: 'exam',
+      subject: currentSubject,
+      questions: examQuestions,
+      answers: userAnswers,
+      startTimeMs: examStartTimeMsRef.current,
+    });
+
     navigateTo('results-screen');
-  }, [currentSubject, examDifficulty, examQuestions, navigateTo, pushProgressIfAuthenticated, unlockAchievementsBatch, userAnswers]);
+  }, [currentSubject, examDifficulty, examQuestions, navigateTo, pushProgressIfAuthenticated, recordCompletedAttempt, unlockAchievementsBatch, userAnswers]);
 
   // Exam timer effect
   useEffect(() => {
@@ -971,11 +1188,16 @@ export default function App() {
     setChallengePendingOption(null);
     setChallengeSecondsLeft(challengeTimerEnabled ? challengeTimerMinutes * 60 : 0);
     setChallengeSecondsElapsed(0);
+    challengeStartTimeMsRef.current = Date.now();
+    activeChallengeAttemptIdRef.current = generateAttemptId('chal');
     navigateTo('challenge-exam-screen');
   };
 
   const submitChallenge = useCallback(() => {
     if (challengeQuestions.length === 0) return;
+    const currentAttemptId = activeChallengeAttemptIdRef.current;
+    activeChallengeAttemptIdRef.current = null;
+
     let correct = 0;
     challengeQuestions.forEach((q, idx) => {
       if (challengeAnswers[idx] === q.shuffledAnswerIndex) correct++;
@@ -1007,6 +1229,7 @@ export default function App() {
         critical_thinking: 'ct_challenge_legend',
         quran: 'quran_challenge_legend',
         digital_tech: 'dt_challenge_legend',
+        math: 'math_challenge_legend',
       };
       const legendId = challengeLegendMap[challengeSubject];
       if (legendId) toUnlock.push(legendId);
@@ -1016,8 +1239,18 @@ export default function App() {
     unlockAchievementsBatch(toUnlock);
     pushProgressIfAuthenticated(dailyRef.current, nextMetrics, unlockedRef.current);
 
+    recordCompletedAttempt({
+      attemptId: currentAttemptId,
+      mode: 'challenge',
+      subject: challengeSubject,
+      questions: challengeQuestions,
+      answers: challengeAnswers,
+      startTimeMs: challengeStartTimeMsRef.current,
+      explicitDurationSeconds: challengeSecondsElapsed > 0 ? challengeSecondsElapsed : undefined,
+    });
+
     navigateTo('challenge-results-screen');
-  }, [challengeAnswers, challengeQuestions, challengeSubject, navigateTo, pushProgressIfAuthenticated, unlockAchievementsBatch]);
+  }, [challengeAnswers, challengeQuestions, challengeSecondsElapsed, challengeSubject, navigateTo, pushProgressIfAuthenticated, recordCompletedAttempt, unlockAchievementsBatch]);
 
   // Challenge timer effect
   useEffect(() => {
@@ -1099,90 +1332,12 @@ export default function App() {
     navigateTo('settings-screen');
   }, [currentScreen, navigateTo]);
 
-  const handleSelectCurriculumFromPortal = useCallback(
-    (selection: CurriculumSelectionState) => {
-      const changed =
-        curriculumSelection?.schoolId !== selection.schoolId ||
-        curriculumSelection?.curriculumId !== selection.curriculumId;
-      saveCurriculumSelection(selection);
-      setCurriculumSelection(selection);
-      if (changed) {
-        resetStageWorkspace();
-      }
-      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
-        const activeProfile = userProfileRef.current;
-        void updateAccountProfile({
-          uid: activeProfile.uid,
-          currentProfile: activeProfile,
-          curriculumSelection: selection,
-        })
-          .then((updated) => {
-            setUserProfile(updated);
-          })
-          .catch(() => {
-            // non-fatal background profile sync
-          });
-      }
-      navigateTo('subjects-screen');
-    },
-    [curriculumSelection, navigateTo, resetStageWorkspace],
-  );
-
   const handleSelectTermOne = useCallback(() => {
-    if (selectedSchool && selectedCurriculum) {
-      navigateTo('subjects-screen');
-      return;
-    }
-    navigateTo('portal-curriculum-screen');
-  }, [navigateTo, selectedCurriculum, selectedSchool]);
-
-  const handleChangeCurriculumFromSettings = useCallback(
-    (selection: CurriculumSelectionState) => {
-      if (settingsReturnScreen === 'exam-screen' || settingsReturnScreen === 'challenge-exam-screen') {
-        showToast('لا يمكن تغيير المنهج أثناء وجود اختبار نشط. أكمل الاختبار أو أنهِهِ أولاً.');
-        return;
-      }
-      saveCurriculumSelection(selection);
-      setCurriculumSelection(selection);
-      resetStageWorkspace();
-      if (authStatusRef.current === 'authenticated' && userProfileRef.current && userProfileRef.current.accountStatus === 'active') {
-        const activeProfile = userProfileRef.current;
-        void updateAccountProfile({
-          uid: activeProfile.uid,
-          currentProfile: activeProfile,
-          curriculumSelection: selection,
-        })
-          .then((updated) => {
-            setUserProfile(updated);
-          })
-          .catch(() => {
-            // non-fatal
-          });
-        void saveSettingsToCloud(
-          activeProfile.uid,
-          siteSettingsRef.current,
-          quranReciterRef.current,
-          achievementSoundRef.current,
-        ).catch(() => {
-          // non-fatal
-        });
-      }
-      const nextSchool = getSchoolById(selection.schoolId);
-      showToast(
-        nextSchool
-          ? `تم تفعيل منهج ${nextSchool.name} بنجاح، مع الحفاظ على إنجازاتك ومحفوظاتك.`
-          : 'تم تحديث المنهج الدراسي بنجاح.',
-      );
-    },
-    [resetStageWorkspace, settingsReturnScreen, showToast],
-  );
-
-  const handleOpenGeneralCurriculumSoon = useCallback(() => {
-    if (currentScreen !== 'portal-general-soon-screen') {
-      setGeneralSoonReturnScreen(currentScreen);
-    }
-    navigateTo('portal-general-soon-screen');
-  }, [currentScreen, navigateTo]);
+    const unified = createGeneralCurriculumSelection(curriculumSelection.verifiedAt);
+    saveCurriculumSelection(unified);
+    setCurriculumSelection(unified);
+    navigateTo('subjects-screen');
+  }, [curriculumSelection.verifiedAt, navigateTo]);
 
   const handleOpenCommunity = useCallback(() => {
     if (currentScreen !== 'community-screen' && currentScreen !== 'staff-screen') {
@@ -1211,13 +1366,10 @@ export default function App() {
       setPendingLeaveTarget('setup-screen');
       setBackConfirmOpen(true);
     } else if (currentScreen === 'challenge-exam-screen' || currentScreen === 'challenge-results-screen') {
+      activeChallengeAttemptIdRef.current = null;
       navigateTo('challenge-setup-screen');
     } else if (currentScreen === 'results-screen') {
       navigateTo('setup-screen');
-    } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-general-soon-screen') {
-      navigateTo(generalSoonReturnScreen);
-    } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-curriculum-screen') {
-      navigateTo('portal-terms-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen') {
       navigateTo('portal-grades-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen') {
@@ -1233,6 +1385,7 @@ export default function App() {
       setBackConfirmOpen(true);
       return;
     }
+    activeChallengeAttemptIdRef.current = null;
     navigateTo('subjects-screen');
   };
 
@@ -1447,6 +1600,7 @@ export default function App() {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       challengesCompleted: {
         biology: 0,
@@ -1456,6 +1610,7 @@ export default function App() {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       totalCorrectAnswers: 0,
       totalQuestionsAnswered: 0,
@@ -1507,7 +1662,13 @@ export default function App() {
       void saveGlossaryToCloud(uid, [], []).catch(() => {});
       void saveSettingsToCloud(uid, DEFAULT_SITE_SETTINGS, 'luhaidan', true).catch(() => {});
       pushProgressIfAuthenticated(emptyDaily, emptyMetrics, {});
+      void clearCloudPerformanceData(uid).catch(() => {});
     }
+    clearGuestPerformanceData();
+    setPerfGoals(DEFAULT_PERFORMANCE_GOALS);
+    setPerfRollupsByDate({});
+    setPerfRecentAttempts([]);
+    setPerfPendingOutboxCount(0);
 
     showToast('تم تصفير كافة السجلات وإعادة ضبط الإعدادات للوضع الافتراضي.');
   }, [pushProgressIfAuthenticated, savedExams, savedQuestions, showToast]);
@@ -1522,6 +1683,7 @@ export default function App() {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       challengesCompleted: {
         biology: 0,
@@ -1531,6 +1693,7 @@ export default function App() {
         critical_thinking: 0,
         quran: 0,
         digital_tech: 0,
+        math: 0,
       },
       totalCorrectAnswers: 0,
       totalQuestionsAnswered: 0,
@@ -1544,6 +1707,8 @@ export default function App() {
       todayQuestionId: null,
       todayPeriod: 'period1',
     };
+    const prevUid = userProfileRef.current?.uid;
+    clearUserPerformanceCache(prevUid);
     clearGuestLocalStudyData();
     setSavedQuestionsState([]);
     setSavedExamsState([]);
@@ -1556,6 +1721,12 @@ export default function App() {
     setUnlockQueue([]);
     setGlossarySavedState([]);
     setGlossaryMasteredState([]);
+    setPerfGoals(DEFAULT_PERFORMANCE_GOALS);
+    setPerfRollupsByDate({});
+    setPerfRecentAttempts([]);
+    setPerfPendingOutboxCount(0);
+    activeExamAttemptIdRef.current = null;
+    activeChallengeAttemptIdRef.current = null;
     pendingCloudSnapshotRef.current = null;
     cloudProgressRef.current = null;
     hasCloudProgressDocRef.current = false;
@@ -1576,8 +1747,8 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     setAuthBusy(true);
     try {
-      await signOutAndResetSession();
       clearLocalSessionStudyState();
+      await signOutAndResetSession();
       resetStageWorkspace();
       setAccountModalOpen(false);
       if (currentScreen === 'staff-screen') {
@@ -1629,9 +1800,11 @@ export default function App() {
             localSavedExamsCount: getSavedExams().length,
             localUnlockedCount: Object.keys(getUnlockedAchievements()).length,
             localDailyStreak: getDailyStorageState().streak || 0,
+            localPerformanceAttemptsCount: getGuestPerformanceAttemptsCount(),
           });
         } else {
           applyCloudSnapshotToState(emptySnapshot, uid);
+          void refreshCloudPerformance(uid);
         }
 
         showToast(`أهلاً بك ${session.profile?.displayName || ''} في مراجعاتي!`);
@@ -1639,7 +1812,7 @@ export default function App() {
         setAuthBusy(false);
       }
     },
-    [applyCloudSnapshotToState, curriculumSelection, firebaseUser, showToast],
+    [applyCloudSnapshotToState, curriculumSelection, firebaseUser, refreshCloudPerformance, showToast],
   );
 
   const handleMergeGuestIntoCloud = useCallback(async () => {
@@ -1647,6 +1820,7 @@ export default function App() {
     setMigrationBusy(true);
     try {
       const uid = userProfileRef.current.uid;
+      await mergeGuestPerformanceIntoCloud(uid);
       const merged = await mergeGuestDataIntoCloud({
         uid,
         cloud: pendingCloudSnapshotRef.current,
@@ -1660,6 +1834,7 @@ export default function App() {
       });
       pendingCloudSnapshotRef.current = null;
       applyCloudSnapshotToState(merged, uid);
+      await refreshCloudPerformance(uid);
       setMigrationConflict(null);
       showToast('تم دمج محفوظاتك وإنجازاتك المحلية مع حسابك السحابي بنجاح!');
     } catch (err) {
@@ -1667,11 +1842,12 @@ export default function App() {
     } finally {
       setMigrationBusy(false);
     }
-  }, [applyCloudSnapshotToState, showToast]);
+  }, [applyCloudSnapshotToState, refreshCloudPerformance, showToast]);
 
   const handleUseCloudOnly = useCallback(async () => {
     if (!userProfileRef.current) return;
     const uid = userProfileRef.current.uid;
+    clearGuestPerformanceData();
     const snap =
       pendingCloudSnapshotRef.current || {
         progressExists: false,
@@ -1683,9 +1859,10 @@ export default function App() {
       };
     pendingCloudSnapshotRef.current = null;
     applyCloudSnapshotToState(snap, uid);
+    await refreshCloudPerformance(uid);
     setMigrationConflict(null);
     showToast('تم اعتماد بيانات حسابك السحابي بنجاح.');
-  }, [applyCloudSnapshotToState, showToast]);
+  }, [applyCloudSnapshotToState, refreshCloudPerformance, showToast]);
 
   const handleUpdateDisplayName = useCallback(
     async (newName: string) => {
@@ -1784,7 +1961,6 @@ export default function App() {
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-welcome-screen' && (
           <PortalWelcomeScreen
-            selectedSchool={selectedSchool}
             isAuthenticated={authStatus === 'authenticated'}
             onSignIn={() => setAccountModalOpen(true)}
             onStart={() => navigateTo('portal-grades-screen')}
@@ -1793,8 +1969,6 @@ export default function App() {
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen' && (
           <PortalGradesScreen
-            selectedSchool={selectedSchool}
-            selectedCurriculum={selectedCurriculum}
             onSelectFirstSecondary={() => navigateTo('portal-terms-screen')}
             onBackToWelcome={() => navigateTo('portal-welcome-screen')}
           />
@@ -1802,25 +1976,9 @@ export default function App() {
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen' && (
           <PortalTermsScreen
-            selectedSchool={selectedSchool}
             onSelectTermOne={handleSelectTermOne}
-            onOpenCurriculumScreen={() => navigateTo('portal-curriculum-screen')}
             onBackToGrades={() => navigateTo('portal-grades-screen')}
           />
-        )}
-
-        {ENABLE_GRADE_PORTAL && currentScreen === 'portal-curriculum-screen' && (
-          <PortalCurriculumScreen
-            selectedSchool={selectedSchool}
-            selectedCurriculum={selectedCurriculum}
-            onSelectCurriculum={handleSelectCurriculumFromPortal}
-            onSelectGeneralCurriculum={handleOpenGeneralCurriculumSoon}
-            onBackToTerms={() => navigateTo('portal-terms-screen')}
-          />
-        )}
-
-        {ENABLE_GRADE_PORTAL && currentScreen === 'portal-general-soon-screen' && (
-          <PortalGeneralComingSoonScreen onBack={() => navigateTo(generalSoonReturnScreen)} />
         )}
 
         {currentScreen === 'subjects-screen' && (
@@ -1829,8 +1987,8 @@ export default function App() {
             dailySolvedToday={dailySolvedToday}
             achievementsUnlockedCount={Object.keys(unlockedAchievements).length}
             achievementsTotalCount={ACHIEVEMENTS_CATALOG.length}
-            selectedSchool={selectedSchool}
             selectedCurriculum={selectedCurriculum}
+            performanceSnapshot={performanceSnapshot}
             onOpenAssistant={() => {
               setAssistantContextQuestion(null);
               setAssistantOpen(true);
@@ -1838,6 +1996,7 @@ export default function App() {
             onOpenDailyModal={() => setDailyModalOpen(true)}
             onOpenChallengeHub={() => navigateTo('challenge-setup-screen')}
             onOpenAchievements={() => navigateTo('achievements-screen')}
+            onOpenPerformance={() => navigateTo('performance-screen')}
             onOpenSubject={openSubject}
           />
         )}
@@ -1939,7 +2098,6 @@ export default function App() {
             examQuestions={examQuestions}
             userAnswers={userAnswers}
             isExamSaved={currentExamResultSaved}
-            selectedSchool={selectedSchool}
             onSaveExam={handleSaveExamResult}
             onNewExam={() => navigateTo('setup-screen')}
             onGoToSubjectsHub={() => navigateTo('subjects-screen')}
@@ -2100,15 +2258,27 @@ export default function App() {
           />
         )}
 
+        {currentScreen === 'performance-screen' && (
+          <PerformanceDashboard
+            snapshot={performanceSnapshot}
+            isAuthenticated={authStatus === 'authenticated'}
+            pendingOutboxCount={perfPendingOutboxCount}
+            loading={perfLoading}
+            legacySavedExamsCount={savedExams.length}
+            onRefresh={() => {
+              if (userProfile?.uid) {
+                void refreshCloudPerformance(userProfile.uid);
+              }
+            }}
+            onUpdateGoals={handleUpdatePerformanceGoals}
+            onGoToSubjectsHub={() => navigateTo('subjects-screen')}
+          />
+        )}
+
         {currentScreen === 'settings-screen' && (
           <SettingsScreen
             scope={settingsScope}
             settings={siteSettings}
-            selectedSchool={selectedSchool}
-            selectedCurriculum={selectedCurriculum}
-            isExamActive={
-              settingsReturnScreen === 'exam-screen' || settingsReturnScreen === 'challenge-exam-screen'
-            }
             isAuthenticated={authStatus === 'authenticated'}
             userProfile={userProfile}
             onOpenAccountModal={() => setAccountModalOpen(true)}
@@ -2124,8 +2294,6 @@ export default function App() {
               assistantMessagesCount: getSavedAssistantMessages().length,
             }}
             onUpdateSettings={handleUpdateSettings}
-            onChangeCurriculum={handleChangeCurriculumFromSettings}
-            onSelectGeneralCurriculum={handleOpenGeneralCurriculumSoon}
             onChangeQuranReciter={handleChangeQuranReciter}
             onToggleAchievementSound={handleToggleAchievementSound}
             onExportBackup={handleExportBackup}
@@ -2155,7 +2323,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer selectedSchool={selectedSchool} />
+      <Footer />
       <button
         type="button"
         onClick={() => setNoorConfirmOpen(true)}
@@ -2209,6 +2377,7 @@ export default function App() {
         onCancel={() => setBackConfirmOpen(false)}
         onConfirm={() => {
           setBackConfirmOpen(false);
+          activeExamAttemptIdRef.current = null;
           navigateTo(pendingLeaveTarget);
         }}
       />
@@ -2230,6 +2399,8 @@ export default function App() {
         onCancel={() => setHomeConfirmOpen(false)}
         onConfirm={() => {
           setHomeConfirmOpen(false);
+          activeExamAttemptIdRef.current = null;
+          activeChallengeAttemptIdRef.current = null;
           resetStageWorkspace();
           navigateTo('portal-welcome-screen');
         }}

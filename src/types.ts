@@ -5,7 +5,8 @@ export type SubjectKey =
   | 'english'
   | 'critical_thinking'
   | 'quran'
-  | 'digital_tech';
+  | 'digital_tech'
+  | 'math';
 export type PeriodKey = 'period1' | 'period2' | 'custom' | 'final' | 'comprehensive';
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 export type ExamDifficultyChoice = DifficultyLevel | 'random';
@@ -17,8 +18,6 @@ export type ScreenId =
   | 'portal-welcome-screen'
   | 'portal-grades-screen'
   | 'portal-terms-screen'
-  | 'portal-curriculum-screen'
-  | 'portal-general-soon-screen'
   | 'subjects-screen'
   | 'setup-screen'
   | 'exam-screen'
@@ -30,6 +29,7 @@ export type ScreenId =
   | 'challenge-exam-screen'
   | 'challenge-results-screen'
   | 'achievements-screen'
+  | 'performance-screen'
   | 'settings-screen'
   | 'community-screen'
   | 'staff-screen';
@@ -69,6 +69,9 @@ export interface QuestionMediaSourceRef {
   pdfPage?: number;
   figureIndex?: number;
   figureLabel?: string;
+  cropMode?: 'auto' | 'explicit' | 'manual';
+  needsManualCrop?: boolean;
+  cropConfidence?: 'high' | 'medium' | 'low';
   originalImageUrl?: string;
   boundingBox?: QuestionMediaBoundingBox;
   extractionHash?: string;
@@ -328,20 +331,10 @@ export interface AssistantMessage {
 export type ThemeMode = 'light' | 'dark';
 export type FontSizeScale = 'normal' | 'large' | 'xlarge';
 export type EnglishAudioSpeed = 'normal' | 'slow';
-export type SettingsTab = 'appearance' | 'curriculum' | 'exam' | 'audio' | 'data';
+export type SettingsTab = 'appearance' | 'exam' | 'audio' | 'data';
 export type SettingsScope = 'global' | 'stage';
 
 export type CurriculumMode = 'general' | 'school';
-
-export interface CurriculumOption {
-  id: string;
-  mode: CurriculumMode;
-  title: string;
-  subtitle: string;
-  available: boolean;
-  statusLabel?: string;
-  curriculumId: string | null;
-}
 
 export interface CurriculumRecord {
   id: string;
@@ -351,15 +344,6 @@ export interface CurriculumRecord {
   termLabel: string;
   datasetKey: string;
   subjectKeys: SubjectKey[];
-  available: boolean;
-}
-
-export interface SchoolRecord {
-  id: string;
-  name: string;
-  identitySubtitle: string;
-  code: string;
-  curriculumId: string;
   available: boolean;
 }
 
@@ -562,7 +546,157 @@ export interface MigrationConflictState {
   localSavedExamsCount: number;
   localUnlockedCount: number;
   localDailyStreak: number;
+  localPerformanceAttemptsCount?: number;
 }
+
+export type PerformanceAttemptMode = 'exam' | 'challenge';
+
+export interface PerformanceAttemptRecord {
+  uid: string;
+  attemptId: string;
+  mode: PerformanceAttemptMode;
+  subject: SubjectKey;
+  subjectName: string;
+  dateKey: string; // YYYY-MM-DD in Asia/Riyadh
+  hourRiyadh: number; // 0..23
+  startTimeMs: number;
+  endTimeMs: number;
+  durationSeconds: number;
+  totalQuestions: number;
+  answeredQuestions: number;
+  correctCount: number;
+  wrongCount: number;
+  unansweredCount: number;
+  accuracyPercent: number;
+  createdAt?: unknown;
+}
+
+export interface DailySubjectBucket {
+  answered: number;
+  correct: number;
+  wrong: number;
+  exams: number;
+  durationSeconds: number;
+}
+
+export interface DailyPerformanceRollup {
+  uid: string;
+  dateKey: string;
+  totalAnswered: number;
+  totalCorrect: number;
+  totalWrong: number;
+  totalUnanswered: number;
+  completedExams: number;
+  totalDurationSeconds: number;
+  bestAccuracyPercent: number;
+  bySubject: Record<SubjectKey, DailySubjectBucket>;
+  schemaVersion: number;
+  updatedAt?: unknown;
+}
+
+export interface PerformanceGoals {
+  dailyQuestionTarget: number;
+  weeklyQuestionTarget: number;
+}
+
+export interface SubjectPerformanceSummary {
+  subject: SubjectKey;
+  subjectName: string;
+  answered: number;
+  correct: number;
+  wrong: number;
+  exams: number;
+  durationSeconds: number;
+  accuracyPercent: number;
+}
+
+export interface WeeklyDayPoint {
+  dateKey: string;
+  dayLabel: string;
+  isToday: boolean;
+  hasData: boolean;
+  answered: number;
+  correct: number;
+  wrong: number;
+  completedExams: number;
+  durationSeconds: number;
+  accuracyPercent: number | null;
+}
+
+export interface HourlyActivityPoint {
+  hour: number;
+  label: string;
+  answered: number;
+  correct: number;
+  wrong: number;
+  exams: number;
+  accuracyPercent: number | null;
+}
+
+export interface PerformanceRecommendation {
+  id: string;
+  tone: 'positive' | 'focus' | 'info' | 'goal';
+  title: string;
+  detail: string;
+}
+
+export interface PerformanceDashboardSnapshot {
+  todayKey: string;
+  weekStartKey: string;
+  weekEndKey: string;
+  hasAnyData: boolean;
+  goals: PerformanceGoals;
+  today: {
+    answeredQuestions: number;
+    correctCount: number;
+    wrongCount: number;
+    unansweredCount: number;
+    completedExams: number;
+    totalDurationSeconds: number;
+    accuracyPercent: number;
+    dailyGoalPercent: number;
+    bySubject: SubjectPerformanceSummary[];
+    bestSubject: SubjectPerformanceSummary | null;
+    hourlyActivity: HourlyActivityPoint[];
+    attempts: PerformanceAttemptRecord[];
+  };
+  week: {
+    answeredQuestions: number;
+    correctCount: number;
+    wrongCount: number;
+    completedExams: number;
+    totalDurationSeconds: number;
+    accuracyPercent: number;
+    weeklyGoalPercent: number;
+    mostPracticedSubject: SubjectPerformanceSummary | null;
+    bestDay: WeeklyDayPoint | null;
+    days: WeeklyDayPoint[];
+    prevWeek: {
+      hasData: boolean;
+      answeredQuestions: number;
+      correctCount: number;
+      wrongCount: number;
+      completedExams: number;
+      accuracyPercent: number;
+      deltaPercentagePoints: number | null;
+    };
+  };
+  insights: {
+    bestSubjectOverall: SubjectPerformanceSummary | null;
+    weakestSubjectOverall: SubjectPerformanceSummary | null;
+    bestAttempt: PerformanceAttemptRecord | null;
+    studyStreakDays: number;
+    mostActiveDay: WeeklyDayPoint | null;
+    weeklyImprovementPoints: number | null;
+    recommendations: PerformanceRecommendation[];
+  };
+  recentAttempts: PerformanceAttemptRecord[];
+  homeTrend: {
+    direction: 'up' | 'down' | 'flat' | 'none';
+    label: string;
+  };
+}
+
 
 
 

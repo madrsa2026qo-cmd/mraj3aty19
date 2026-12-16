@@ -138,7 +138,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 80 },
         "subject": {
           "type": "string",
-          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech"]
+          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech", "math"]
         },
         "subjectName": { "type": "string", "minLength": 1, "maxLength": 80 },
         "lessonTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
@@ -158,7 +158,7 @@
         "date": { "type": "string", "minLength": 1, "maxLength": 40 },
         "subject": {
           "type": "string",
-          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech"]
+          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech", "math"]
         },
         "subjectName": { "type": "string", "minLength": 1, "maxLength": 80 },
         "correct": { "type": "integer" },
@@ -319,6 +319,98 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "uid", "restrictedBy", "createdAt"]
+    },
+    "PerformanceGoals": {
+      "title": "PerformanceGoals",
+      "description": "Personal daily and weekly study question goals for the student performance dashboard (أدائي).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dailyQuestionTarget": { "type": "integer" },
+        "weeklyQuestionTarget": { "type": "integer" },
+        "schemaVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "dailyQuestionTarget", "weeklyQuestionTarget", "schemaVersion", "updatedAt"]
+    },
+    "PerformanceAttempt": {
+      "title": "PerformanceAttempt",
+      "description": "Immutable completed exam or challenge attempt recorded for student analytics (أدائي).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "attemptId": { "type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["exam", "challenge"] },
+        "subject": {
+          "type": "string",
+          "enum": ["biology", "kifayat", "chemistry", "english", "critical_thinking", "quran", "digital_tech", "math"]
+        },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "hourRiyadh": { "type": "integer" },
+        "startTimeMs": { "type": "integer" },
+        "endTimeMs": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "answeredQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "accuracyPercent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "attemptId",
+        "mode",
+        "subject",
+        "subjectName",
+        "dateKey",
+        "hourRiyadh",
+        "startTimeMs",
+        "endTimeMs",
+        "durationSeconds",
+        "totalQuestions",
+        "answeredQuestions",
+        "correctCount",
+        "wrongCount",
+        "unansweredCount",
+        "accuracyPercent",
+        "createdAt"
+      ]
+    },
+    "DailyPerformance": {
+      "title": "DailyPerformance",
+      "description": "Pre-aggregated daily performance rollup keyed by Asia/Riyadh YYYY-MM-DD date.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "totalAnswered": { "type": "integer" },
+        "totalCorrect": { "type": "integer" },
+        "totalWrong": { "type": "integer" },
+        "totalUnanswered": { "type": "integer" },
+        "completedExams": { "type": "integer" },
+        "totalDurationSeconds": { "type": "integer" },
+        "bestAccuracyPercent": { "type": "number" },
+        "bySubject": { "type": "object" },
+        "schemaVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "totalAnswered",
+        "totalCorrect",
+        "totalWrong",
+        "totalUnanswered",
+        "completedExams",
+        "totalDurationSeconds",
+        "bestAccuracyPercent",
+        "bySubject",
+        "schemaVersion",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -349,6 +441,18 @@
     "/userProgress/{uid}/preferences/glossary": {
       "schema": { "$ref": "#/entities/GlossaryProgress" },
       "description": "Saved and mastered glossary keys for the user."
+    },
+    "/userProgress/{uid}/preferences/performanceGoals": {
+      "schema": { "$ref": "#/entities/PerformanceGoals" },
+      "description": "Personal daily and weekly study question goals for the student."
+    },
+    "/userProgress/{uid}/performanceAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/PerformanceAttempt" },
+      "description": "Immutable completed exam/challenge attempt records."
+    },
+    "/userProgress/{uid}/dailyPerformance/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyPerformance" },
+      "description": "Aggregated daily performance metrics keyed by Asia/Riyadh date."
     },
     "/userProgress/{uid}/savedQuestions/{questionId}": {
       "schema": { "$ref": "#/entities/SavedQuestion" },

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   BookOpen,
   Brain,
+  Compass,
   Dna,
   FlaskConical,
   Laptop,
@@ -37,6 +38,8 @@ export const SubjectIcon: React.FC<SubjectIconProps> = ({
       return <MoonStar className={className} aria-hidden="true" />;
     case 'digital_tech':
       return <Laptop className={className} aria-hidden="true" />;
+    case 'math':
+      return <Compass className={className} aria-hidden="true" />;
     case 'general':
     default:
       return <Sparkles className={className} aria-hidden="true" />;

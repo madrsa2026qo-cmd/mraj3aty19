@@ -660,6 +660,14 @@ export const GuestMigrationModal: React.FC<GuestMigrationModalProps> = ({
             <span className="text-slate-500 dark:text-slate-400 font-bold">سلسلة سؤال اليوم: </span>
             <span className="font-black text-emerald-700 dark:text-emerald-400 tabular-nums">{conflict.localDailyStreak}</span>
           </div>
+          {(conflict.localPerformanceAttemptsCount || 0) > 0 && (
+            <div className="col-span-2 p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+              <span className="text-slate-600 dark:text-slate-300 font-bold">محاولات الاختبار المسجلة في «أدائي»: </span>
+              <span className="font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {conflict.localPerformanceAttemptsCount}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">

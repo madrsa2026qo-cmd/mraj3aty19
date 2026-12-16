@@ -1,4 +1,4 @@
-import { getCurriculumById, getSchoolById } from '../data/curricula';
+import { createGeneralCurriculumSelection } from '../data/curricula';
 import {
   AchievementMetrics,
   AssistantMessage,
@@ -59,6 +59,10 @@ export const STORAGE_KEYS = {
   STAGE_SETTINGS: 'mraj3aty_stage_settings_v1',
   CURRICULUM_SELECTION: 'mraj3aty_curriculum_selection_v1',
   AUTH_SYNC_META: 'mraj3aty_auth_sync_meta_v1',
+  PERF_ATTEMPTS: 'mraj3aty_perf_attempts_v1',
+  PERF_GOALS: 'mraj3aty_perf_goals_v1',
+  PERF_OUTBOX_PREFIX: 'mraj3aty_perf_outbox_v1_',
+  PERF_CACHE_PREFIX: 'mraj3aty_perf_cache_v1_',
 } as const;
 
 export function shuffleArray<T>(arr: T[]): T[] {
@@ -350,9 +354,10 @@ export function getSubjectStats(): Record<SubjectKey, number> {
       critical_thinking: Number(parsed?.critical_thinking) || 0,
       quran: Number(parsed?.quran) || 0,
       digital_tech: Number(parsed?.digital_tech) || 0,
+      math: Number(parsed?.math) || 0,
     };
   } catch {
-    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0, digital_tech: 0 };
+    return { biology: 0, kifayat: 0, chemistry: 0, english: 0, critical_thinking: 0, quran: 0, digital_tech: 0, math: 0 };
   }
 }
 
@@ -378,6 +383,7 @@ export function getAchievementMetrics(): AchievementMetrics {
           ),
           quran: Math.max(Number(parsed.examsCompleted?.quran) || 0, legacyStats.quran),
           digital_tech: Math.max(Number(parsed.examsCompleted?.digital_tech) || 0, legacyStats.digital_tech),
+          math: Math.max(Number(parsed.examsCompleted?.math) || 0, legacyStats.math),
         },
         challengesCompleted: {
           biology: Number(parsed.challengesCompleted?.biology) || 0,
@@ -387,6 +393,7 @@ export function getAchievementMetrics(): AchievementMetrics {
           critical_thinking: Number(parsed.challengesCompleted?.critical_thinking) || 0,
           quran: Number(parsed.challengesCompleted?.quran) || 0,
           digital_tech: Number(parsed.challengesCompleted?.digital_tech) || 0,
+          math: Number(parsed.challengesCompleted?.math) || 0,
         },
         totalCorrectAnswers: Number(parsed.totalCorrectAnswers) || 0,
         totalQuestionsAnswered: Number(parsed.totalQuestionsAnswered) || 0,
@@ -407,6 +414,7 @@ export function getAchievementMetrics(): AchievementMetrics {
       critical_thinking: 0,
       quran: 0,
       digital_tech: 0,
+      math: 0,
     },
     totalCorrectAnswers: 0,
     totalQuestionsAnswered: 0,
@@ -584,36 +592,23 @@ export function saveSiteSettings(settings: SiteSettings): void {
   }
 }
 
-export function getCurriculumSelection(): CurriculumSelectionState | null {
+export function getCurriculumSelection(): CurriculumSelectionState {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CURRICULUM_SELECTION);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    const p = parsed as Record<string, unknown>;
-    const curriculum = getCurriculumById(typeof p.curriculumId === 'string' ? p.curriculumId : null);
-    if (!curriculum || !curriculum.available) return null;
-
-    if (p.mode === 'school') {
-      const school = getSchoolById(typeof p.schoolId === 'string' ? p.schoolId : null);
-      if (!school || !school.available || school.curriculumId !== curriculum.id) return null;
-      return {
-        mode: 'school',
-        schoolId: school.id,
-        curriculumId: curriculum.id,
-        verifiedAt: typeof p.verifiedAt === 'string' ? p.verifiedAt : undefined,
-      };
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+      if (parsed && parsed.mode === 'general' && typeof parsed.verifiedAt === 'string') {
+        return createGeneralCurriculumSelection(parsed.verifiedAt);
+      }
+      // ترقية أي اختيار مدرسة قديم مخزّن محلياً إلى المنهج العام الموحّد تلقائياً
+      const upgraded = createGeneralCurriculumSelection();
+      localStorage.setItem(STORAGE_KEYS.CURRICULUM_SELECTION, JSON.stringify(upgraded));
+      return upgraded;
     }
-
-    if (p.mode === 'general') {
-      // العام غير متاح حاليًا؛ إذا تفعّل مستقبلًا سيعمل تلقائيًا بدون تعديل منطق القراءة
-      return null;
-    }
-
-    return null;
   } catch {
-    return null;
+    // ignore storage errors
   }
+  return createGeneralCurriculumSelection();
 }
 
 export function saveCurriculumSelection(selection: CurriculumSelectionState): void {
@@ -705,6 +700,24 @@ export function clearAuthSyncMeta(): void {
   }
 }
 
+export function hasGuestPerformanceAttempts(): boolean {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.PERF_ATTEMPTS) || '[]');
+    return Array.isArray(parsed) && parsed.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function getGuestPerformanceAttemptsCount(): number {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.PERF_ATTEMPTS) || '[]');
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function hasGuestLocalStudyData(): boolean {
   const savedQ = getSavedQuestions().length;
   const savedE = getSavedExams().length;
@@ -713,6 +726,7 @@ export function hasGuestLocalStudyData(): boolean {
   const metrics = getAchievementMetrics();
   const glossarySaved = getSavedGlossaryTerms().length;
   const glossaryMastered = getMasteredGlossaryTerms().length;
+  const guestPerfAttempts = hasGuestPerformanceAttempts();
 
   return (
     savedQ > 0 ||
@@ -723,7 +737,8 @@ export function hasGuestLocalStudyData(): boolean {
     metrics.totalQuestionsAnswered > 0 ||
     metrics.hardExamsPassedCount > 0 ||
     glossarySaved > 0 ||
-    glossaryMastered > 0
+    glossaryMastered > 0 ||
+    guestPerfAttempts
   );
 }
 
@@ -737,6 +752,8 @@ export function clearGuestLocalStudyData(): void {
     localStorage.removeItem(STORAGE_KEYS.ACHIEVEMENT_METRICS);
     localStorage.removeItem(STORAGE_KEYS.GLOSSARY_SAVED);
     localStorage.removeItem(STORAGE_KEYS.GLOSSARY_MASTERED);
+    localStorage.removeItem(STORAGE_KEYS.PERF_ATTEMPTS);
+    localStorage.removeItem(STORAGE_KEYS.PERF_GOALS);
   } catch {
     // ignore
   }

@@ -288,6 +288,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
       critical_thinking: 0,
       quran: 0,
       digital_tech: 0,
+      math: 0,
     };
     GLOSSARY_TERMS.forEach((t) => {
       counts[t.subject] = (counts[t.subject] || 0) + 1;
@@ -444,6 +445,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
     { key: 'critical_thinking', label: 'التفكير الناقد' },
     { key: 'quran', label: 'القرآن وتفسيره' },
     { key: 'digital_tech', label: 'التقنية الرقمية 1' },
+    { key: 'math', label: 'الرياضيات 1-1' },
   ];
 
   const subjectAccentText: Record<SubjectKey, string> = {
@@ -454,6 +456,7 @@ export const GlossaryScreen: React.FC<GlossaryScreenProps> = ({
     critical_thinking: 'text-teal-700 dark:text-teal-400',
     quran: 'text-amber-700 dark:text-amber-400',
     digital_tech: 'text-cyan-700 dark:text-cyan-400',
+    math: 'text-indigo-700 dark:text-indigo-400',
   };
 
   return (
@@ -998,7 +1001,7 @@ function getAchievementProgressInfo(
       return { current: Math.min(1, metrics.hardExamsPassedCount), target: 1, unit: 'اختبار صعب' };
     case 'gen_polymath': {
       const populatedSubjects = (
-        ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech'] as SubjectKey[]
+        ['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'] as SubjectKey[]
       ).filter((s) => LESSONS_DATA.some((l) => l.subject === s && l.questions.length > 0));
       const done = populatedSubjects.filter((s) => (metrics.examsCompleted[s] || 0) > 0).length;
       return { current: done, target: populatedSubjects.length, unit: 'مواد' };
@@ -1044,6 +1047,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
     { key: 'critical_thinking', name: 'التفكير الناقد' },
     { key: 'quran', name: 'القرآن الكريم وتفسيره' },
     { key: 'digital_tech', name: 'التقنية الرقمية 1' },
+    { key: 'math', name: 'الرياضيات 1-1' },
     { key: 'general', name: 'الإنجازات العامة' },
   ];
 
@@ -1148,6 +1152,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
               <option value="critical_thinking">التفكير الناقد</option>
               <option value="quran">القرآن الكريم وتفسيره</option>
               <option value="digital_tech">التقنية الرقمية 1</option>
+              <option value="math">الرياضيات 1-1</option>
               <option value="general">إنجازات المنصة العامة</option>
             </select>
           </div>

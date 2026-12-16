@@ -1,3 +1,4 @@
+import { GENERAL_CURRICULUM_ID } from '../data/curricula';
 import { CloudUserProgressDoc, CloudUserSettingsDoc, PublicUserProfile } from '../types';
 import {
   DEFAULT_GLOBAL_SETTINGS,
@@ -21,8 +22,8 @@ export function upgradeUserProfile(raw: Record<string, unknown>): PublicUserProf
     username: String(raw.username || ''),
     normalizedUsername: String(raw.normalizedUsername || '').toLowerCase(),
     displayName: String(raw.displayName || raw.username || 'طالب'),
-    curriculumId: String(raw.curriculumId || 'grade1_t1_smb'),
-    schoolId: typeof raw.schoolId === 'string' ? raw.schoolId : null,
+    curriculumId: GENERAL_CURRICULUM_ID,
+    schoolId: null,
     avatarPreset: typeof raw.avatarPreset === 'string' ? raw.avatarPreset : null,
     accountStatus: raw.accountStatus === 'suspended' ? 'suspended' : 'active',
     schemaVersion: Number(raw.schemaVersion) || CURRENT_SCHEMA_VERSION,
