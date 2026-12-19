@@ -5,6 +5,7 @@ import {
   Lightbulb,
   Megaphone,
   MessageSquare,
+  RefreshCw,
   Search,
   Send,
   ShieldAlert,
@@ -33,9 +34,11 @@ import {
   createAnnouncement,
   deleteAnnouncement,
   deleteFeedbackItem,
+  DeveloperUserDirectoryEntry,
   fetchAllAnnouncementsForAdmin,
   fetchAllFeedbackItemsForAdmin,
   fetchAllTicketsForStaff,
+  fetchAllUsersForDeveloper,
   fetchAuditLogs,
   fetchSchemaMeta,
   fetchStaffRoles,
@@ -62,6 +65,25 @@ interface StaffPortalScreenProps {
 }
 
 type StaffTab = 'tickets' | 'announcements' | 'feedback' | 'users' | 'audit' | 'schema';
+
+const ROLE_BADGE_META: Record<UserRole, { label: string; cls: string }> = {
+  developer: {
+    label: 'مطور',
+    cls: 'bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800/60',
+  },
+  admin: {
+    label: 'مسؤول',
+    cls: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60',
+  },
+  moderator: {
+    label: 'مشرف',
+    cls: 'bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800/60',
+  },
+  student: {
+    label: 'طالب',
+    cls: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+  },
+};
 
 export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
   profile,
@@ -109,6 +131,8 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
 
   // Users & Roles
   const [staffRoles, setStaffRoles] = useState<(StaffRoleDoc & { profile?: PublicUserProfile | null })[]>([]);
+  const [allUsers, setAllUsers] = useState<DeveloperUserDirectoryEntry[]>([]);
+  const [usersHitLimit, setUsersHitLimit] = useState(false);
   const [lookupInput, setLookupInput] = useState('');
   const [lookedUpUser, setLookedUpUser] = useState<LookedUpUserRecord | null>(null);
   const [assignRoleChoice, setAssignRoleChoice] = useState<'moderator' | 'admin' | 'developer'>('moderator');
@@ -119,8 +143,17 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
   const [schemaVerInput, setSchemaVerInput] = useState(1);
   const [minAppVerInput, setMinAppVerInput] = useState('1.0.0');
 
+  const hasActiveStaffAuth = Boolean(
+    profile &&
+      isStaff &&
+      profile.accountStatus !== 'suspended' &&
+      auth.currentUser &&
+      auth.currentUser.emailVerified &&
+      auth.currentUser.uid === profile.uid,
+  );
+
   const loadTab = useCallback(async () => {
-    if (!profile || !isStaff) return;
+    if (!hasActiveStaffAuth || !profile) return;
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -132,7 +165,14 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
       } else if (activeTab === 'feedback' && isAdminOrDev) {
         setFeedbackItems(await fetchAllFeedbackItemsForAdmin());
       } else if (activeTab === 'users' && isAdminOrDev) {
-        setStaffRoles(await fetchStaffRoles());
+        if (isDeveloper) {
+          const result = await fetchAllUsersForDeveloper();
+          setAllUsers(result.users);
+          setStaffRoles(result.staffRoles);
+          setUsersHitLimit(result.hitLimit);
+        } else {
+          setStaffRoles(await fetchStaffRoles());
+        }
       } else if (activeTab === 'audit' && isAdminOrDev) {
         setAuditLogs(await fetchAuditLogs());
       } else if (activeTab === 'schema' && isDeveloper) {
@@ -148,14 +188,14 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [activeTab, isAdminOrDev, isDeveloper, isStaff, profile, ticketStatusFilter]);
+  }, [activeTab, hasActiveStaffAuth, isAdminOrDev, isDeveloper, profile, ticketStatusFilter]);
 
   useEffect(() => {
     void loadTab();
   }, [loadTab]);
 
   useEffect(() => {
-    if (!selectedTicket || !isStaff) {
+    if (!selectedTicket || !hasActiveStaffAuth) {
       setTicketMessages([]);
       setInternalNotes([]);
       return;
@@ -171,7 +211,7 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
       .then((notes) => setInternalNotes(notes))
       .catch(() => {});
     return () => unsub();
-  }, [selectedTicket?.id, isStaff]);
+  }, [selectedTicket?.id, hasActiveStaffAuth]);
 
   if (!profile || !isStaff || profile.accountStatus === 'suspended') {
     return (
@@ -814,26 +854,133 @@ export const StaffPortalScreen: React.FC<StaffPortalScreenProps> = ({
               </div>
             )}
 
-            <div className="space-y-2">
-              <div className="text-xs font-black text-slate-700 dark:text-slate-300">
-                أعضاء الفريق المعيّنون حالياً ({staffRoles.length})
+            {isDeveloper ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-black text-slate-700 dark:text-slate-300">
+                    جميع المستخدمين المسجّلين ({allUsers.length}) · مرتبون أبجديًا مع أولوية الإدارة
+                  </div>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void loadTab()}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    <span>تحديث القائمة</span>
+                  </button>
+                </div>
+
+                {usersHitLimit && (
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 px-3 py-2 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+                    يُعرض أول 100 حساب مسجّل. للوصول إلى أي حساب آخر استخدم البحث بالمعرّف أعلاه.
+                  </div>
+                )}
+
+                {loading && allUsers.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center text-xs font-bold text-slate-500">
+                    جارٍ تحميل المستخدمين...
+                  </div>
+                ) : (
+                  (() => {
+                    const q = lookupInput.trim().toLowerCase();
+                    const filtered = q
+                      ? allUsers.filter(
+                          (entry) =>
+                            entry.profile.displayName.toLowerCase().includes(q) ||
+                            entry.profile.username.toLowerCase().includes(q) ||
+                            entry.profile.normalizedUsername.includes(q),
+                        )
+                      : allUsers;
+
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center text-xs font-bold text-slate-500">
+                          {q ? 'لا توجد نتائج مطابقة ضمن القائمة المحمّلة. اضغط «بحث عن حساب» للبحث الدقيق.' : 'لا يوجد مستخدمون مسجّلون بعد.'}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-2 max-h-[520px] overflow-y-auto pl-1">
+                        {filtered.map((entry) => {
+                          const badge = ROLE_BADGE_META[entry.role];
+                          const isSelected = lookedUpUser?.profile.uid === entry.profile.uid;
+                          const isSuspended = entry.profile.accountStatus === 'suspended';
+                          return (
+                            <button
+                              key={entry.profile.uid}
+                              type="button"
+                              onClick={async () => {
+                                setErrorMsg(null);
+                                try {
+                                  const res = await lookupUserByUsername(entry.profile.username);
+                                  if (res) {
+                                    setLookedUpUser(res);
+                                    setAssignRoleChoice(
+                                      res.role === 'student'
+                                        ? 'moderator'
+                                        : (res.role as 'moderator' | 'admin' | 'developer'),
+                                    );
+                                  }
+                                } catch (err) {
+                                  setErrorMsg(formatFirestoreUserError(err, 'تعذّر فتح بيانات المستخدم.'));
+                                }
+                              }}
+                              className={`w-full text-right rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs transition cursor-pointer ${
+                                isSelected
+                                  ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="font-black text-slate-900 dark:text-slate-100 truncate">
+                                  {entry.profile.displayName || entry.profile.username}
+                                </div>
+                                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400" dir="ltr">
+                                  @{entry.profile.username}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isSuspended && (
+                                  <span className="px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 font-black">
+                                    مقيّد
+                                  </span>
+                                )}
+                                <span className={`px-2.5 py-1 rounded-lg border font-black ${badge.cls}`}>
+                                  {badge.label}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
+                )}
               </div>
-              {staffRoles.map((sr) => (
-                <div
-                  key={sr.uid}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between text-xs"
-                >
-                  <div>
-                    <span className="font-black">
-                      {sr.profile ? `${sr.profile.displayName} (@${sr.profile.username})` : sr.uid}
+            ) : (
+              <div className="space-y-2">
+                <div className="text-xs font-black text-slate-700 dark:text-slate-300">
+                  أعضاء الفريق المعيّنون حالياً ({staffRoles.length})
+                </div>
+                {staffRoles.map((sr) => (
+                  <div
+                    key={sr.uid}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <span className="font-black">
+                        {sr.profile ? `${sr.profile.displayName} (@${sr.profile.username})` : sr.uid}
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 font-black">
+                      {sr.role}
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 font-black">
-                    {sr.role}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

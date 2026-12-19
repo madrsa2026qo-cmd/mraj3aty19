@@ -438,6 +438,7 @@ interface ChallengeExamScreenProps {
   challengeTimerEnabled: boolean;
   challengeSecondsLeft: number;
   showDifficultyBadge?: boolean;
+  requireAnswerConfirmation?: boolean;
   onSelectPendingOption: (optIdx: number) => void;
   onConfirmAnswer: () => void;
   onNavigate: (delta: number) => void;
@@ -455,6 +456,7 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
   challengeTimerEnabled,
   challengeSecondsLeft,
   showDifficultyBadge = true,
+  requireAnswerConfirmation = true,
   onSelectPendingOption,
   onConfirmAnswer,
   onNavigate,
@@ -471,7 +473,12 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
   const lockedCount = challengeLocked.filter(Boolean).length;
   const pct = total > 0 ? Math.round((lockedCount / total) * 100) : 0;
   const isLocked = challengeLocked[challengeIndex];
-  const selectedOpt = isLocked ? challengeAnswers[challengeIndex] : challengePendingOption;
+  const canProceed = isLocked || !requireAnswerConfirmation;
+  const selectedOpt = requireAnswerConfirmation
+    ? isLocked
+      ? challengeAnswers[challengeIndex]
+      : challengePendingOption
+    : (challengeAnswers[challengeIndex] ?? challengePendingOption);
   const letters = ['أ', 'ب', 'ج', 'د'];
   const diffMap = {
     easy: { label: 'سهل', dotCls: 'bg-emerald-500' },
@@ -571,7 +578,7 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
                 <button
                   key={optIdx}
                   type="button"
-                  disabled={isLocked}
+                  disabled={requireAnswerConfirmation && isLocked}
                   onClick={() => onSelectPendingOption(optIdx)}
                   className={`w-full text-right p-4 rounded-2xl border-2 flex items-center gap-3 text-sm sm:text-base font-bold transition ${cls}`}
                 >
@@ -584,31 +591,33 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              {isLocked ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>تم اعتماد إجابتك لهذا السؤال.</span>
-                </>
-              ) : (
-                <span>اختر أحد الخيارات ثم اضغط «اعتماد الإجابة».</span>
-              )}
+          {requireAnswerConfirmation && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                {isLocked ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                    <span>تم اعتماد إجابتك لهذا السؤال.</span>
+                  </>
+                ) : (
+                  <span>اختر أحد الخيارات ثم اضغط «اعتماد الإجابة».</span>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={onConfirmAnswer}
+                className={`px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-xs transition inline-flex items-center gap-1.5 ${
+                  isLocked ? 'opacity-50' : ''
+                }`}
+              >
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>اعتماد الإجابة</span>
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={isLocked}
-              onClick={onConfirmAnswer}
-              className={`px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-xs transition inline-flex items-center gap-1.5 ${
-                isLocked ? 'opacity-50' : ''
-              }`}
-            >
-              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>اعتماد الإجابة</span>
-            </button>
-          </div>
+          )}
 
-          {!isLocked && challengeIndex < total - 1 && (
+          {requireAnswerConfirmation && !isLocked && challengeIndex < total - 1 && (
             <div className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>يجب اختيار واعتماد إجابة السؤال الحالي للانتقال إلى السؤال التالي.</span>
@@ -626,10 +635,10 @@ export const ChallengeExamScreen: React.FC<ChallengeExamScreenProps> = ({
             </button>
             <button
               type="button"
-              aria-disabled={!isLocked}
-              onClick={() => (challengeIndex === total - 1 && isLocked ? setReviewOpen(true) : onNavigate(1))}
+              aria-disabled={!canProceed}
+              onClick={() => (challengeIndex === total - 1 && canProceed ? setReviewOpen(true) : onNavigate(1))}
               className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition inline-flex items-center gap-1.5 ${
-                isLocked
+                canProceed
                   ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
                   : 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
               }`}

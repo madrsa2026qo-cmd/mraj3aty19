@@ -205,10 +205,12 @@ service cloud.firestore {
           'defaultNoTimer', 'showDifficultyBadge', 'englishAudioSpeed', 'autoPlayEnglishAudio'
         ])
         && data.stageSettings.keys().hasOnly([
-          'defaultInstantFeedback', 'defaultQuestionCount', 'defaultDurationMinutes',
-          'defaultNoTimer', 'showDifficultyBadge', 'englishAudioSpeed', 'autoPlayEnglishAudio'
+          'defaultInstantFeedback', 'requireAnswerConfirmation', 'defaultQuestionCount',
+          'defaultDurationMinutes', 'defaultNoTimer', 'showDifficultyBadge',
+          'englishAudioSpeed', 'autoPlayEnglishAudio'
         ])
         && data.stageSettings.defaultInstantFeedback is bool
+        && (!('requireAnswerConfirmation' in data.stageSettings) || data.stageSettings.requireAnswerConfirmation is bool)
         && data.stageSettings.defaultQuestionCount in [5, 10, 15, 20]
         && data.stageSettings.defaultDurationMinutes in [15, 30, 45, 60]
         && data.stageSettings.defaultNoTimer is bool
@@ -389,49 +391,49 @@ service cloud.firestore {
     }
 
     function isValidDailySubjectBucket(b) {
-      return b is map
-        && b.keys().hasAll(['answered', 'correct', 'wrong', 'exams', 'durationSeconds'])
-        && b.keys().hasOnly(['answered', 'correct', 'wrong', 'exams', 'durationSeconds'])
-        && b.answered is int && b.answered >= 0 && b.answered <= 50000
-        && b.correct is int && b.correct >= 0 && b.correct <= b.answered
-        && b.wrong is int && b.wrong == b.answered - b.correct
-        && b.exams is int && b.exams >= 0 && b.exams <= 5000
-        && b.durationSeconds is int && b.durationSeconds >= 0 && b.durationSeconds <= 864000;
+      let a = b.answered;
+      let c = b.correct;
+      let w = b.wrong;
+      let e = b.exams;
+      let d = b.durationSeconds;
+      return b is map && b.size() == 5
+        && a is int && a >= 0 && a <= 50000
+        && c is int && c >= 0 && c <= a
+        && w is int && w == a - c
+        && e is int && e >= 0 && e <= 5000
+        && d is int && d >= 0 && d <= 864000;
     }
 
     function isValidDailyPerformance(data) {
-      return data.keys().hasAll([
-          'uid', 'dateKey', 'totalAnswered', 'totalCorrect', 'totalWrong', 'totalUnanswered',
-          'completedExams', 'totalDurationSeconds', 'bestAccuracyPercent', 'bySubject',
-          'schemaVersion', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'uid', 'dateKey', 'totalAnswered', 'totalCorrect', 'totalWrong', 'totalUnanswered',
-          'completedExams', 'totalDurationSeconds', 'bestAccuracyPercent', 'bySubject',
-          'schemaVersion', 'updatedAt'
-        ])
+      let s = data.bySubject;
+      let ta = data.totalAnswered;
+      let tc = data.totalCorrect;
+      let tw = data.totalWrong;
+      let tu = data.totalUnanswered;
+      let ce = data.completedExams;
+      let td = data.totalDurationSeconds;
+      let ba = data.bestAccuracyPercent;
+      let sv = data.schemaVersion;
+      return data is map && data.size() == 12
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
         && isValidDateKey(data.dateKey)
-        && data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 50000
-        && data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAnswered
-        && data.totalWrong is int && data.totalWrong == data.totalAnswered - data.totalCorrect
-        && data.totalUnanswered is int && data.totalUnanswered >= 0 && data.totalUnanswered <= 50000
-        && data.completedExams is int && data.completedExams >= 0 && data.completedExams <= 5000
-        && data.totalDurationSeconds is int && data.totalDurationSeconds >= 0 && data.totalDurationSeconds <= 864000
-        && (data.bestAccuracyPercent is int || data.bestAccuracyPercent is float)
-        && data.bestAccuracyPercent >= 0 && data.bestAccuracyPercent <= 100
-        && data.bySubject is map
-        && data.bySubject.keys().hasAll(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
-        && data.bySubject.keys().hasOnly(['biology', 'kifayat', 'chemistry', 'english', 'critical_thinking', 'quran', 'digital_tech', 'math'])
-        && isValidDailySubjectBucket(data.bySubject.biology)
-        && isValidDailySubjectBucket(data.bySubject.kifayat)
-        && isValidDailySubjectBucket(data.bySubject.chemistry)
-        && isValidDailySubjectBucket(data.bySubject.english)
-        && isValidDailySubjectBucket(data.bySubject.critical_thinking)
-        && isValidDailySubjectBucket(data.bySubject.quran)
-        && isValidDailySubjectBucket(data.bySubject.digital_tech)
-        && isValidDailySubjectBucket(data.bySubject.math)
-        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10
+        && ta is int && ta >= 0 && ta <= 50000
+        && tc is int && tc >= 0 && tc <= ta
+        && tw is int && tw == ta - tc
+        && tu is int && tu >= 0 && tu <= 50000
+        && ce is int && ce >= 0 && ce <= 5000
+        && td is int && td >= 0 && td <= 864000
+        && (ba is int || ba is float) && ba >= 0 && ba <= 100
+        && s is map && s.size() == 8
+        && isValidDailySubjectBucket(s.biology)
+        && isValidDailySubjectBucket(s.kifayat)
+        && isValidDailySubjectBucket(s.chemistry)
+        && isValidDailySubjectBucket(s.english)
+        && isValidDailySubjectBucket(s.critical_thinking)
+        && isValidDailySubjectBucket(s.quran)
+        && isValidDailySubjectBucket(s.digital_tech)
+        && isValidDailySubjectBucket(s.math)
+        && sv is int && sv >= 1 && sv <= 10
         && data.updatedAt is timestamp;
     }
 
@@ -557,7 +559,7 @@ service cloud.firestore {
         || isAdmin()
         || isDeveloper()
       );
-      allow list: if false;
+      allow list: if isDeveloper() && isBoundedList(100);
       allow create: if isValidId(uid)
         && isOwner(uid)
         && !isEmailRestricted()
@@ -844,26 +846,26 @@ service cloud.firestore {
         allow get: if isValidId(uid) && prefId in ['glossary', 'performanceGoals'] && (isOwner(uid) || isAdmin() || isDeveloper());
         allow list: if false;
         allow create: if isValidId(uid)
-          && isActiveUser()
           && isOwner(uid)
           && incoming().uid == uid
           && incoming().updatedAt == request.time
           && (
-            (prefId == 'glossary' && isValidGlossaryProgress(incoming()))
-            || (prefId == 'performanceGoals' && isValidPerformanceGoals(incoming()))
+            (isActiveUser() && prefId == 'glossary' && isValidGlossaryProgress(incoming()))
+            || ((isActiveUser() || isBootstrappedDeveloper()) && prefId == 'performanceGoals' && isValidPerformanceGoals(incoming()))
           );
         allow update: if isValidId(uid)
-          && isActiveUser()
           && isOwner(uid)
           && incoming().uid == existing().uid
           && incoming().updatedAt == request.time
           && (
-            (prefId == 'glossary'
+            (isActiveUser()
+              && prefId == 'glossary'
               && isValidGlossaryProgress(incoming())
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'savedKeys', 'masteredKeys', 'schemaVersion', 'updatedAt'
               ]))
-            || (prefId == 'performanceGoals'
+            || ((isActiveUser() || isBootstrappedDeveloper())
+              && prefId == 'performanceGoals'
               && isValidPerformanceGoals(incoming())
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'dailyQuestionTarget', 'weeklyQuestionTarget', 'schemaVersion', 'updatedAt'
@@ -879,7 +881,7 @@ service cloud.firestore {
         allow get: if isValidId(uid) && isValidId(attemptId) && (isOwner(uid) || isAdmin() || isDeveloper());
         allow list: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper()) && isBoundedList(100);
         allow create: if isValidId(uid) && isValidId(attemptId)
-          && isActiveUser()
+          && (isActiveUser() || isBootstrappedDeveloper())
           && isOwner(uid)
           && isValidPerformanceAttempt(incoming())
           && incoming().uid == uid
@@ -896,14 +898,14 @@ service cloud.firestore {
         allow get: if isValidId(uid) && isValidDateKey(dateKey) && (isOwner(uid) || isAdmin() || isDeveloper());
         allow list: if isValidId(uid) && (isOwner(uid) || isAdmin() || isDeveloper()) && isBoundedList(90);
         allow create: if isValidId(uid) && isValidDateKey(dateKey)
-          && isActiveUser()
+          && (isActiveUser() || isBootstrappedDeveloper())
           && isOwner(uid)
           && isValidDailyPerformance(incoming())
           && incoming().uid == uid
           && incoming().dateKey == dateKey
           && incoming().updatedAt == request.time;
         allow update: if isValidId(uid) && isValidDateKey(dateKey)
-          && isActiveUser()
+          && (isActiveUser() || isBootstrappedDeveloper())
           && isOwner(uid)
           && isValidDailyPerformance(incoming())
           && incoming().uid == existing().uid

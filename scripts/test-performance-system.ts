@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  ALL_SUBJECT_KEYS,
   applyAttemptToRollup,
   buildAttemptRecord,
   buildRollupsFromAttempts,
@@ -11,7 +12,10 @@ import {
   getSaudiWeekDates,
   sanitizePerformanceGoals,
 } from '../src/utils/performanceEngine';
-import { combineCloudAndPendingPerformance } from '../src/services/performanceService';
+import {
+  combineCloudAndPendingPerformance,
+  isTransientOfflineError,
+} from '../src/services/performanceService';
 import { PerformanceAttemptRecord, ShuffledQuestion } from '../src/types';
 
 function makeMockQuestion(id: string, answerIdx = 0): ShuffledQuestion {
@@ -329,6 +333,43 @@ test('firestore.rules and firebase-blueprint.json contain all performance collec
   assert.ok(rules.includes('match /performanceAttempts/{attemptId}'));
   assert.ok(rules.includes('match /dailyPerformance/{dateKey}'));
   assert.ok(rules.includes('allow update: if false;'));
+});
+
+// 8. Exact write payload schema parity & permission-vs-offline classification
+test('Generated attempt & rollup payloads match all Firestore rule key/invariant checks', () => {
+  const questions = Array.from({ length: 5 }, (_, i) => makeMockQuestion(`q${i}`, 0));
+  const att = buildAttemptRecord({
+    uid: 'Jb9mCVqHb8RZNbRrpvgSkOZl0Qe2',
+    attemptId: 'exam_mxq1d2em_516680ac88',
+    mode: 'exam',
+    subject: 'math',
+    questions,
+    userAnswers: [0, 0, 0, 1, null],
+    startTimeMs: Date.UTC(2026, 11, 16, 11, 15, 0),
+    endTimeMs: Date.UTC(2026, 11, 16, 11, 17, 17),
+  });
+  assert.ok(att);
+  assert.match(att.uid, /^[a-zA-Z0-9_\-]{1,128}$/);
+  assert.match(att.attemptId, /^[a-zA-Z0-9_\-]{1,96}$/);
+  assert.match(att.dateKey, /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
+  assert.equal(att.wrongCount, att.answeredQuestions - att.correctCount);
+  assert.equal(att.unansweredCount, att.totalQuestions - att.answeredQuestions);
+
+  const rollup = applyAttemptToRollup(null, att);
+  assert.equal(rollup.totalWrong, rollup.totalAnswered - rollup.totalCorrect);
+  assert.deepEqual(Object.keys(rollup.bySubject).sort(), [...ALL_SUBJECT_KEYS].sort());
+  for (const subj of ALL_SUBJECT_KEYS) {
+    const b = rollup.bySubject[subj];
+    assert.equal(b.wrong, b.answered - b.correct);
+  }
+});
+
+test('isTransientOfflineError queues network/aborted errors but never hides permission-denied', () => {
+  assert.equal(isTransientOfflineError(new Error('Missing or insufficient permissions.')), false);
+  assert.equal(isTransientOfflineError(new Error('permission-denied')), false);
+  assert.equal(isTransientOfflineError(new Error('unavailable: The service is currently unavailable.')), true);
+  assert.equal(isTransientOfflineError(new Error('Failed to get document because the client is offline.')), true);
+  assert.equal(isTransientOfflineError(new Error('aborted: Transaction lock contention')), true);
 });
 
 console.log(`\nAll ${passed} performance analytics tests passed.`);

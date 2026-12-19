@@ -201,7 +201,14 @@ export const PerformanceDashboard: React.FC<PerformanceDashboardProps> = ({
         </div>
       </div>
 
-      {!snapshot.hasAnyData && legacySavedExamsCount > 0 && (
+      {loading && !snapshot.hasAnyData && (
+        <div className="rounded-2xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 px-4 py-3 text-xs font-bold text-teal-900 dark:text-teal-200 leading-relaxed flex items-center gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+          <span>جارٍ استرجاع بيانات «أدائي» من حسابك السحابي...</span>
+        </div>
+      )}
+
+      {!loading && !snapshot.hasAnyData && legacySavedExamsCount > 0 && (
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-4 py-3 text-xs font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
           ملاحظة حول السجلات السابقة: لديك {legacySavedExamsCount} اختبارات محفوظة سابقاً لا تحتوي على توقيت البدء والانتهاء أو عدد الأسئلة المتروكة، لذا يبدأ «أدائي» برصد محاولاتك المكتملة الجديدة من الآن بدقة كاملة دون تخمين تواريخ سابقة.
         </div>
@@ -434,7 +441,9 @@ export const PerformanceDashboard: React.FC<PerformanceDashboardProps> = ({
 
           {today.answeredQuestions === 0 ? (
             <div className="py-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-              لم تسجل محاولات مكتملة اليوم بعد. أكمل اختباراً ليظهر توزيع نشاطك اليومي هنا تلقائياً.
+              {loading && !snapshot.hasAnyData
+                ? 'جارٍ تحميل سجل النشاط اليومي من السحابة...'
+                : 'لم تسجل محاولات مكتملة اليوم بعد. أكمل اختباراً ليظهر توزيع نشاطك اليومي هنا تلقائياً.'}
             </div>
           ) : (
             <div className="grid grid-cols-12 sm:grid-cols-[repeat(24,minmax(0,1fr))] gap-1.5 items-end pt-3" dir="ltr">

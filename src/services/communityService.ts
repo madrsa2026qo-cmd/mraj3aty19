@@ -41,6 +41,13 @@ import { auth, db } from './firebase';
 import { formatFirestoreUserError, handleFirestoreError, OperationType } from './firestoreErrors';
 import { CURRENT_SCHEMA_VERSION } from './firestoreMigrations';
 
+function hasVerifiedAuthSession(expectedUid?: string): boolean {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return false;
+  if (expectedUid && user.uid !== expectedUid) return false;
+  return true;
+}
+
 // ==================== Announcements ====================
 
 export async function fetchActiveAnnouncements(): Promise<AnnouncementDoc[]> {
@@ -59,6 +66,7 @@ export async function fetchActiveAnnouncements(): Promise<AnnouncementDoc[]> {
 }
 
 export async function fetchAllAnnouncementsForAdmin(): Promise<AnnouncementDoc[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const q = query(collection(db, 'announcements'), orderBy('publishedAt', 'desc'), limit(10));
     const snap = await getDocs(q);
@@ -154,6 +162,7 @@ export async function deleteAnnouncement(params: {
 // ==================== Support Tickets & Messages ====================
 
 export async function fetchMyTickets(uid: string): Promise<SupportTicketDoc[]> {
+  if (!uid || !hasVerifiedAuthSession(uid)) return [];
   try {
     const q = query(
       collection(db, 'supportTickets'),
@@ -169,6 +178,7 @@ export async function fetchMyTickets(uid: string): Promise<SupportTicketDoc[]> {
 }
 
 export async function fetchAllTicketsForStaff(statusFilter: TicketStatus | 'all' = 'all'): Promise<SupportTicketDoc[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const q =
       statusFilter === 'all'
@@ -287,6 +297,10 @@ export function subscribeTicketMessages(
   onUpdate: (messages: TicketMessageDoc[]) => void,
   onError?: (msg: string) => void,
 ): Unsubscribe {
+  if (!hasVerifiedAuthSession()) {
+    onUpdate([]);
+    return () => {};
+  }
   const q = query(
     collection(db, 'supportTickets', ticketId, 'messages'),
     orderBy('createdAt', 'asc'),
@@ -298,6 +312,7 @@ export function subscribeTicketMessages(
       onUpdate(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TicketMessageDoc, 'id'>) })));
     },
     (err) => {
+      if (!hasVerifiedAuthSession()) return;
       if (onError) onError(formatFirestoreUserError(err, 'تعذّر تحميل رسائل التذكرة.'));
       else handleFirestoreError(err, OperationType.LIST, `supportTickets/${ticketId}/messages`);
     },
@@ -329,6 +344,7 @@ export async function sendTicketMessage(params: {
 }
 
 export async function fetchTicketInternalNotes(ticketId: string): Promise<TicketInternalNoteDoc[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const q = query(
       collection(db, 'supportTickets', ticketId, 'internalNotes'),
@@ -367,6 +383,7 @@ export async function addTicketInternalNote(params: {
 // ==================== Private Feedback ====================
 
 export async function fetchMyFeedbackItems(uid: string): Promise<FeedbackItemDoc[]> {
+  if (!uid || !hasVerifiedAuthSession(uid)) return [];
   try {
     const q = query(
       collection(db, 'feedbackItems'),
@@ -382,6 +399,7 @@ export async function fetchMyFeedbackItems(uid: string): Promise<FeedbackItemDoc
 }
 
 export async function fetchAllFeedbackItemsForAdmin(): Promise<FeedbackItemDoc[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const q = query(collection(db, 'feedbackItems'), orderBy('createdAt', 'desc'), limit(30));
     const snap = await getDocs(q);
@@ -494,6 +512,7 @@ export async function writeAuditLog(params: {
 }
 
 export async function fetchStaffRoles(): Promise<(StaffRoleDoc & { profile?: PublicUserProfile | null })[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const snap = await getDocs(query(collection(db, 'roles'), limit(50)));
     const roles = snap.docs.map((d) => d.data() as StaffRoleDoc);
@@ -510,6 +529,87 @@ export async function fetchStaffRoles(): Promise<(StaffRoleDoc & { profile?: Pub
   }
 }
 
+export interface DeveloperUserDirectoryEntry {
+  profile: PublicUserProfile;
+  role: UserRole;
+  hasRoleDoc: boolean;
+}
+
+const ROLE_SORT_PRIORITY: Record<UserRole, number> = {
+  developer: 0,
+  admin: 1,
+  moderator: 2,
+  student: 3,
+};
+
+export function sortUsersWithStaffPriority(entries: DeveloperUserDirectoryEntry[]): DeveloperUserDirectoryEntry[] {
+  return [...entries].sort((a, b) => {
+    const rankDiff = ROLE_SORT_PRIORITY[a.role] - ROLE_SORT_PRIORITY[b.role];
+    if (rankDiff !== 0) return rankDiff;
+    const nameA = (a.profile.displayName || a.profile.username || '').trim();
+    const nameB = (b.profile.displayName || b.profile.username || '').trim();
+    const nameDiff = nameA.localeCompare(nameB, 'ar', { sensitivity: 'base' });
+    if (nameDiff !== 0) return nameDiff;
+    return (a.profile.normalizedUsername || '').localeCompare(b.profile.normalizedUsername || '', 'en');
+  });
+}
+
+export async function fetchAllUsersForDeveloper(): Promise<{
+  users: DeveloperUserDirectoryEntry[];
+  staffRoles: (StaffRoleDoc & { profile?: PublicUserProfile | null })[];
+  hitLimit: boolean;
+}> {
+  if (!hasVerifiedAuthSession()) return { users: [], staffRoles: [], hitLimit: false };
+  try {
+    const [usersSnap, rolesSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users'), limit(100))),
+      getDocs(query(collection(db, 'roles'), limit(50))),
+    ]);
+
+    const roleMap = new Map<string, StaffRoleDoc>();
+    const roles = rolesSnap.docs.map((d) => {
+      const data = d.data() as StaffRoleDoc;
+      roleMap.set(data.uid, data);
+      return data;
+    });
+
+    const profileMap = new Map<string, PublicUserProfile>();
+    const rawEntries: DeveloperUserDirectoryEntry[] = usersSnap.docs.map((d) => {
+      const profile = d.data() as PublicUserProfile;
+      profileMap.set(profile.uid, profile);
+      const roleDoc = roleMap.get(profile.uid);
+      const roleVal = roleDoc?.role;
+      const role: UserRole =
+        roleVal === 'developer' || roleVal === 'admin' || roleVal === 'moderator' ? roleVal : 'student';
+      return {
+        profile,
+        role,
+        hasRoleDoc: Boolean(roleDoc),
+      };
+    });
+
+    const users = sortUsersWithStaffPriority(rawEntries);
+    const staffRoles = [...roles]
+      .sort((a, b) => {
+        const ra = ROLE_SORT_PRIORITY[a.role] ?? 3;
+        const rb = ROLE_SORT_PRIORITY[b.role] ?? 3;
+        if (ra !== rb) return ra - rb;
+        const na = (profileMap.get(a.uid)?.displayName || profileMap.get(a.uid)?.username || a.uid).trim();
+        const nb = (profileMap.get(b.uid)?.displayName || profileMap.get(b.uid)?.username || b.uid).trim();
+        return na.localeCompare(nb, 'ar', { sensitivity: 'base' });
+      })
+      .map((r) => ({ ...r, profile: profileMap.get(r.uid) ?? null }));
+
+    return {
+      users,
+      staffRoles,
+      hitLimit: usersSnap.size >= 100,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'users');
+  }
+}
+
 export interface LookedUpUserRecord {
   profile: PublicUserProfile;
   privateIdentity: PrivateUserIdentity | null;
@@ -518,6 +618,7 @@ export interface LookedUpUserRecord {
 }
 
 export async function lookupUserByUsername(rawUsername: string): Promise<LookedUpUserRecord | null> {
+  if (!hasVerifiedAuthSession()) return null;
   const v = validateUsernameInput(rawUsername);
   if (!v.valid) {
     throw new Error(v.error || 'صيغة اسم المستخدم غير صحيحة.');
@@ -724,6 +825,7 @@ export async function setAccountStatusByAdmin(params: {
 }
 
 export async function fetchAuditLogs(): Promise<AuditLogDoc[]> {
+  if (!hasVerifiedAuthSession()) return [];
   try {
     const q = query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(50));
     const snap = await getDocs(q);

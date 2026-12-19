@@ -16,6 +16,7 @@ export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'legendary';
 
 export type ScreenId =
   | 'portal-welcome-screen'
+  | 'portal-device-screen'
   | 'portal-grades-screen'
   | 'portal-terms-screen'
   | 'subjects-screen'
@@ -362,6 +363,7 @@ export interface GlobalSettings {
 
 export interface StageSettings {
   defaultInstantFeedback: boolean;
+  requireAnswerConfirmation: boolean;
   defaultQuestionCount: number;
   defaultDurationMinutes: number;
   defaultNoTimer: boolean;

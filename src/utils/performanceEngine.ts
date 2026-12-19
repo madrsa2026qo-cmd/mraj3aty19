@@ -311,11 +311,11 @@ export function applyAttemptToRollup(
     : createEmptyDailyRollup(attempt.uid, attempt.dateKey);
 
   const prevBucket = base.bySubject[attempt.subject] || createEmptyDailyBucket();
-  const nextBucketAnswered = prevBucket.answered + attempt.answeredQuestions;
-  const nextBucketCorrect = prevBucket.correct + attempt.correctCount;
+  const nextBucketAnswered = Math.min(50000, prevBucket.answered + attempt.answeredQuestions);
+  const nextBucketCorrect = Math.min(nextBucketAnswered, prevBucket.correct + attempt.correctCount);
 
-  const nextTotalAnswered = base.totalAnswered + attempt.answeredQuestions;
-  const nextTotalCorrect = base.totalCorrect + attempt.correctCount;
+  const nextTotalAnswered = Math.min(50000, base.totalAnswered + attempt.answeredQuestions);
+  const nextTotalCorrect = Math.min(nextTotalAnswered, base.totalCorrect + attempt.correctCount);
 
   return {
     uid: attempt.uid,
@@ -323,9 +323,9 @@ export function applyAttemptToRollup(
     totalAnswered: nextTotalAnswered,
     totalCorrect: nextTotalCorrect,
     totalWrong: nextTotalAnswered - nextTotalCorrect,
-    totalUnanswered: base.totalUnanswered + attempt.unansweredCount,
-    completedExams: base.completedExams + 1,
-    totalDurationSeconds: base.totalDurationSeconds + attempt.durationSeconds,
+    totalUnanswered: Math.min(50000, base.totalUnanswered + attempt.unansweredCount),
+    completedExams: Math.min(5000, base.completedExams + 1),
+    totalDurationSeconds: Math.min(864000, base.totalDurationSeconds + attempt.durationSeconds),
     bestAccuracyPercent: Math.max(base.bestAccuracyPercent, attempt.accuracyPercent),
     bySubject: {
       ...base.bySubject,
@@ -333,8 +333,65 @@ export function applyAttemptToRollup(
         answered: nextBucketAnswered,
         correct: nextBucketCorrect,
         wrong: nextBucketAnswered - nextBucketCorrect,
-        exams: prevBucket.exams + 1,
-        durationSeconds: prevBucket.durationSeconds + attempt.durationSeconds,
+        exams: Math.min(5000, prevBucket.exams + 1),
+        durationSeconds: Math.min(864000, prevBucket.durationSeconds + attempt.durationSeconds),
+      },
+    },
+    schemaVersion: 1,
+  };
+}
+
+export function removeAttemptFromRollup(
+  existing: DailyPerformanceRollup | null | undefined,
+  attempt: PerformanceAttemptRecord,
+  remainingAttemptsForDate?: PerformanceAttemptRecord[],
+): DailyPerformanceRollup | null {
+  if (!existing) return null;
+  const base = normalizeDailyRollup(existing, attempt.uid, attempt.dateKey);
+  const nextTotalAnswered = Math.max(0, base.totalAnswered - attempt.answeredQuestions);
+  const nextCompletedExams = Math.max(0, base.completedExams - 1);
+  if (nextTotalAnswered === 0 && nextCompletedExams === 0) {
+    return null;
+  }
+
+  const nextTotalCorrect = Math.max(
+    0,
+    Math.min(nextTotalAnswered, base.totalCorrect - attempt.correctCount),
+  );
+  const prevBucket = base.bySubject[attempt.subject] || createEmptyDailyBucket();
+  const nextBucketAnswered = Math.max(0, prevBucket.answered - attempt.answeredQuestions);
+  const nextBucketCorrect = Math.max(
+    0,
+    Math.min(nextBucketAnswered, prevBucket.correct - attempt.correctCount),
+  );
+
+  let nextBestAccuracy = base.bestAccuracyPercent;
+  if (remainingAttemptsForDate) {
+    const forDay = remainingAttemptsForDate.filter((a) => a.dateKey === attempt.dateKey);
+    if (forDay.length > 0) {
+      nextBestAccuracy = Math.max(...forDay.map((a) => a.accuracyPercent));
+    } else if (base.bestAccuracyPercent === attempt.accuracyPercent) {
+      nextBestAccuracy = computeAccuracyPercent(nextTotalCorrect, nextTotalAnswered);
+    }
+  }
+
+  return {
+    ...base,
+    totalAnswered: nextTotalAnswered,
+    totalCorrect: nextTotalCorrect,
+    totalWrong: nextTotalAnswered - nextTotalCorrect,
+    totalUnanswered: Math.max(0, base.totalUnanswered - attempt.unansweredCount),
+    completedExams: nextCompletedExams,
+    totalDurationSeconds: Math.max(0, base.totalDurationSeconds - attempt.durationSeconds),
+    bestAccuracyPercent: nextBestAccuracy,
+    bySubject: {
+      ...base.bySubject,
+      [attempt.subject]: {
+        answered: nextBucketAnswered,
+        correct: nextBucketCorrect,
+        wrong: nextBucketAnswered - nextBucketCorrect,
+        exams: Math.max(0, prevBucket.exams - 1),
+        durationSeconds: Math.max(0, prevBucket.durationSeconds - attempt.durationSeconds),
       },
     },
     schemaVersion: 1,

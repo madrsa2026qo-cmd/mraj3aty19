@@ -40,6 +40,7 @@ import { auth, db, googleProvider } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { clearAllUserPerformanceStorage } from './performanceService';
 import { CURRENT_SCHEMA_VERSION, upgradeUserProfile, upgradeUserSettings } from './firestoreMigrations';
+import { logPerfDiag } from '../utils/perfDiagnostics';
 
 const BOOTSTRAP_DEV_EMAIL_SHA256 = 'ab10f36772a63bf1bc533ac6ff87d926ed4515a1ed3ec844e9f6e299bd1cc0d7';
 
@@ -183,6 +184,31 @@ export async function loadUserSessionData(firebaseUser: User): Promise<LoadedSes
       cloudSettings: null,
       isRestricted,
     };
+  }
+
+  const rawProfile = profileSnap.data() as Record<string, unknown>;
+  logPerfDiag('auth:rawUserDoc', rawProfile.accountStatus === 'active' ? 'ok' : 'warn', {
+    uid,
+    hasAccountStatus: 'accountStatus' in rawProfile,
+    rawAccountStatus: rawProfile.accountStatus ?? null,
+    hasSchemaVersion: 'schemaVersion' in rawProfile,
+    profileKeys: Object.keys(rawProfile),
+    isBootstrappedDev,
+  });
+
+  if (isBootstrappedDev && rawProfile.accountStatus !== 'active') {
+    try {
+      await updateDoc(doc(db, 'users', uid), {
+        accountStatus: 'active',
+        updatedAt: serverTimestamp(),
+      });
+      logPerfDiag('auth:devAccountSelfHeal', 'ok', { uid });
+    } catch (healErr) {
+      logPerfDiag('auth:devAccountSelfHeal', 'error', {
+        uid,
+        error: healErr instanceof Error ? healErr.message : String(healErr),
+      });
+    }
   }
 
   let privateSnap;

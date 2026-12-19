@@ -32,6 +32,7 @@ interface ExamScreenProps {
   eliminatedOptionsMap: Record<number, number[]>;
   isCurrentQuestionSaved: boolean;
   showDifficultyBadge?: boolean;
+  requireAnswerConfirmation?: boolean;
   onSelectOption: (optIdx: number) => void;
   onConfirmAnswer: () => void;
   onUseFiftyFifty: () => void;
@@ -54,6 +55,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
   eliminatedOptionsMap,
   isCurrentQuestionSaved,
   showDifficultyBadge = true,
+  requireAnswerConfirmation = true,
   onSelectOption,
   onConfirmAnswer,
   onUseFiftyFifty,
@@ -111,7 +113,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           };
 
   const handleNavigate = (delta: number) => {
-    if (delta > 0 && !alreadyAnswered) {
+    if (requireAnswerConfirmation && delta > 0 && !alreadyAnswered) {
       onNavigateQuestion(delta);
       return;
     }
@@ -121,7 +123,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
 
   const handleJump = (idx: number) => {
     const firstUnansweredIdx = userAnswers.findIndex((a) => a === null);
-    if (firstUnansweredIdx !== -1 && idx > firstUnansweredIdx) {
+    if (requireAnswerConfirmation && firstUnansweredIdx !== -1 && idx > firstUnansweredIdx) {
       onJumpToQuestion(idx);
       return;
     }
@@ -201,7 +203,8 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               const firstUnansweredIdx = userAnswers.findIndex((a) => a === null);
               return examQuestions.map((mapQ, idx) => {
                 const ans = userAnswers[idx];
-                const isAheadLocked = firstUnansweredIdx !== -1 && idx > firstUnansweredIdx;
+                const isAheadLocked =
+                  requireAnswerConfirmation && firstUnansweredIdx !== -1 && idx > firstUnansweredIdx;
                 let btnCls =
                   'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700';
                 if (ans !== null) {
@@ -337,7 +340,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
               <button
                 key={optIdx}
                 type="button"
-                disabled={alreadyAnswered || isEliminated}
+                disabled={isEliminated || (alreadyAnswered && (requireAnswerConfirmation || instantFeedback))}
                 onClick={() => onSelectOption(optIdx)}
                 className={`option-btn w-full text-right p-4 rounded-2xl border-2 flex items-center gap-3.5 text-sm sm:text-base font-bold ${styleCls} ${
                   isEliminated ? 'option-eliminated' : ''
@@ -352,7 +355,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           })}
         </div>
 
-        {!alreadyAnswered && pendingSelection !== null && (
+        {requireAnswerConfirmation && !alreadyAnswered && pendingSelection !== null && (
           <div className="pt-1 flex items-center justify-end">
             <button
               type="button"
@@ -397,7 +400,7 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           </div>
         )}
 
-        {!alreadyAnswered && (
+        {requireAnswerConfirmation && !alreadyAnswered && (
           <div className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 px-3.5 py-2 rounded-xl flex items-center gap-2">
             <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>يجب اختيار وتأكيد إجابة السؤال الحالي للانتقال إلى السؤال التالي.</span>
@@ -415,10 +418,10 @@ export const ExamScreen: React.FC<ExamScreenProps> = ({
           </button>
           <button
             type="button"
-            aria-disabled={!alreadyAnswered}
+            aria-disabled={requireAnswerConfirmation && !alreadyAnswered}
             onClick={() => handleNavigate(1)}
             className={`px-6 py-2.5 rounded-2xl font-bold text-sm transition inline-flex items-center gap-1.5 ${
-              alreadyAnswered
+              alreadyAnswered || !requireAnswerConfirmation
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-500 cursor-not-allowed'
             }`}

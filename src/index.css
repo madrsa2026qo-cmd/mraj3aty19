@@ -81,6 +81,49 @@ html.reduce-motion *::after {
   animation: medalPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, medalHaloPulse 2.2s infinite ease-in-out;
 }
 
+/* ==================== Experimental Motion (Reversible) ==================== */
+@keyframes mrajRippleExpand {
+  0% {
+    transform: scale(0.08);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.mraj-ripple-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mraj-ripple-clip {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mraj-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: scale(0.08);
+  will-change: transform, opacity;
+  animation: mrajRippleExpand 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html[data-motion-exp="on"]:not(.reduce-motion) button:not(:disabled):not([aria-disabled="true"]) {
+  transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-motion-exp="on"]:not(.reduce-motion) button:not(:disabled):not([aria-disabled="true"]):active {
+  scale: 0.965;
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -56,6 +56,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
 
 export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   defaultInstantFeedback: true,
+  requireAnswerConfirmation: true,
   defaultQuestionCount: 10,
   defaultDurationMinutes: 30,
   defaultNoTimer: false,
@@ -92,6 +93,7 @@ export function sanitizeStageSettings(rawObj: unknown): StageSettings {
   const p = rawObj as Record<string, unknown>;
   return {
     defaultInstantFeedback: p.defaultInstantFeedback !== false,
+    requireAnswerConfirmation: p.requireAnswerConfirmation !== false,
     defaultQuestionCount: [5, 10, 15, 20].includes(Number(p.defaultQuestionCount))
       ? Number(p.defaultQuestionCount)
       : 10,

@@ -35,6 +35,7 @@ import {
   subscribeTicketMessages,
   updateSupportTicketDescription,
 } from '../services/communityService';
+import { auth } from '../services/firebase';
 import { formatFirestoreUserError } from '../services/firestoreErrors';
 
 interface CommunityHubScreenProps {
@@ -139,6 +140,14 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
 
   const isSuspended = profile?.accountStatus === 'suspended';
 
+  const hasActiveAuthSession = Boolean(
+    isAuthenticated &&
+      profile &&
+      auth.currentUser &&
+      auth.currentUser.emailVerified &&
+      auth.currentUser.uid === profile.uid,
+  );
+
   const loadTabData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
@@ -146,8 +155,8 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
       if (activeTab === 'announcements') {
         const list = await fetchActiveAnnouncements();
         setAnnouncements(list);
-      } else if (activeTab === 'tickets' && isAuthenticated && profile) {
-        if (profile.accountStatus === 'suspended') {
+      } else if (activeTab === 'tickets') {
+        if (!hasActiveAuthSession || !profile || profile.accountStatus === 'suspended') {
           setTickets([]);
           setSelectedTicket(null);
           return;
@@ -158,8 +167,8 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
           const updated = list.find((t) => t.id === selectedTicket.id) || null;
           setSelectedTicket(updated);
         }
-      } else if (activeTab === 'feedback' && isAuthenticated && profile) {
-        if (profile.accountStatus === 'suspended') {
+      } else if (activeTab === 'feedback') {
+        if (!hasActiveAuthSession || !profile || profile.accountStatus === 'suspended') {
           setFeedbackItems([]);
           return;
         }
@@ -171,14 +180,14 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [activeTab, isAuthenticated, profile, selectedTicket?.id]);
+  }, [activeTab, hasActiveAuthSession, profile, selectedTicket?.id]);
 
   useEffect(() => {
     void loadTabData();
-  }, [activeTab, isAuthenticated, profile?.uid]);
+  }, [activeTab, hasActiveAuthSession, profile?.uid]);
 
   useEffect(() => {
-    if (!selectedTicket || !isAuthenticated) {
+    if (!selectedTicket || !hasActiveAuthSession) {
       setTicketMessages([]);
       return;
     }
@@ -188,7 +197,7 @@ export const CommunityHubScreen: React.FC<CommunityHubScreenProps> = ({
       (msg) => setErrorMsg(msg),
     );
     return () => unsub();
-  }, [selectedTicket?.id, isAuthenticated]);
+  }, [selectedTicket?.id, hasActiveAuthSession]);
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();

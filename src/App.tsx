@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -30,6 +30,7 @@ import {
 } from './components/Modals';
 import {
   ENABLE_GRADE_PORTAL,
+  PortalDeviceScreen,
   PortalGradesScreen,
   PortalTermsScreen,
   PortalWelcomeScreen,
@@ -77,12 +78,14 @@ import {
   clearCloudPerformanceData,
   clearGuestPerformanceData,
   clearUserPerformanceCache,
+  combineCloudAndPendingPerformance,
   flushPendingPerformanceOutbox,
-  getGuestPerformanceGoals,
   getPendingOutboxAttempts,
   loadCloudPerformanceData,
   loadGuestPerformanceState,
   mergeGuestPerformanceIntoCloud,
+  persistSyncedAttemptToCache,
+  readCachedCloudPerformance,
   recordAttemptWithOfflineFallback,
   saveGuestPerformanceAttempt,
   saveGuestPerformanceGoals,
@@ -127,12 +130,14 @@ import {
   sanitizeBackupPayload,
 } from './utils/backupSanitizer';
 import { resolveLessonRange } from './utils/lessonRange';
+import { logPerfDiag, registerPerfDiagReaders } from './utils/perfDiagnostics';
 import {
   applyAttemptToRollup,
   buildAttemptRecord,
   computePerformanceDashboardSnapshot,
   DEFAULT_PERFORMANCE_GOALS,
   generateAttemptId,
+  removeAttemptFromRollup,
 } from './utils/performanceEngine';
 import {
   applySiteSettingsToDom,
@@ -176,6 +181,7 @@ import {
   shuffleArray,
   SiteBackupPayload,
 } from './utils/storage';
+import { ENABLE_EXPERIMENTAL_MOTION, useButtonRippleEffect } from './utils/motionExperiment';
 
 const ALL_QUESTIONS: NormalizedQuestion[] = LESSONS_DATA.flatMap((l) => l.questions);
 
@@ -239,6 +245,8 @@ export default function App() {
   authStatusRef.current = authStatus;
   const userProfileRef = useRef<PublicUserProfile | null>(null);
   userProfileRef.current = userProfile;
+  const authSessionEpochRef = useRef<number>(0);
+  const activeAuthUidRef = useRef<string | null>(null);
   const pendingCloudSnapshotRef = useRef<CloudLearningSnapshot | null>(null);
   const cloudProgressRef = useRef<CloudUserProgressDoc | null>(null);
   const hasCloudProgressDocRef = useRef<boolean>(false);
@@ -262,14 +270,10 @@ export default function App() {
   const [glossarySavedState, setGlossarySavedState] = useState<string[]>(() => getSavedGlossaryTerms());
   const [glossaryMasteredState, setGlossaryMasteredState] = useState<string[]>(() => getMasteredGlossaryTerms());
 
-  // Performance Analytics («أدائي») state
-  const [perfGoals, setPerfGoals] = useState<PerformanceGoals>(() => getGuestPerformanceGoals());
-  const [perfRollupsByDate, setPerfRollupsByDate] = useState<Record<string, DailyPerformanceRollup>>(
-    () => loadGuestPerformanceState().rollupsByDate,
-  );
-  const [perfRecentAttempts, setPerfRecentAttempts] = useState<PerformanceAttemptRecord[]>(
-    () => loadGuestPerformanceState().recentAttempts,
-  );
+  // Performance Analytics («أدائي») state — start neutral while auth resolves so guest/previous-user data never flashes
+  const [perfGoals, setPerfGoals] = useState<PerformanceGoals>(DEFAULT_PERFORMANCE_GOALS);
+  const [perfRollupsByDate, setPerfRollupsByDate] = useState<Record<string, DailyPerformanceRollup>>({});
+  const [perfRecentAttempts, setPerfRecentAttempts] = useState<PerformanceAttemptRecord[]>([]);
   const [perfLoading, setPerfLoading] = useState<boolean>(false);
   const [perfPendingOutboxCount, setPerfPendingOutboxCount] = useState<number>(0);
   const [perfClockMs, setPerfClockMs] = useState<number>(() => Date.now());
@@ -279,6 +283,12 @@ export default function App() {
   const challengeStartTimeMsRef = useRef<number>(0);
   const activeChallengeAttemptIdRef = useRef<string | null>(null);
   const recordedAttemptIdsRef = useRef<Set<string>>(new Set());
+  const pendingPerfWritesRef = useRef<Set<Promise<unknown>>>(new Set());
+  const lastLoggedSnapKeyRef = useRef<string>('');
+  const perfGoalsRef = useRef<PerformanceGoals>(perfGoals);
+  perfGoalsRef.current = perfGoals;
+  const perfRecentAttemptsRef = useRef<PerformanceAttemptRecord[]>(perfRecentAttempts);
+  perfRecentAttemptsRef.current = perfRecentAttempts;
 
   // Achievement unlock modal queue
   const [unlockQueue, setUnlockQueue] = useState<AchievementItem[]>([]);
@@ -465,23 +475,163 @@ export default function App() {
     [perfClockMs, perfGoals, perfRecentAttempts, perfRollupsByDate],
   );
 
+  const livePerfDiagRef = useRef({
+    authStatus,
+    userProfileUid: userProfile?.uid || null,
+    accountStatus: userProfile?.accountStatus || null,
+    perfLoading,
+    perfPendingOutboxCount,
+    perfGoals,
+    perfRollupsByDate,
+    perfRecentAttempts,
+    performanceSnapshot,
+  });
+  livePerfDiagRef.current = {
+    authStatus,
+    userProfileUid: userProfile?.uid || null,
+    accountStatus: userProfile?.accountStatus || null,
+    perfLoading,
+    perfPendingOutboxCount,
+    perfGoals,
+    perfRollupsByDate,
+    perfRecentAttempts,
+    performanceSnapshot,
+  };
+
+  useEffect(() => {
+    registerPerfDiagReaders({
+      readAuth: () =>
+        auth.currentUser
+          ? {
+              uid: auth.currentUser.uid,
+              email: auth.currentUser.email,
+              emailVerified: auth.currentUser.emailVerified,
+            }
+          : null,
+      readLiveState: () => {
+        const s = livePerfDiagRef.current;
+        return {
+          authStatus: s.authStatus,
+          userProfileUid: s.userProfileUid,
+          accountStatus: s.accountStatus,
+          perfLoading: s.perfLoading,
+          perfPendingOutboxCount: s.perfPendingOutboxCount,
+          perfGoals: s.perfGoals,
+          rollupDateKeys: Object.keys(s.perfRollupsByDate),
+          recentAttemptIds: s.perfRecentAttempts.map((a) => a.attemptId),
+          snapshotTodayKey: s.performanceSnapshot.todayKey,
+          snapshotTodayAnswered: s.performanceSnapshot.today.answeredQuestions,
+          snapshotWeekAnswered: s.performanceSnapshot.week.answeredQuestions,
+          snapshotHasAnyData: s.performanceSnapshot.hasAnyData,
+        };
+      },
+    });
+  }, []);
+
+  useEffect(() => {
+    const key = [
+      authStatus,
+      userProfile?.uid || 'none',
+      perfLoading ? 'loading' : 'ready',
+      performanceSnapshot.todayKey,
+      performanceSnapshot.today.answeredQuestions,
+      performanceSnapshot.week.answeredQuestions,
+      performanceSnapshot.recentAttempts.length,
+      perfGoals.dailyQuestionTarget,
+      perfGoals.weeklyQuestionTarget,
+    ].join('|');
+    if (lastLoggedSnapKeyRef.current === key) return;
+    lastLoggedSnapKeyRef.current = key;
+    logPerfDiag('snapshot:state', 'info', {
+      authStatus,
+      profileUid: userProfile?.uid || null,
+      perfLoading,
+      todayKey: performanceSnapshot.todayKey,
+      todayAnswered: performanceSnapshot.today.answeredQuestions,
+      weekAnswered: performanceSnapshot.week.answeredQuestions,
+      recentAttemptsCount: performanceSnapshot.recentAttempts.length,
+      hasAnyData: performanceSnapshot.hasAnyData,
+      goals: perfGoals,
+    });
+  }, [
+    authStatus,
+    perfGoals,
+    perfLoading,
+    performanceSnapshot,
+    userProfile?.uid,
+  ]);
+
   const refreshCloudPerformance = useCallback(
     async (uid: string) => {
+      const requestEpoch = authSessionEpochRef.current;
+      logPerfDiag('refreshCloudPerformance:start', 'info', {
+        uid,
+        requestEpoch,
+        authCurrentUid: auth.currentUser?.uid || null,
+      });
       setPerfLoading(true);
       try {
         const data = await loadCloudPerformanceData(uid);
+        if (authSessionEpochRef.current !== requestEpoch || activeAuthUidRef.current !== uid) {
+          logPerfDiag('refreshCloudPerformance:skippedEpochMismatch', 'warn', {
+            uid,
+            requestEpoch,
+            currentEpoch: authSessionEpochRef.current,
+            activeAuthUid: activeAuthUidRef.current,
+          });
+          return;
+        }
         setPerfGoals(data.goals);
         setPerfRollupsByDate(data.rollupsByDate);
         setPerfRecentAttempts(data.recentAttempts);
-        setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
+        const pendingCount = getPendingOutboxAttempts(uid).length;
+        setPerfPendingOutboxCount(pendingCount);
+        logPerfDiag('refreshCloudPerformance:applied', 'ok', {
+          uid,
+          fromCache: data.fromCache,
+          goals: data.goals,
+          rollupDateKeys: Object.keys(data.rollupsByDate),
+          recentAttemptsCount: data.recentAttempts.length,
+          pendingOutboxCount: pendingCount,
+        });
       } catch (err) {
-        console.error(err);
+        if (authSessionEpochRef.current === requestEpoch && activeAuthUidRef.current === uid) {
+          console.error(err);
+          const cached = readCachedCloudPerformance(uid);
+          const fallback = combineCloudAndPendingPerformance({
+            uid,
+            cloudGoals: cached?.goals || DEFAULT_PERFORMANCE_GOALS,
+            cloudRollups: cached?.rollupsByDate || {},
+            cloudAttempts: cached?.recentAttempts || [],
+          });
+          setPerfRollupsByDate((prev) =>
+            Object.keys(prev).length > 0 ? prev : fallback.rollupsByDate,
+          );
+          setPerfRecentAttempts((prev) => (prev.length > 0 ? prev : fallback.recentAttempts));
+          setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
+          logPerfDiag('refreshCloudPerformance:errorFallback', 'error', {
+            uid,
+            error: err instanceof Error ? err.message : String(err),
+            fallbackRollupKeys: Object.keys(fallback.rollupsByDate),
+            fallbackAttemptsCount: fallback.recentAttempts.length,
+          });
+          showToast(formatFirestoreUserError(err, 'تعذّر تحميل بيانات «أدائي» من السحابة حالياً.'));
+        }
       } finally {
-        setPerfLoading(false);
+        if (authSessionEpochRef.current === requestEpoch) {
+          setPerfLoading(false);
+        }
       }
     },
-    [],
+    [showToast],
   );
+
+  const trackPerfWrite = useCallback(<T,>(p: Promise<T>): Promise<T> => {
+    pendingPerfWritesRef.current.add(p);
+    return p.finally(() => {
+      pendingPerfWritesRef.current.delete(p);
+    });
+  }, []);
 
   const recordCompletedAttempt = useCallback(
     (params: {
@@ -500,7 +650,7 @@ export default function App() {
       const isAuthedActive =
         authStatusRef.current === 'authenticated' &&
         profile !== null &&
-        profile.accountStatus !== 'suspended';
+        profile.accountStatus === 'active';
       const uid = isAuthedActive ? profile.uid : 'guest';
 
       const record = buildAttemptRecord({
@@ -514,6 +664,23 @@ export default function App() {
         endTimeMs: Date.now(),
         explicitDurationSeconds: params.explicitDurationSeconds,
       });
+
+      logPerfDiag('recordCompletedAttempt:captured', record ? 'info' : 'warn', {
+        attemptId,
+        mode: params.mode,
+        subject: params.subject,
+        authStatus: authStatusRef.current,
+        profileUid: profile?.uid || null,
+        accountStatus: profile?.accountStatus || null,
+        authCurrentUid: auth.currentUser?.uid || null,
+        isAuthedActive,
+        uidUsed: uid,
+        builtRecord: Boolean(record),
+        dateKey: record?.dateKey || null,
+        answeredQuestions: record?.answeredQuestions || 0,
+        correctCount: record?.correctCount || 0,
+      });
+
       if (!record) return;
 
       recordedAttemptIdsRef.current.add(attemptId);
@@ -525,49 +692,91 @@ export default function App() {
       setPerfRecentAttempts((prev) => [record, ...prev.filter((a) => a.attemptId !== record.attemptId)].slice(0, 100));
 
       if (isAuthedActive) {
-        void recordAttemptWithOfflineFallback(uid, record)
+        const requestEpoch = authSessionEpochRef.current;
+        const writePromise = recordAttemptWithOfflineFallback(uid, record)
           .then((res) => {
+            if (authSessionEpochRef.current !== requestEpoch || activeAuthUidRef.current !== uid) {
+              return res;
+            }
+            if (res.synced) {
+              persistSyncedAttemptToCache(uid, record);
+            }
             setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
             if (!res.synced) {
               showToast('تم حفظ نتيجة الاختبار محلياً وستُزامَن مع «أدائي» فور عودة الاتصال.');
             }
+            return res;
           })
-          .catch(() => {
-            showToast('تعذّر مزامنة نتيجة الاختبار مع السحابة حالياً.');
+          .catch((err) => {
+            if (authSessionEpochRef.current === requestEpoch && activeAuthUidRef.current === uid) {
+              recordedAttemptIdsRef.current.delete(attemptId);
+              const remainingAttempts = perfRecentAttemptsRef.current.filter(
+                (a) => a.attemptId !== record.attemptId,
+              );
+              setPerfRecentAttempts(remainingAttempts);
+              setPerfRollupsByDate((prev) => {
+                const reverted = removeAttemptFromRollup(
+                  prev[record.dateKey],
+                  record,
+                  remainingAttempts,
+                );
+                const next = { ...prev };
+                if (reverted) {
+                  next[record.dateKey] = reverted;
+                } else {
+                  delete next[record.dateKey];
+                }
+                return next;
+              });
+              setPerfPendingOutboxCount(getPendingOutboxAttempts(uid).length);
+              showToast(formatFirestoreUserError(err, 'تعذّر مزامنة نتيجة الاختبار مع السحابة حالياً.'));
+            }
+            throw err;
           });
+        void trackPerfWrite(writePromise).catch(() => {});
       } else {
         saveGuestPerformanceAttempt(record);
       }
     },
-    [showToast],
+    [showToast, trackPerfWrite],
   );
 
   const handleUpdatePerformanceGoals = useCallback(
     async (nextGoals: PerformanceGoals) => {
+      const previousGoals = perfGoalsRef.current;
       setPerfGoals(nextGoals);
       const profile = userProfileRef.current;
       const isAuthedActive =
         authStatusRef.current === 'authenticated' &&
         profile !== null &&
-        profile.accountStatus !== 'suspended';
+        profile.accountStatus === 'active';
 
       if (isAuthedActive) {
+        const requestEpoch = authSessionEpochRef.current;
         try {
-          const res = await savePerformanceGoalsWithOfflineFallback(profile.uid, nextGoals);
+          const res = await trackPerfWrite(
+            savePerformanceGoalsWithOfflineFallback(profile.uid, nextGoals),
+          );
           showToast(
             res.synced
               ? 'تم حفظ أهدافك الشخصية ومزامنتها سحابياً.'
               : 'تم حفظ أهدافك مؤقتاً وستُزامَن فور عودة الاتصال.',
           );
         } catch (err) {
-          showToast(formatFirestoreUserError(err, 'تعذّر حفظ الأهداف السحابية حالياً.'));
+          if (
+            authSessionEpochRef.current === requestEpoch &&
+            activeAuthUidRef.current === profile.uid
+          ) {
+            setPerfGoals(previousGoals);
+            showToast(formatFirestoreUserError(err, 'تعذّر حفظ الأهداف السحابية حالياً.'));
+          }
         }
       } else {
         saveGuestPerformanceGoals(nextGoals);
         showToast('تم تحديث أهدافك الشخصية.');
       }
     },
-    [showToast],
+    [showToast, trackPerfWrite],
   );
 
   // Auto-flush offline pending attempts when connection returns
@@ -577,11 +786,16 @@ export default function App() {
       if (authStatusRef.current !== 'authenticated' || !profile || profile.accountStatus !== 'active') {
         return;
       }
-      void flushPendingPerformanceOutbox(profile.uid)
+      const targetUid = profile.uid;
+      const requestEpoch = authSessionEpochRef.current;
+      void flushPendingPerformanceOutbox(targetUid)
         .then((res) => {
-          setPerfPendingOutboxCount(getPendingOutboxAttempts(profile.uid).length);
+          if (authSessionEpochRef.current !== requestEpoch || activeAuthUidRef.current !== targetUid) {
+            return;
+          }
+          setPerfPendingOutboxCount(getPendingOutboxAttempts(targetUid).length);
           if (res.flushedCount > 0) {
-            void refreshCloudPerformance(profile.uid);
+            void refreshCloudPerformance(targetUid);
           }
         })
         .catch(() => {});
@@ -593,7 +807,17 @@ export default function App() {
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      authSessionEpochRef.current += 1;
+      const myEpoch = authSessionEpochRef.current;
+      const prevUid = activeAuthUidRef.current || userProfileRef.current?.uid || null;
+
       if (!fbUser) {
+        logPerfDiag('auth:onAuthStateChangedNull', 'info', { prevUid, myEpoch });
+        if (prevUid) {
+          clearUserPerformanceCache(prevUid);
+        }
+        activeAuthUidRef.current = null;
+        recordedAttemptIdsRef.current.clear();
         setFirebaseUser(null);
         setUserProfile(null);
         setPrivateIdentity(null);
@@ -608,20 +832,59 @@ export default function App() {
         setPerfRollupsByDate(guestPerf.rollupsByDate);
         setPerfRecentAttempts(guestPerf.recentAttempts);
         setPerfPendingOutboxCount(0);
+        setPerfLoading(false);
         return;
       }
 
+      logPerfDiag('auth:onAuthStateChangedUser', 'info', {
+        fbUserUid: fbUser.uid,
+        emailVerified: fbUser.emailVerified,
+        prevUid,
+        myEpoch,
+      });
+
+      if (prevUid && prevUid !== fbUser.uid) {
+        clearUserPerformanceCache(prevUid);
+        recordedAttemptIdsRef.current.clear();
+      }
+      if (activeAuthUidRef.current !== fbUser.uid) {
+        // Hydrate from UID-scoped cache/outbox if present for this exact UID; otherwise stay neutral while loading
+        const cachedForUid = readCachedCloudPerformance(fbUser.uid);
+        const preloaded = combineCloudAndPendingPerformance({
+          uid: fbUser.uid,
+          cloudGoals: cachedForUid?.goals || DEFAULT_PERFORMANCE_GOALS,
+          cloudRollups: cachedForUid?.rollupsByDate || {},
+          cloudAttempts: cachedForUid?.recentAttempts || [],
+        });
+        setPerfGoals(preloaded.goals);
+        setPerfRollupsByDate(preloaded.rollupsByDate);
+        setPerfRecentAttempts(preloaded.recentAttempts);
+        setPerfPendingOutboxCount(getPendingOutboxAttempts(fbUser.uid).length);
+      }
+      activeAuthUidRef.current = fbUser.uid;
+      setPerfLoading(true);
       setFirebaseUser(fbUser);
+
       try {
         const session = await loadUserSessionData(fbUser);
+        if (authSessionEpochRef.current !== myEpoch) return;
+
         if (!session.exists || !session.profile) {
+          logPerfDiag('auth:sessionNotExists', 'warn', {
+            fbUserUid: fbUser.uid,
+            isRestricted: Boolean(session.isRestricted),
+          });
           if (session.isRestricted) {
             await signOutAndResetSession();
+            if (authSessionEpochRef.current !== myEpoch) return;
+            clearUserPerformanceCache(fbUser.uid);
+            activeAuthUidRef.current = null;
             setFirebaseUser(null);
             setUserProfile(null);
             setPrivateIdentity(null);
             setUserRole('student');
             setAuthStatus('guest');
+            setPerfLoading(false);
             showToast('هذا البريد الإلكتروني مقيّد حالياً من الإدارة ولا يمكن إعادة التسجيل به.');
             return;
           }
@@ -629,6 +892,7 @@ export default function App() {
           setPrivateIdentity(null);
           setUserRole(session.role);
           setAuthStatus('onboarding');
+          setPerfLoading(false);
           return;
         }
 
@@ -662,8 +926,24 @@ export default function App() {
         }
 
         const cloudSnap = await loadCloudLearningSnapshot(fbUser.uid);
+        if (authSessionEpochRef.current !== myEpoch) return;
+
         const lastSyncedUid = getAuthSyncMeta()?.lastSyncedUid;
-        if (hasGuestLocalStudyData() && lastSyncedUid !== fbUser.uid) {
+        const guestHasData = hasGuestLocalStudyData();
+        const branch =
+          guestHasData && lastSyncedUid !== fbUser.uid ? 'migrationConflict' : 'directCloudLoad';
+
+        logPerfDiag('auth:sessionReady', 'ok', {
+          fbUserUid: fbUser.uid,
+          profileUid: session.profile.uid,
+          accountStatus: session.profile.accountStatus,
+          role: session.role,
+          lastSyncedUid,
+          guestHasData,
+          branch,
+        });
+
+        if (branch === 'migrationConflict') {
           pendingCloudSnapshotRef.current = cloudSnap;
           setMigrationConflict({
             uid: fbUser.uid,
@@ -673,14 +953,21 @@ export default function App() {
             localDailyStreak: getDailyStorageState().streak || 0,
             localPerformanceAttemptsCount: getGuestPerformanceAttemptsCount(),
           });
+          setPerfLoading(false);
         } else {
           applyCloudSnapshotToState(cloudSnap, fbUser.uid);
-          void refreshCloudPerformance(fbUser.uid);
+          await refreshCloudPerformance(fbUser.uid);
         }
       } catch (err) {
+        if (authSessionEpochRef.current !== myEpoch) return;
         console.error(err);
+        logPerfDiag('auth:sessionLoadError', 'error', {
+          fbUserUid: fbUser.uid,
+          error: err instanceof Error ? err.message : String(err),
+        });
         showToast('تعذّر تحميل بيانات الحساب السحابي. يمكنك المتابعة مؤقتاً بوضع الضيف.');
         setAuthStatus('guest');
+        setPerfLoading(false);
       }
     });
 
@@ -1373,6 +1660,8 @@ export default function App() {
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-terms-screen') {
       navigateTo('portal-grades-screen');
     } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen') {
+      navigateTo('portal-device-screen');
+    } else if (ENABLE_GRADE_PORTAL && currentScreen === 'portal-device-screen') {
       navigateTo('portal-welcome-screen');
     } else {
       navigateTo('subjects-screen');
@@ -1707,8 +1996,15 @@ export default function App() {
       todayQuestionId: null,
       todayPeriod: 'period1',
     };
-    const prevUid = userProfileRef.current?.uid;
+    authSessionEpochRef.current += 1;
+    const prevUid = activeAuthUidRef.current || userProfileRef.current?.uid;
     clearUserPerformanceCache(prevUid);
+    activeAuthUidRef.current = null;
+    setFirebaseUser(null);
+    setUserProfile(null);
+    setPrivateIdentity(null);
+    setUserRole('student');
+    setAuthStatus('guest');
     clearGuestLocalStudyData();
     setSavedQuestionsState([]);
     setSavedExamsState([]);
@@ -1725,6 +2021,8 @@ export default function App() {
     setPerfRollupsByDate({});
     setPerfRecentAttempts([]);
     setPerfPendingOutboxCount(0);
+    setPerfLoading(false);
+    recordedAttemptIdsRef.current.clear();
     activeExamAttemptIdRef.current = null;
     activeChallengeAttemptIdRef.current = null;
     pendingCloudSnapshotRef.current = null;
@@ -1747,6 +2045,31 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     setAuthBusy(true);
     try {
+      const signingOutUid =
+        activeAuthUidRef.current || userProfileRef.current?.uid || auth.currentUser?.uid || null;
+      const pendingInFlight = Array.from(pendingPerfWritesRef.current);
+      logPerfDiag('signOut:start', 'info', {
+        signingOutUid,
+        pendingInFlightCount: pendingInFlight.length,
+        pendingOutboxBeforeFlush: signingOutUid ? getPendingOutboxAttempts(signingOutUid).length : 0,
+      });
+
+      if (pendingInFlight.length > 0) {
+        await Promise.race([
+          Promise.allSettled(pendingInFlight),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 6000)),
+        ]);
+      }
+
+      if (signingOutUid && typeof navigator !== 'undefined' && navigator.onLine) {
+        await flushPendingPerformanceOutbox(signingOutUid).catch(() => ({ flushedCount: 0 }));
+      }
+
+      logPerfDiag('signOut:flushedPending', 'ok', {
+        signingOutUid,
+        pendingOutboxAfterFlush: signingOutUid ? getPendingOutboxAttempts(signingOutUid).length : 0,
+      });
+
       clearLocalSessionStudyState();
       await signOutAndResetSession();
       resetStageWorkspace();
@@ -1756,6 +2079,9 @@ export default function App() {
       }
       showToast('تم تسجيل الخروج بنجاح وتأمين الجلسة.');
     } catch (err) {
+      logPerfDiag('signOut:error', 'error', {
+        error: err instanceof Error ? err.message : String(err),
+      });
       showToast(formatFirestoreUserError(err, 'تعذّر تسجيل الخروج حالياً.'));
     } finally {
       setAuthBusy(false);
@@ -1908,6 +2234,8 @@ export default function App() {
     showToast('تم حذف حسابك وجميع بياناته السحابية نهائياً.');
   }, [clearLocalSessionStudyState, currentScreen, navigateTo, resetStageWorkspace, showToast]);
 
+  useButtonRippleEffect(siteSettings.reducedMotion);
+
   const activeUnlockBadge = unlockQueue.length > 0 ? unlockQueue[0] : null;
   const isGlobalPortalView =
     currentScreen.startsWith('portal-') ||
@@ -1953,24 +2281,66 @@ export default function App() {
         />
 
         <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 flex-1">
-          {toastMessage && (
-            <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm font-bold text-amber-900 dark:text-amber-200 shadow-xs no-print">
-              {toastMessage}
-            </div>
-          )}
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                key="toast-banner"
+                initial={
+                  ENABLE_EXPERIMENTAL_MOTION && !siteSettings.reducedMotion
+                    ? { opacity: 0, y: -10, scale: 0.985 }
+                    : false
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  ENABLE_EXPERIMENTAL_MOTION && !siteSettings.reducedMotion
+                    ? { opacity: 0, y: -8, scale: 0.985 }
+                    : undefined
+                }
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="rounded-2xl bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm font-bold text-amber-900 dark:text-amber-200 shadow-xs no-print"
+              >
+                {toastMessage}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={currentScreen}
+              initial={
+                ENABLE_EXPERIMENTAL_MOTION && !siteSettings.reducedMotion
+                  ? { opacity: 0, y: 12, scale: 0.994 }
+                  : false
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                ENABLE_EXPERIMENTAL_MOTION && !siteSettings.reducedMotion
+                  ? { opacity: 0, y: -8, scale: 0.996 }
+                  : undefined
+              }
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-6"
+            >
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-welcome-screen' && (
           <PortalWelcomeScreen
             isAuthenticated={authStatus === 'authenticated'}
             onSignIn={() => setAccountModalOpen(true)}
-            onStart={() => navigateTo('portal-grades-screen')}
+            onStart={() => navigateTo('portal-device-screen')}
+          />
+        )}
+
+        {ENABLE_GRADE_PORTAL && currentScreen === 'portal-device-screen' && (
+          <PortalDeviceScreen
+            onSelectTablet={() => navigateTo('portal-grades-screen')}
+            onBackToWelcome={() => navigateTo('portal-welcome-screen')}
           />
         )}
 
         {ENABLE_GRADE_PORTAL && currentScreen === 'portal-grades-screen' && (
           <PortalGradesScreen
             onSelectFirstSecondary={() => navigateTo('portal-terms-screen')}
-            onBackToWelcome={() => navigateTo('portal-welcome-screen')}
+            onBackToWelcome={() => navigateTo('portal-device-screen')}
           />
         )}
 
@@ -1989,6 +2359,7 @@ export default function App() {
             achievementsTotalCount={ACHIEVEMENTS_CATALOG.length}
             selectedCurriculum={selectedCurriculum}
             performanceSnapshot={performanceSnapshot}
+            performanceLoading={perfLoading || authStatus === 'loading'}
             onOpenAssistant={() => {
               setAssistantContextQuestion(null);
               setAssistantOpen(true);
@@ -2045,12 +2416,24 @@ export default function App() {
             eliminatedOptionsMap={eliminatedOptionsMap}
             isCurrentQuestionSaved={isCurrentQuestionSaved}
             showDifficultyBadge={siteSettings.showDifficultyBadge}
-            onSelectOption={(idx) => setPendingSelection(idx)}
+            requireAnswerConfirmation={siteSettings.requireAnswerConfirmation}
+            onSelectOption={(idx) => {
+              if (siteSettings.requireAnswerConfirmation) {
+                setPendingSelection(idx);
+                return;
+              }
+              setPendingSelection(null);
+              setUserAnswers((prev) => {
+                const next = [...prev];
+                next[currentQuestionIndex] = idx;
+                return next;
+              });
+            }}
             onConfirmAnswer={handleConfirmExamAnswer}
             onUseFiftyFifty={handleUseFiftyFifty}
             onToggleBookmark={handleToggleBookmark}
             onNavigateQuestion={(delta) => {
-              if (delta > 0 && userAnswers[currentQuestionIndex] === null) {
+              if (siteSettings.requireAnswerConfirmation && delta > 0 && userAnswers[currentQuestionIndex] === null) {
                 showToast('يرجى حل وتأكيد إجابة السؤال الحالي أولاً قبل الانتقال للسؤال التالي.');
                 return;
               }
@@ -2063,10 +2446,12 @@ export default function App() {
               setPendingSelection(null);
             }}
             onJumpToQuestion={(idx) => {
-              const firstUnanswered = userAnswers.findIndex((a) => a === null);
-              if (firstUnanswered !== -1 && idx > firstUnanswered) {
-                showToast('يرجى حل وتأكيد إجابة السؤال الحالي أولاً قبل الانتقال لأسئلة تالية.');
-                return;
+              if (siteSettings.requireAnswerConfirmation) {
+                const firstUnanswered = userAnswers.findIndex((a) => a === null);
+                if (firstUnanswered !== -1 && idx > firstUnanswered) {
+                  showToast('يرجى حل وتأكيد إجابة السؤال الحالي أولاً قبل الانتقال لأسئلة تالية.');
+                  return;
+                }
               }
               setCurrentQuestionIndex(idx);
               setPendingSelection(null);
@@ -2216,10 +2601,27 @@ export default function App() {
             challengeTimerEnabled={challengeTimerEnabled}
             challengeSecondsLeft={challengeSecondsLeft}
             showDifficultyBadge={siteSettings.showDifficultyBadge}
-            onSelectPendingOption={setChallengePendingOption}
+            requireAnswerConfirmation={siteSettings.requireAnswerConfirmation}
+            onSelectPendingOption={(idx) => {
+              if (siteSettings.requireAnswerConfirmation) {
+                setChallengePendingOption(idx);
+                return;
+              }
+              setChallengePendingOption(null);
+              setChallengeAnswers((prev) => {
+                const next = [...prev];
+                next[challengeIndex] = idx;
+                return next;
+              });
+              setChallengeLocked((prev) => {
+                const next = [...prev];
+                next[challengeIndex] = true;
+                return next;
+              });
+            }}
             onConfirmAnswer={handleConfirmChallengeAnswer}
             onNavigate={(delta) => {
-              if (delta > 0 && !challengeLocked[challengeIndex]) {
+              if (siteSettings.requireAnswerConfirmation && delta > 0 && !challengeLocked[challengeIndex]) {
                 showToast('يرجى حل واعتماد إجابة السؤال الحالي أولاً قبل الانتقال للسؤال التالي.');
                 return;
               }
@@ -2228,10 +2630,12 @@ export default function App() {
               setChallengePendingOption(null);
             }}
             onJumpTo={(idx) => {
-              const firstUnanswered = challengeLocked.findIndex((locked) => !locked);
-              if (firstUnanswered !== -1 && idx > firstUnanswered) {
-                showToast('يرجى حل واعتماد إجابة السؤال الحالي أولاً قبل الانتقال لأسئلة تالية.');
-                return;
+              if (siteSettings.requireAnswerConfirmation) {
+                const firstUnanswered = challengeLocked.findIndex((locked) => !locked);
+                if (firstUnanswered !== -1 && idx > firstUnanswered) {
+                  showToast('يرجى حل واعتماد إجابة السؤال الحالي أولاً قبل الانتقال لأسئلة تالية.');
+                  return;
+                }
               }
               setChallengeIndex(idx);
               setChallengePendingOption(null);
@@ -2263,7 +2667,7 @@ export default function App() {
             snapshot={performanceSnapshot}
             isAuthenticated={authStatus === 'authenticated'}
             pendingOutboxCount={perfPendingOutboxCount}
-            loading={perfLoading}
+            loading={perfLoading || authStatus === 'loading'}
             legacySavedExamsCount={savedExams.length}
             onRefresh={() => {
               if (userProfile?.uid) {
@@ -2321,6 +2725,8 @@ export default function App() {
             onShowToast={showToast}
           />
         )}
+            </motion.div>
+          </AnimatePresence>
       </main>
 
       <Footer />

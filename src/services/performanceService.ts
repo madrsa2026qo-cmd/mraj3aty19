@@ -3,7 +3,9 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   orderBy,
   query,
@@ -29,6 +31,7 @@ import {
   sanitizePerformanceGoals,
   SUBJECT_DISPLAY_NAMES,
 } from '../utils/performanceEngine';
+import { logPerfDiag } from '../utils/perfDiagnostics';
 import { STORAGE_KEYS } from '../utils/storage';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
@@ -294,7 +297,7 @@ export function readCachedCloudPerformance(uid: string): CachedCloudPerformance 
     if (Array.isArray(parsed.recentAttempts)) {
       for (const item of parsed.recentAttempts) {
         const clean = sanitizeAttemptRecord(item, uid);
-        if (clean) recentAttempts.push(clean);
+        if (clean && clean.uid === uid) recentAttempts.push(clean);
       }
     }
     return {
@@ -320,6 +323,31 @@ function writeCachedCloudPerformance(uid: string, data: Omit<CachedCloudPerforma
   } catch {
     // ignore
   }
+}
+
+export function persistSyncedAttemptToCache(
+  uid: string,
+  attempt: PerformanceAttemptRecord,
+): void {
+  if (!uid || !attempt || attempt.uid !== uid) return;
+  const clean = sanitizeAttemptRecord(attempt, uid);
+  if (!clean || clean.uid !== uid) return;
+  const existing = readCachedCloudPerformance(uid);
+  const existingAttempts = existing?.recentAttempts || [];
+  if (existingAttempts.some((a) => a.attemptId === clean.attemptId)) return;
+
+  const rollupsByDate: Record<string, DailyPerformanceRollup> = {
+    ...(existing?.rollupsByDate || {}),
+  };
+  rollupsByDate[clean.dateKey] = applyAttemptToRollup(rollupsByDate[clean.dateKey], clean);
+
+  writeCachedCloudPerformance(uid, {
+    goals: existing?.goals || DEFAULT_PERFORMANCE_GOALS,
+    rollupsByDate,
+    recentAttempts: [clean, ...existingAttempts]
+      .sort((a, b) => (b.endTimeMs || 0) - (a.endTimeMs || 0))
+      .slice(0, 100),
+  });
 }
 
 export function clearUserPerformanceCache(uid: string | null | undefined): void {
@@ -388,12 +416,25 @@ export function combineCloudAndPendingPerformance(params: {
 
 export function isTransientOfflineError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+  if (
+    msg.includes('permission-denied') ||
+    msg.includes('missing or insufficient permissions') ||
+    msg.includes('insufficient permissions')
+  ) {
+    return false;
+  }
   return (
     msg.includes('unavailable') ||
     msg.includes('client is offline') ||
     msg.includes('network-request-failed') ||
     msg.includes('failed to get document because the client is offline') ||
-    msg.includes('deadline-exceeded')
+    msg.includes('deadline-exceeded') ||
+    msg.includes('aborted') ||
+    msg.includes('cancelled') ||
+    msg.includes('timeout') ||
+    msg.includes('network error') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('resource-exhausted')
   );
 }
 
@@ -403,25 +444,61 @@ export async function recordPerformanceAttemptCloud(
 ): Promise<{ alreadyExisted: boolean }> {
   const attempt = sanitizeAttemptRecord({ ...rawAttempt, uid }, uid);
   if (!attempt) {
+    logPerfDiag('writeCloud:skippedInvalidAttempt', 'warn', { uid, attemptId: rawAttempt?.attemptId });
     return { alreadyExisted: false };
   }
 
+  const attemptPath = `userProgress/${uid}/performanceAttempts/${attempt.attemptId}`;
+  const dailyPath = `userProgress/${uid}/dailyPerformance/${attempt.dateKey}`;
   const attemptRef = doc(db, 'userProgress', uid, 'performanceAttempts', attempt.attemptId);
   const dailyRef = doc(db, 'userProgress', uid, 'dailyPerformance', attempt.dateKey);
 
+  logPerfDiag('writeCloud:start', 'info', {
+    uid,
+    attemptId: attempt.attemptId,
+    attemptPath,
+    dailyPath,
+    dateKey: attempt.dateKey,
+    answeredQuestions: attempt.answeredQuestions,
+    correctCount: attempt.correctCount,
+  });
+
+  const diagState: {
+    phase: 'tx.get' | 'tx.set_prepare' | 'tx.commit';
+    dailyOperation: 'create' | 'update' | 'unknown';
+    attemptSummary: Record<string, unknown> | null;
+    dailySummary: Record<string, unknown> | null;
+    capturedAttemptPayload: Record<string, unknown> | null;
+    capturedDailyPayload: Record<string, unknown> | null;
+    attemptPlainSnapshot: Record<string, unknown> | null;
+    dailyPlainSnapshot: Record<string, unknown> | null;
+  } = {
+    phase: 'tx.get',
+    dailyOperation: 'unknown',
+    attemptSummary: null,
+    dailySummary: null,
+    capturedAttemptPayload: null,
+    capturedDailyPayload: null,
+    attemptPlainSnapshot: null,
+    dailyPlainSnapshot: null,
+  };
+
   try {
     const result = await runTransaction(db, async (tx) => {
+      diagState.phase = 'tx.get';
       const [attSnap, dailySnap] = await Promise.all([tx.get(attemptRef), tx.get(dailyRef)]);
       if (attSnap.exists()) {
         return { alreadyExisted: true };
       }
 
+      diagState.phase = 'tx.set_prepare';
+      diagState.dailyOperation = dailySnap.exists() ? 'update' : 'create';
       const existingDaily = dailySnap.exists()
         ? normalizeDailyRollup(dailySnap.data() as Partial<DailyPerformanceRollup>, uid, attempt.dateKey)
         : null;
       const nextDaily = applyAttemptToRollup(existingDaily, attempt);
 
-      tx.set(attemptRef, {
+      const attemptPayload = {
         uid,
         attemptId: attempt.attemptId,
         mode: attempt.mode,
@@ -439,9 +516,9 @@ export async function recordPerformanceAttemptCloud(
         unansweredCount: attempt.unansweredCount,
         accuracyPercent: attempt.accuracyPercent,
         createdAt: serverTimestamp(),
-      });
+      };
 
-      tx.set(dailyRef, {
+      const dailyPayload = {
         uid,
         dateKey: nextDaily.dateKey,
         totalAnswered: nextDaily.totalAnswered,
@@ -454,14 +531,294 @@ export async function recordPerformanceAttemptCloud(
         bySubject: nextDaily.bySubject,
         schemaVersion: 1,
         updatedAt: serverTimestamp(),
-      });
+      };
+
+      diagState.capturedAttemptPayload = attemptPayload;
+      diagState.capturedDailyPayload = dailyPayload;
+      diagState.attemptPlainSnapshot = {
+        uid: attemptPayload.uid,
+        attemptId: attemptPayload.attemptId,
+        mode: attemptPayload.mode,
+        subject: attemptPayload.subject,
+        subjectName: attemptPayload.subjectName,
+        dateKey: attemptPayload.dateKey,
+        hourRiyadh: attemptPayload.hourRiyadh,
+        startTimeMs: attemptPayload.startTimeMs,
+        endTimeMs: attemptPayload.endTimeMs,
+        durationSeconds: attemptPayload.durationSeconds,
+        totalQuestions: attemptPayload.totalQuestions,
+        answeredQuestions: attemptPayload.answeredQuestions,
+        correctCount: attemptPayload.correctCount,
+        wrongCount: attemptPayload.wrongCount,
+        unansweredCount: attemptPayload.unansweredCount,
+        accuracyPercent: attemptPayload.accuracyPercent,
+      };
+      diagState.dailyPlainSnapshot = {
+        uid: dailyPayload.uid,
+        dateKey: dailyPayload.dateKey,
+        totalAnswered: dailyPayload.totalAnswered,
+        totalCorrect: dailyPayload.totalCorrect,
+        totalWrong: dailyPayload.totalWrong,
+        totalUnanswered: dailyPayload.totalUnanswered,
+        completedExams: dailyPayload.completedExams,
+        totalDurationSeconds: dailyPayload.totalDurationSeconds,
+        bestAccuracyPercent: dailyPayload.bestAccuracyPercent,
+        subjectBucket: dailyPayload.bySubject[attempt.subject],
+        schemaVersion: dailyPayload.schemaVersion,
+      };
+
+      diagState.attemptSummary = {
+        keyCount: Object.keys(attemptPayload).length,
+        dateKey: attemptPayload.dateKey,
+        mode: attemptPayload.mode,
+        subject: attemptPayload.subject,
+        subjectNameLen: attemptPayload.subjectName.length,
+        accuracyPercent: attemptPayload.accuracyPercent,
+        durationSeconds: attemptPayload.durationSeconds,
+        wrongCount: attemptPayload.wrongCount,
+        unansweredCount: attemptPayload.unansweredCount,
+        intsOk:
+          Number.isInteger(attemptPayload.hourRiyadh) &&
+          Number.isInteger(attemptPayload.startTimeMs) &&
+          Number.isInteger(attemptPayload.endTimeMs) &&
+          Number.isInteger(attemptPayload.durationSeconds) &&
+          Number.isInteger(attemptPayload.totalQuestions) &&
+          Number.isInteger(attemptPayload.answeredQuestions) &&
+          Number.isInteger(attemptPayload.correctCount) &&
+          Number.isInteger(attemptPayload.wrongCount) &&
+          Number.isInteger(attemptPayload.unansweredCount),
+      };
+
+      diagState.dailySummary = {
+        keyCount: Object.keys(dailyPayload).length,
+        dateKey: dailyPayload.dateKey,
+        totalAnswered: dailyPayload.totalAnswered,
+        totalCorrect: dailyPayload.totalCorrect,
+        totalWrong: dailyPayload.totalWrong,
+        totalUnanswered: dailyPayload.totalUnanswered,
+        completedExams: dailyPayload.completedExams,
+        totalDurationSeconds: dailyPayload.totalDurationSeconds,
+        bestAccuracyPercent: dailyPayload.bestAccuracyPercent,
+        bySubjectKeys: Object.keys(dailyPayload.bySubject),
+        intsOk:
+          Number.isInteger(dailyPayload.totalAnswered) &&
+          Number.isInteger(dailyPayload.totalCorrect) &&
+          Number.isInteger(dailyPayload.totalWrong) &&
+          Number.isInteger(dailyPayload.totalUnanswered) &&
+          Number.isInteger(dailyPayload.completedExams) &&
+          Number.isInteger(dailyPayload.totalDurationSeconds) &&
+          Number.isInteger(dailyPayload.schemaVersion),
+      };
+
+      diagState.phase = 'tx.commit';
+      tx.set(attemptRef, attemptPayload);
+      tx.set(dailyRef, dailyPayload);
 
       return { alreadyExisted: false };
     });
 
+    logPerfDiag('writeCloud:txResult', 'ok', {
+      uid,
+      attemptId: attempt.attemptId,
+      alreadyExisted: result.alreadyExisted,
+      dailyOperation: diagState.dailyOperation,
+    });
+
+    // Verify the committed docs actually exist on the Firestore server
+    try {
+      const [verifyAttSnap, verifyDailySnap] = await Promise.all([
+        getDocFromServer(attemptRef),
+        getDocFromServer(dailyRef),
+      ]);
+      const dailyData = verifyDailySnap.exists() ? verifyDailySnap.data() : null;
+      logPerfDiag(
+        'writeCloud:serverVerify',
+        verifyAttSnap.exists() && verifyDailySnap.exists() ? 'ok' : 'error',
+        {
+          uid,
+          attemptId: attempt.attemptId,
+          attemptExistsOnServer: verifyAttSnap.exists(),
+          dailyExistsOnServer: verifyDailySnap.exists(),
+          dailyTotalAnsweredOnServer: dailyData ? Number(dailyData.totalAnswered) : null,
+          dailyCompletedExamsOnServer: dailyData ? Number(dailyData.completedExams) : null,
+        },
+      );
+    } catch (verifyErr) {
+      logPerfDiag('writeCloud:serverVerifyError', 'warn', {
+        uid,
+        attemptId: attempt.attemptId,
+        error: verifyErr instanceof Error ? verifyErr.message : String(verifyErr),
+      });
+    }
+
     return result;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `userProgress/${uid}/performanceAttempts/${attempt.attemptId}`);
+    const errMsg = err instanceof Error ? err.message : String(err);
+    logPerfDiag('writeCloud:error', 'error', {
+      uid,
+      attemptId: attempt.attemptId,
+      attemptPath,
+      dailyPath,
+      phase: diagState.phase,
+      dailyOperation: diagState.dailyOperation,
+      error: errMsg,
+    });
+
+    if (isPermissionDeniedError(err)) {
+      const probeUser = await getDocFromServer(doc(db, 'users', uid))
+        .then((s) => {
+          const d = s.exists() ? (s.data() as Record<string, unknown>) : null;
+          return {
+            exists: s.exists(),
+            hasAccountStatus: d ? 'accountStatus' in d : false,
+            rawAccountStatus: d ? (d.accountStatus ?? null) : null,
+            hasSchemaVersion: d ? 'schemaVersion' in d : false,
+            keys: d ? Object.keys(d) : [],
+          };
+        })
+        .catch((e) => ({
+          exists: null,
+          error: e instanceof Error ? e.message : String(e),
+        }));
+
+      const probeProgress = await getDocFromServer(doc(db, 'userProgress', uid))
+        .then((s) => {
+          const d = s.exists() ? (s.data() as Record<string, unknown>) : null;
+          return {
+            exists: s.exists(),
+            keys: d ? Object.keys(d) : [],
+          };
+        })
+        .catch((e) => ({
+          exists: null,
+          error: e instanceof Error ? e.message : String(e),
+        }));
+
+      const probeAttempt = await getDocFromServer(attemptRef)
+        .then((s) => ({ exists: s.exists() }))
+        .catch((e) => ({
+          exists: null,
+          error: e instanceof Error ? e.message : String(e),
+        }));
+
+      const probeDaily = await getDocFromServer(dailyRef)
+        .then((s) => {
+          const d = s.exists() ? (s.data() as Record<string, unknown>) : null;
+          return {
+            exists: s.exists(),
+            existingUid: d ? (d.uid ?? null) : null,
+            existingDateKey: d ? (d.dateKey ?? null) : null,
+            existingTotalAnswered: d ? (d.totalAnswered ?? null) : null,
+            existingTotalCorrect: d ? (d.totalCorrect ?? null) : null,
+            existingCompletedExams: d ? (d.completedExams ?? null) : null,
+            keys: d ? Object.keys(d) : [],
+          };
+        })
+        .catch((e) => ({
+          exists: null,
+          error: e instanceof Error ? e.message : String(e),
+        }));
+
+      logPerfDiag('writeCloud:permissionProbe', 'error', {
+        uid,
+        attemptId: attempt.attemptId,
+        phase: diagState.phase,
+        dailyOperation: diagState.dailyOperation,
+        probeUser,
+        probeProgress,
+        probeAttempt,
+        probeDaily,
+        attemptSummary: diagState.attemptSummary,
+        dailySummary: diagState.dailySummary,
+        attemptPlainSnapshot: diagState.attemptPlainSnapshot,
+        dailyPlainSnapshot: diagState.dailyPlainSnapshot,
+      });
+
+      // Isolate which of the two writes in runTransaction is rejected by Firestore rules.
+      if (
+        diagState.capturedAttemptPayload &&
+        diagState.capturedDailyPayload &&
+        probeAttempt.exists === false
+      ) {
+        let attemptWriteStatus = 'skipped';
+        let dailyWriteStatus = 'skipped';
+        let attemptOk = false;
+        let dailyOk = false;
+
+        try {
+          await setDoc(attemptRef, {
+            ...diagState.capturedAttemptPayload,
+            createdAt: serverTimestamp(),
+          });
+          attemptOk = true;
+          attemptWriteStatus = 'ok';
+        } catch (attErr) {
+          attemptWriteStatus = attErr instanceof Error ? attErr.message : String(attErr);
+        }
+
+        if (probeDaily.exists === false) {
+          try {
+            await setDoc(dailyRef, {
+              ...diagState.capturedDailyPayload,
+              updatedAt: serverTimestamp(),
+            });
+            dailyOk = true;
+            dailyWriteStatus = 'ok';
+          } catch (dayErr) {
+            dailyWriteStatus = dayErr instanceof Error ? dayErr.message : String(dayErr);
+          }
+        } else if (probeDaily.exists === true && attemptOk) {
+          try {
+            await runTransaction(db, async (tx) => {
+              const snap = await tx.get(dailyRef);
+              const existingDay = snap.exists()
+                ? normalizeDailyRollup(
+                    snap.data() as Partial<DailyPerformanceRollup>,
+                    uid,
+                    attempt.dateKey,
+                  )
+                : null;
+              const updatedDay = applyAttemptToRollup(existingDay, attempt);
+              tx.set(dailyRef, {
+                uid,
+                dateKey: updatedDay.dateKey,
+                totalAnswered: updatedDay.totalAnswered,
+                totalCorrect: updatedDay.totalCorrect,
+                totalWrong: updatedDay.totalWrong,
+                totalUnanswered: updatedDay.totalUnanswered,
+                completedExams: updatedDay.completedExams,
+                totalDurationSeconds: updatedDay.totalDurationSeconds,
+                bestAccuracyPercent: updatedDay.bestAccuracyPercent,
+                bySubject: updatedDay.bySubject,
+                schemaVersion: 1,
+                updatedAt: serverTimestamp(),
+              });
+            });
+            dailyOk = true;
+            dailyWriteStatus = 'ok_single_tx_update';
+          } catch (dayErr) {
+            dailyWriteStatus = dayErr instanceof Error ? dayErr.message : String(dayErr);
+          }
+        } else {
+          dailyWriteStatus = `skipped_existing_${String(probeDaily.exists)}`;
+        }
+
+        logPerfDiag('writeCloud:splitDiag', attemptOk && dailyOk ? 'ok' : 'error', {
+          uid,
+          attemptId: attempt.attemptId,
+          attemptWriteStatus,
+          dailyWriteStatus,
+        });
+
+        // If the immutable attempt doc saved cleanly, treat the attempt as saved;
+        // loadCloudPerformanceData reconciles daily rollups from performanceAttempts.
+        if (attemptOk) {
+          return { alreadyExisted: false };
+        }
+      }
+    }
+
+    handleFirestoreError(err, OperationType.WRITE, attemptPath);
   }
 }
 
@@ -470,8 +827,11 @@ export async function savePerformanceGoalsCloud(
   goals: PerformanceGoals,
 ): Promise<PerformanceGoals> {
   const clean = sanitizePerformanceGoals(goals);
+  const goalsRef = doc(db, 'userProgress', uid, 'preferences', 'performanceGoals');
+  const goalsPath = `userProgress/${uid}/preferences/performanceGoals`;
+  logPerfDiag('goalsCloud:start', 'info', { uid, goalsPath, goals: clean });
   try {
-    await setDoc(doc(db, 'userProgress', uid, 'preferences', 'performanceGoals'), {
+    await setDoc(goalsRef, {
       uid,
       dailyQuestionTarget: clean.dailyQuestionTarget,
       weeklyQuestionTarget: clean.weeklyQuestionTarget,
@@ -479,9 +839,28 @@ export async function savePerformanceGoalsCloud(
       updatedAt: serverTimestamp(),
     });
     setPendingGoalsOutbox(uid, null);
+    logPerfDiag('goalsCloud:written', 'ok', { uid, goalsPath, goals: clean });
+    try {
+      const verifyGoals = await getDocFromServer(goalsRef);
+      logPerfDiag('goalsCloud:serverVerify', verifyGoals.exists() ? 'ok' : 'error', {
+        uid,
+        existsOnServer: verifyGoals.exists(),
+        data: verifyGoals.exists() ? verifyGoals.data() : null,
+      });
+    } catch (verifyErr) {
+      logPerfDiag('goalsCloud:serverVerifyError', 'warn', {
+        uid,
+        error: verifyErr instanceof Error ? verifyErr.message : String(verifyErr),
+      });
+    }
     return clean;
   } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `userProgress/${uid}/preferences/performanceGoals`);
+    logPerfDiag('goalsCloud:error', 'error', {
+      uid,
+      goalsPath,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    handleFirestoreError(err, OperationType.WRITE, goalsPath);
   }
 }
 
@@ -511,6 +890,7 @@ export async function recordAttemptWithOfflineFallback(
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     enqueuePendingOutboxAttempt(uid, clean);
+    logPerfDiag('writeCloud:outcome', 'warn', { uid, attemptId: clean.attemptId, synced: false, reason: 'navigatorOffline' });
     return { synced: false };
   }
 
@@ -519,14 +899,27 @@ export async function recordAttemptWithOfflineFallback(
     // Remove from outbox if previously queued
     const remaining = getPendingOutboxAttempts(uid).filter((a) => a.attemptId !== clean.attemptId);
     setPendingOutboxAttempts(uid, remaining);
+    logPerfDiag('writeCloud:outcome', 'ok', { uid, attemptId: clean.attemptId, synced: true });
     return { synced: true };
   } catch (err) {
     if (isTransientOfflineError(err) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       enqueuePendingOutboxAttempt(uid, clean);
+      logPerfDiag('writeCloud:outcome', 'warn', {
+        uid,
+        attemptId: clean.attemptId,
+        synced: false,
+        reason: 'transientErrorQueuedOutbox',
+        error: err instanceof Error ? err.message : String(err),
+      });
       return { synced: false };
     }
-    // Even on unexpected non-permission errors keep it out of silent drop by queueing if offline-like;
-    // permission errors still surface to caller / logger.
+    logPerfDiag('writeCloud:outcome', 'error', {
+      uid,
+      attemptId: clean.attemptId,
+      synced: false,
+      reason: 'nonTransientError',
+      error: err instanceof Error ? err.message : String(err),
+    });
     throw err;
   }
 }
@@ -543,7 +936,13 @@ export async function flushPendingPerformanceOutbox(uid: string): Promise<{ flus
     try {
       await savePerformanceGoalsCloud(uid, pendingGoals);
     } catch (err) {
-      if (!isTransientOfflineError(err)) throw err;
+      logPerfDiag('outbox:goalsFlushError', 'warn', {
+        uid,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      if (!isTransientOfflineError(err) && isPermissionDeniedError(err)) {
+        // Keep flushing attempts independently; do not abort the entire outbox.
+      }
     }
   }
 
@@ -559,8 +958,8 @@ export async function flushPendingPerformanceOutbox(uid: string): Promise<{ flus
       flushedCount++;
     } catch (err) {
       stillPending.push(att);
-      if (isTransientOfflineError(err)) {
-        // Stop further attempts while offline; preserve remaining items
+      if (isTransientOfflineError(err) || isPermissionDeniedError(err)) {
+        // Stop further attempts while offline or permission-denied; preserve remaining items.
         const processedOrFailed = new Set(stillPending.map((s) => s.attemptId));
         for (const rem of pending) {
           if (rem.attemptId !== att.attemptId && !processedOrFailed.has(rem.attemptId)) {
@@ -575,32 +974,121 @@ export async function flushPendingPerformanceOutbox(uid: string): Promise<{ flus
   return { flushedCount };
 }
 
+function isPermissionDeniedError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+  return (
+    msg.includes('permission-denied') ||
+    msg.includes('missing or insufficient permissions') ||
+    msg.includes('insufficient permissions')
+  );
+}
+
+async function fetchServerOrFallbackDoc(ref: ReturnType<typeof doc>) {
+  try {
+    return await getDocFromServer(ref);
+  } catch (err) {
+    if (isTransientOfflineError(err)) {
+      return getDoc(ref);
+    }
+    throw err;
+  }
+}
+
+async function fetchServerOrFallbackDocs(q: ReturnType<typeof query>) {
+  try {
+    return await getDocsFromServer(q);
+  } catch (err) {
+    if (isTransientOfflineError(err)) {
+      return getDocs(q);
+    }
+    throw err;
+  }
+}
+
 export async function loadCloudPerformanceData(uid: string): Promise<{
   goals: PerformanceGoals;
   rollupsByDate: Record<string, DailyPerformanceRollup>;
   recentAttempts: PerformanceAttemptRecord[];
   fromCache: boolean;
 }> {
+  logPerfDiag('loadCloud:start', 'info', {
+    uid,
+    pendingOutboxCount: getPendingOutboxAttempts(uid).length,
+    hasPendingGoalsOutbox: getPendingGoalsOutbox(uid) !== null,
+  });
+
   try {
-    await flushPendingPerformanceOutbox(uid).catch(() => ({ flushedCount: 0 }));
+    const flushRes = await flushPendingPerformanceOutbox(uid).catch((flushErr) => {
+      logPerfDiag('loadCloud:flushOutboxError', 'warn', {
+        uid,
+        error: flushErr instanceof Error ? flushErr.message : String(flushErr),
+      });
+      return { flushedCount: 0 };
+    });
+    logPerfDiag('loadCloud:outboxFlushed', 'info', { uid, flushedCount: flushRes.flushedCount });
+
+    let dailyUsedFallback = false;
+    let attemptsUsedFallback = false;
+    let dailyOrderErr: string | null = null;
+    let attemptsOrderErr: string | null = null;
+
+    const goalsPromise = fetchServerOrFallbackDoc(
+      doc(db, 'userProgress', uid, 'preferences', 'performanceGoals'),
+    );
+
+    const dailyPromise = fetchServerOrFallbackDocs(
+      query(
+        collection(db, 'userProgress', uid, 'dailyPerformance'),
+        orderBy('dateKey', 'desc'),
+        limit(60),
+      ),
+    ).catch(async (err) => {
+      if (isPermissionDeniedError(err) || isTransientOfflineError(err)) {
+        throw err;
+      }
+      dailyUsedFallback = true;
+      dailyOrderErr = err instanceof Error ? err.message : String(err);
+      return fetchServerOrFallbackDocs(
+        query(collection(db, 'userProgress', uid, 'dailyPerformance'), limit(90)),
+      );
+    });
+
+    const attemptsPromise = fetchServerOrFallbackDocs(
+      query(
+        collection(db, 'userProgress', uid, 'performanceAttempts'),
+        orderBy('endTimeMs', 'desc'),
+        limit(100),
+      ),
+    ).catch(async (err) => {
+      if (isPermissionDeniedError(err) || isTransientOfflineError(err)) {
+        throw err;
+      }
+      attemptsUsedFallback = true;
+      attemptsOrderErr = err instanceof Error ? err.message : String(err);
+      return fetchServerOrFallbackDocs(
+        query(collection(db, 'userProgress', uid, 'performanceAttempts'), limit(100)),
+      );
+    });
 
     const [goalsSnap, dailySnap, attemptsSnap] = await Promise.all([
-      getDoc(doc(db, 'userProgress', uid, 'preferences', 'performanceGoals')),
-      getDocs(
-        query(
-          collection(db, 'userProgress', uid, 'dailyPerformance'),
-          orderBy('dateKey', 'desc'),
-          limit(60),
-        ),
-      ),
-      getDocs(
-        query(
-          collection(db, 'userProgress', uid, 'performanceAttempts'),
-          orderBy('endTimeMs', 'desc'),
-          limit(100),
-        ),
-      ),
+      goalsPromise,
+      dailyPromise,
+      attemptsPromise,
     ]);
+
+    logPerfDiag('loadCloud:queries', 'ok', {
+      uid,
+      goalsExists: goalsSnap.exists(),
+      goalsData: goalsSnap.exists() ? goalsSnap.data() : null,
+      dailyDocsCount: dailySnap.docs.length,
+      dailyDocIds: dailySnap.docs.map((d) => d.id),
+      dailyUsedFallback,
+      dailyOrderErr,
+      attemptsDocsCount: attemptsSnap.docs.length,
+      attemptDocIds: attemptsSnap.docs.map((d) => d.id),
+      attemptsUsedFallback,
+      attemptsOrderErr,
+    });
 
     const cloudGoals = goalsSnap.exists()
       ? sanitizePerformanceGoals(goalsSnap.data())
@@ -617,8 +1105,18 @@ export async function loadCloudPerformanceData(uid: string): Promise<{
     const cloudAttempts: PerformanceAttemptRecord[] = [];
     attemptsSnap.docs.forEach((d) => {
       const clean = sanitizeAttemptRecord(d.data(), uid);
-      if (clean) cloudAttempts.push(clean);
+      if (clean && clean.uid === uid) cloudAttempts.push(clean);
     });
+    cloudAttempts.sort((a, b) => (b.endTimeMs || 0) - (a.endTimeMs || 0));
+
+    // Reconcile daily rollups against fetched attempts so any lagged/missing day rollup still displays accurately
+    const rebuiltFromAttempts = buildRollupsFromAttempts(cloudAttempts, uid);
+    for (const [dateKey, rebuilt] of Object.entries(rebuiltFromAttempts)) {
+      const existingDay = cloudRollups[dateKey];
+      if (!existingDay || rebuilt.totalAnswered > existingDay.totalAnswered) {
+        cloudRollups[dateKey] = rebuilt;
+      }
+    }
 
     writeCachedCloudPerformance(uid, {
       goals: cloudGoals,
@@ -633,13 +1131,35 @@ export async function loadCloudPerformanceData(uid: string): Promise<{
       cloudAttempts,
     });
 
+    logPerfDiag('loadCloud:serviceReturn', 'ok', {
+      uid,
+      goals: combined.goals,
+      rollupDateKeys: Object.keys(combined.rollupsByDate),
+      recentAttemptsCount: combined.recentAttempts.length,
+      recentAttemptIds: combined.recentAttempts.map((a) => a.attemptId),
+      fromCache: false,
+    });
+
     return {
       ...combined,
       fromCache: false,
     };
   } catch (err) {
-    if (isTransientOfflineError(err) || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-      const cached = readCachedCloudPerformance(uid);
+    const cached = readCachedCloudPerformance(uid);
+    const hasPendingOutbox =
+      getPendingOutboxAttempts(uid).length > 0 || getPendingGoalsOutbox(uid) !== null;
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    const rawMsg = err instanceof Error ? err.message : String(err);
+
+    logPerfDiag('loadCloud:error', 'error', {
+      uid,
+      error: rawMsg,
+      isOffline,
+      hasCached: cached !== null,
+      hasPendingOutbox,
+    });
+
+    if ((isTransientOfflineError(err) && (cached !== null || hasPendingOutbox || isOffline)) || isOffline) {
       const combined = combineCloudAndPendingPerformance({
         uid,
         cloudGoals: cached?.goals || DEFAULT_PERFORMANCE_GOALS,
@@ -686,16 +1206,25 @@ export async function mergeGuestPerformanceIntoCloud(uid: string): Promise<void>
 export async function clearCloudPerformanceData(uid: string): Promise<void> {
   clearAllUserPerformanceStorage(uid);
   try {
-    const [attSnap, dailySnap] = await Promise.all([
-      getDocs(query(collection(db, 'userProgress', uid, 'performanceAttempts'), limit(100))),
-      getDocs(query(collection(db, 'userProgress', uid, 'dailyPerformance'), limit(90))),
-    ]);
+    for (let pass = 0; pass < 5; pass++) {
+      const [attSnap, dailySnap] = await Promise.all([
+        getDocs(query(collection(db, 'userProgress', uid, 'performanceAttempts'), limit(100))),
+        getDocs(query(collection(db, 'userProgress', uid, 'dailyPerformance'), limit(90))),
+      ]);
 
-    const batch = writeBatch(db);
-    attSnap.docs.forEach((d) => batch.delete(d.ref));
-    dailySnap.docs.forEach((d) => batch.delete(d.ref));
-    batch.delete(doc(db, 'userProgress', uid, 'preferences', 'performanceGoals'));
-    await batch.commit();
+      const batch = writeBatch(db);
+      attSnap.docs.forEach((d) => batch.delete(d.ref));
+      dailySnap.docs.forEach((d) => batch.delete(d.ref));
+      if (pass === 0) {
+        batch.delete(doc(db, 'userProgress', uid, 'preferences', 'performanceGoals'));
+      }
+      if (pass === 0 || attSnap.docs.length > 0 || dailySnap.docs.length > 0) {
+        await batch.commit();
+      }
+      if (attSnap.docs.length < 100 && dailySnap.docs.length < 90) {
+        break;
+      }
+    }
   } catch (err) {
     // Fallback if one-off doc missing is handled gracefully by batch delete,
     // still surface unexpected permission errors.

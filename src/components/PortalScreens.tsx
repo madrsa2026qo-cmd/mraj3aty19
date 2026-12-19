@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Lock,
   LogIn,
+  Smartphone,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -105,11 +106,11 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({
                 onClick={onStart}
                 className="text-xs sm:text-sm font-bold text-emerald-100/90 hover:text-white underline underline-offset-4 transition cursor-pointer"
               >
-                أو المتابعة كضيف · اختر صفك الدراسي
+                أو المتابعة كضيف · اختر نوع جهازك
               </button>
             ) : (
               <span className="text-xs sm:text-sm font-bold text-emerald-100/85">
-                بوابة المرحلة الثانوية · اختر صفك الدراسي وابدأ المراجعة
+                بوابة المرحلة الثانوية · اختر نوع جهازك وابدأ المراجعة
               </span>
             )}
           </div>
@@ -157,6 +158,147 @@ export const PortalWelcomeScreen: React.FC<PortalWelcomeScreenProps> = ({
   );
 };
 
+interface PortalDeviceScreenProps {
+  onSelectTablet: () => void;
+  onBackToWelcome: () => void;
+}
+
+export const PortalDeviceScreen: React.FC<PortalDeviceScreenProps> = ({
+  onSelectTablet,
+  onBackToWelcome,
+}) => {
+  const [mobileNotice, setMobileNotice] = useState(false);
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28 }}
+      className="space-y-6"
+    >
+      {/* ترويسة اختيار نوع الجهاز */}
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+            الخطوة ١ من ٣ · تهيئة تجربة التصفح
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
+            اختر نوع جهازك
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            حدد نوع الجهاز الذي تستخدمه حالياً للانتقال إلى اختيار الصف الدراسي. النسخة المتاحة الآن مخصصة للأجهزة اللوحية، وستتوفر نسخة المحمول قريباً.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onBackToWelcome}
+          className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition whitespace-nowrap cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>العودة للبداية</span>
+        </button>
+      </div>
+
+      {mobileNotice && (
+        <div
+          role="status"
+          className="rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2.5"
+        >
+          <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>نسخة المحمول قيد التجهيز وستتوفر قريباً. يمكنك المتابعة حالياً عبر خيار «لوحي».</span>
+        </div>
+      )}
+
+      {/* خيارا الجهاز اللوحي والمحمول */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* لوحي - متاح */}
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNotice(false);
+            onSelectTablet();
+          }}
+          className="text-right group rounded-3xl border-2 border-emerald-500 dark:border-emerald-500/80 bg-white dark:bg-slate-900 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 p-6 sm:p-7 transition-all shadow-md hover:shadow-lg cursor-pointer flex flex-col justify-between gap-6"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                <svg
+                  className="w-7 h-7"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+                  <circle cx="4.5" cy="12" r="0.6" fill="currentColor" stroke="none" />
+                  <line x1="9.5" y1="16.5" x2="14.5" y2="16.5" />
+                </svg>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>متاح الآن</span>
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
+                لوحي
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                تجربة مراجعة كاملة ومريحة مخصصة للأجهزة اللوحية (تابلت / آيباد) والشاشات الكبيرة لقراءة الأسئلة والرسوم التوضيحية بوضوح.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800 text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-400">
+            <span>المتابعة بنسخة اللوحي</span>
+            <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
+          </div>
+        </button>
+
+        {/* محمول - قريباً */}
+        <button
+          type="button"
+          aria-disabled="true"
+          onClick={() => setMobileNotice(true)}
+          className="text-right rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 p-6 sm:p-7 transition flex flex-col justify-between gap-6 opacity-80 cursor-not-allowed"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+                <Smartphone className="w-6 h-6" />
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-700 dark:text-amber-400">
+                <Clock className="w-4 h-4" />
+                <span>قريباً · Coming Soon</span>
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-700 dark:text-slate-200">
+                محمول
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                واجهة مخصصة للهواتف المحمولة قيد التطوير حالياً لتوفير تجربة أخف وأسرع على الشاشات الصغيرة.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200/70 dark:border-slate-800 text-sm font-extrabold text-slate-500 dark:text-slate-400">
+            <span>قيد التطوير</span>
+            <span dir="ltr">Coming Soon</span>
+          </div>
+        </button>
+      </div>
+    </motion.section>
+  );
+};
+
 interface PortalGradesScreenProps {
   onSelectFirstSecondary: () => void;
   onBackToWelcome: () => void;
@@ -188,7 +330,7 @@ export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-            الخطوة ١ من ٢ · المرحلة الثانوية
+            الخطوة ٢ من ٣ · المرحلة الثانوية
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
             اختر صفك الدراسي
@@ -205,7 +347,7 @@ export const PortalGradesScreen: React.FC<PortalGradesScreenProps> = ({
           className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition whitespace-nowrap cursor-pointer"
         >
           <ArrowRight className="w-4 h-4" />
-          <span>العودة للبداية</span>
+          <span>تغيير نوع الجهاز</span>
         </button>
       </div>
 
@@ -321,7 +463,7 @@ export const PortalTermsScreen: React.FC<PortalTermsScreenProps> = ({
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-            الخطوة ٢ من ٢ · الصف الأول الثانوي · المنهج العام الموحّد
+            الخطوة ٣ من ٣ · الصف الأول الثانوي · المنهج العام الموحّد
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100">
             اختر الفصل الدراسي

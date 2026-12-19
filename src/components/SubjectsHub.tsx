@@ -26,6 +26,7 @@ interface SubjectsHubProps {
   achievementsTotalCount: number;
   selectedCurriculum?: CurriculumRecord | null;
   performanceSnapshot?: PerformanceDashboardSnapshot;
+  performanceLoading?: boolean;
   onOpenAssistant: () => void;
   onOpenDailyModal: () => void;
   onOpenChallengeHub: () => void;
@@ -41,6 +42,7 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
   achievementsTotalCount,
   selectedCurriculum,
   performanceSnapshot: performanceSnapshotProp,
+  performanceLoading = false,
   onOpenAssistant,
   onOpenDailyModal,
   onOpenChallengeHub,
@@ -220,21 +222,29 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           <div className="flex items-center gap-2 text-xs font-extrabold">
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border tabular-nums ${
-                performanceSnapshot.homeTrend.direction === 'up'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                  : performanceSnapshot.homeTrend.direction === 'down'
-                    ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                performanceLoading && !performanceSnapshot.hasAnyData
+                  ? 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                  : performanceSnapshot.homeTrend.direction === 'up'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                    : performanceSnapshot.homeTrend.direction === 'down'
+                      ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
               }`}
             >
-              {performanceSnapshot.homeTrend.direction === 'up' ? (
+              {performanceLoading && !performanceSnapshot.hasAnyData ? (
+                <Minus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : performanceSnapshot.homeTrend.direction === 'up' ? (
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               ) : performanceSnapshot.homeTrend.direction === 'down' ? (
                 <TrendingDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               ) : (
                 <Minus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               )}
-              <span>{performanceSnapshot.homeTrend.label}</span>
+              <span>
+                {performanceLoading && !performanceSnapshot.hasAnyData
+                  ? 'جارٍ المزامنة مع السحابة...'
+                  : performanceSnapshot.homeTrend.label}
+              </span>
             </span>
           </div>
         </div>
@@ -243,21 +253,27 @@ export const SubjectsHub: React.FC<SubjectsHubProps> = ({
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
             <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">الأسئلة المحلولة اليوم</span>
             <span className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
-              {performanceSnapshot.today.answeredQuestions}
+              {performanceLoading && !performanceSnapshot.hasAnyData
+                ? '…'
+                : performanceSnapshot.today.answeredQuestions}
             </span>
           </div>
           <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 flex items-center justify-between">
             <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">نسبة الدقة اليوم</span>
             <span className="text-lg font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
-              {performanceSnapshot.today.answeredQuestions > 0
-                ? `${performanceSnapshot.today.accuracyPercent}%`
-                : '—'}
+              {performanceLoading && !performanceSnapshot.hasAnyData
+                ? '…'
+                : performanceSnapshot.today.answeredQuestions > 0
+                  ? `${performanceSnapshot.today.accuracyPercent}%`
+                  : '—'}
             </span>
           </div>
           <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800 flex items-center justify-between">
             <span className="text-xs font-extrabold text-indigo-800 dark:text-indigo-300">الاختبارات المكتملة اليوم</span>
             <span className="text-lg font-black text-indigo-700 dark:text-indigo-400 tabular-nums">
-              {performanceSnapshot.today.completedExams}
+              {performanceLoading && !performanceSnapshot.hasAnyData
+                ? '…'
+                : performanceSnapshot.today.completedExams}
             </span>
           </div>
         </div>

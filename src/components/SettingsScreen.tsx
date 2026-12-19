@@ -404,7 +404,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <ToggleSwitchRow
                   id="setting-reduced-motion"
                   title="تقليل الحركة والأنميشن"
-                  description="إيقاف التأثيرات الحركية السريعة في البطاقات ونوافذ الإنجازات للتركيز الكامل."
+                  description="إيقاف حركات التنقل بين الصفحات وتأثيرات ضغط الأزرار والأنميشن للتركيز الكامل."
                   checked={settings.reducedMotion}
                   onChange={(val) => onUpdateSettings({ reducedMotion: val })}
                 />
@@ -480,6 +480,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   description="عرض صحة الإجابة وشرح المعلم مباشرة بعد تأكيد كل سؤال في الاختبار."
                   checked={settings.defaultInstantFeedback}
                   onChange={(val) => onUpdateSettings({ defaultInstantFeedback: val })}
+                />
+
+                <ToggleSwitchRow
+                  id="setting-require-confirm"
+                  title="تأكيد الإجابة قبل الانتقال"
+                  description="عند التفعيل لا يمكنك تجاوز السؤال إلا بعد الضغط على زر «تأكيد الإجابة». عند إيقافه يُزال الزر ويمكنك الانتقال مباشرة عبر زر «التالي»."
+                  checked={settings.requireAnswerConfirmation}
+                  onChange={(val) => onUpdateSettings({ requireAnswerConfirmation: val })}
                 />
 
                 <ToggleSwitchRow
